@@ -1,16 +1,7 @@
 /**
- * scenes-b.js — V7.0.0 Bidirectional Fixed-Speed Architectural Beats P06–P09
+ * scenes-b.js — V8.0.0 Zero-Black-Screen Architectural Beats P06–P09
  * - Zero direct rAF / Zero setInterval inside scenes.
- * - Echoes P05 `02 CLASSROOM` benchmark: oversized low-opacity watermarks,
- *   delicate 1px hairlines, crisp spacing, zero cluttered boxes.
- * - P06 (1000ms): Faint `01—04` watermark + horizontal loop rail + self-drawing
- *        return arc & dot + stakeholder lights.
- * - P07 (950ms): Faint `01/02/03` tier numerals + stepped gallery rise +
- *        connecting polyline + single ghost pill opening #p07-lab-dialog.
- * - P08 (1050ms): Faint `47` watermark + radial 47-dot bloom + principles +
- *        verbatim promise amber band sweep.
- * - P09 (950ms): FULL-LEGIBILITY 3-column governance matrix (ZERO dimming!) +
- *        6 row wipes + 4 vermilion guardrail SVG lock frames.
+ * - Zero-black-screen iron rule: headlines, cards, table rows & prose stay opacity: 1.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -82,10 +73,10 @@ function makeHeader(ch) {
   ]);
 }
 
-function applyLift(el, t, dy = 16) {
+function applyLift(el, t, dy = 12) {
   if (!el) return;
   const e = easeOut(clamp01(t));
-  el.style.opacity = e.toFixed(3);
+  el.style.opacity = '1';
   el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
 }
 
@@ -165,12 +156,12 @@ export function mountP06(sec, ch, _store, motion) {
   }
 
   motion?.registerBeat(sec, {
-    duration: 1000,
+    duration: 880,
     render(p) {
       watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.3), 14);
+      applyLift(header, seg(p, 0, 0.38), 8);
       colEls.forEach((col, i) => {
-        applyLift(col, seg(p, 0.1 + i * 0.12, 0.44 + i * 0.12), 16);
+        applyLift(col, seg(p, 0.08 + i * 0.11, 0.44 + i * 0.11), 10);
         const isHit = p >= 0.18 + i * 0.16 && (p < 0.34 + i * 0.16 || (i === 3 && p >= 0.72));
         col.setAttribute('data-active', String(isHit));
       });
@@ -285,18 +276,18 @@ export function mountP07(sec, ch, store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 950,
+    duration: 840,
     render(p) {
-      applyLift(header, seg(p, 0, 0.32), 14);
-      cardEls.forEach((card, i) => applyLift(card, seg(p, 0.1 + i * 0.14, 0.56 + i * 0.14), 26));
-      const lineP = easeOut(seg(p, 0.35, 0.85));
+      applyLift(header, seg(p, 0, 0.38), 8);
+      cardEls.forEach((card, i) => applyLift(card, seg(p, 0.08 + i * 0.12, 0.56 + i * 0.12), 14));
+      const lineP = easeOut(seg(p, 0.25, 0.85));
       risePath.style.strokeDashoffset = (1 - lineP).toFixed(4);
       riseDots.forEach((d, i) => {
-        const dp = easeOut(seg(p, 0.38 + i * 0.16, 0.62 + i * 0.16));
+        const dp = easeOut(seg(p, 0.32 + i * 0.15, 0.58 + i * 0.15));
         d.style.opacity = dp.toFixed(3);
         d.style.transform = `scale(${(0.4 + 0.6 * dp).toFixed(3)})`;
       });
-      applyLift(ctaArea, seg(p, 0.62, 0.98), 10);
+      applyLift(ctaArea, seg(p, 0.45, 0.90), 8);
     },
   });
 
@@ -565,11 +556,11 @@ export function mountP08(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 1050,
+    duration: 920,
     render(p) {
       watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.3), 14);
-      applyLift(poster, seg(p, 0.08, 0.45), 18);
+      applyLift(header, seg(p, 0, 0.35), 8);
+      applyLift(poster, seg(p, 0.06, 0.45), 10);
 
       dotNodes.forEach(({ dot, distNorm, isMain }) => {
         const start = 0.1 + distNorm * 0.42;
@@ -642,23 +633,23 @@ export function mountP09(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 950,
+    duration: 860,
     render(p) {
       watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.28), 14);
-      applyLift(tableWrap, seg(p, 0.06, 0.34), 12);
+      applyLift(header, seg(p, 0, 0.35), 8);
+      applyLift(tableWrap, seg(p, 0.04, 0.34), 8);
 
-      // Keep ALL 18 cells readable at full opacity: 1 when settled!
+      // Zero-black-screen rule: ALL 18 cells stay opacity: 1 permanently!
       trEls.forEach((tr, i) => {
-        const rp = easeOut(seg(p, 0.14 + i * 0.065, 0.42 + i * 0.065));
-        tr.style.opacity = rp.toFixed(3);
-        tr.style.transform = `translate3d(${((1 - rp) * -14).toFixed(2)}px, 0, 0)`;
+        const rp = easeOut(seg(p, 0.1 + i * 0.06, 0.42 + i * 0.06));
+        tr.style.opacity = '1';
+        tr.style.transform = `translate3d(${((1 - rp) * -10).toFixed(2)}px, 0, 0)`;
       });
 
-      applyLift(grWrap, seg(p, 0.42, 0.68), 12);
-      grCards.forEach((c, i) => applyLift(c, seg(p, 0.48 + i * 0.09, 0.78 + i * 0.09), 8));
+      applyLift(grWrap, seg(p, 0.36, 0.68), 8);
+      grCards.forEach((c, i) => applyLift(c, seg(p, 0.4 + i * 0.08, 0.72 + i * 0.08), 6));
       grFrameRects.forEach((rect, i) => {
-        const fp = easeOut(seg(p, 0.50 + i * 0.08, 0.74 + i * 0.08));
+        const fp = easeOut(seg(p, 0.46 + i * 0.08, 0.74 + i * 0.08));
         rect.style.strokeDasharray = fp >= 0.99 ? 'none' : '1 1';
         rect.style.strokeDashoffset = (1 - fp).toFixed(4);
       });

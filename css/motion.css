@@ -201,15 +201,8 @@ html[data-mode="scroll"] .fx-reveal {
 @keyframes m-cycle-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
 /* ------------------------------------------- single-focus lead reading */
-/* V6.0.0: Keep text readable (>= 0.62) in deck mode; full opacity in scroll/calm/off. */
-html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > :not([data-active="true"]) {
-  opacity: 0.62;
-  transition: opacity 280ms var(--m-ease-wave);
-}
-html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > [data-active="true"] {
-  opacity: 1;
-  transition: opacity 280ms var(--m-ease-wave);
-}
+/* Zero-black-screen rule: keep deck-mode rows & content fully readable */
+html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > *,
 html[data-mode="scroll"] [data-lead="focus"] > *,
 html[data-motion="off"] [data-lead="focus"] > *,
 html[data-motion="calm"] [data-lead="focus"] > * {

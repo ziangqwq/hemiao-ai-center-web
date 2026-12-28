@@ -30,13 +30,14 @@ export function createNavigationEngine({ store, stageEl, motion }) {
   const drawer = document.querySelector('[data-drawer]');
   const drawerGroups = document.querySelector('[data-drawer-groups]');
   const drawerClose = document.querySelector('[data-drawer-close]');
+  const archRail = document.querySelector('[data-arch-rail]');
   const labDialog = document.getElementById('p07-lab-dialog');
 
   const chapterIds = CHAPTERS.map((c) => c.id);
   let sceneEls = [];
   let drawerRows = new Map();
+  let railTicks = new Map();
   let lastTriggerEl = null;
-  let wheelCooldown = 0;
   let exitTimer = null;
   let idleTimer = null;
   let revealSafetyTimer = null;
@@ -95,6 +96,51 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     });
   }
 
+  function buildArchRail() {
+    if (!archRail) return;
+    archRail.innerHTML = '';
+    railTicks.clear();
+
+    CHAPTER_GROUPS.forEach((grp) => {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'arch-rail__group';
+      groupEl.setAttribute('role', 'group');
+      groupEl.setAttribute('aria-label', grp.label);
+
+      grp.ids.forEach((id) => {
+        const ch = CHAPTER_MAP[id];
+        if (!ch) return;
+        const numText = String(ch.index).padStart(2, '0');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'arch-rail__tick';
+        btn.dataset.railJump = ch.id;
+        btn.setAttribute('aria-label', `前往 ${numText} ${ch.sectionTitle}`);
+
+        const num = document.createElement('span');
+        num.className = 'arch-rail__num';
+        num.setAttribute('aria-hidden', 'true');
+        num.textContent = numText;
+
+        const line = document.createElement('span');
+        line.className = 'arch-rail__line';
+        line.setAttribute('aria-hidden', 'true');
+
+        const tip = document.createElement('span');
+        tip.className = 'arch-rail__tip';
+        tip.setAttribute('aria-hidden', 'true');
+        tip.textContent = `${numText} · ${ch.sectionTitle}`;
+
+        btn.append(num, line, tip);
+        btn.addEventListener('click', () => goTo(ch.id));
+        groupEl.appendChild(btn);
+        railTicks.set(ch.id, btn);
+      });
+
+      archRail.appendChild(groupEl);
+    });
+  }
+
   function refreshSceneRefs() {
     sceneEls = Array.from(stageEl.querySelectorAll('.scene'));
   }
@@ -144,7 +190,7 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     updateThemeMeta(state.theme);
 
     if (whisperModeLabel) {
-      whisperModeLabel.textContent = state.mode === 'deck' ? '长卷' : '路演';
+      whisperModeLabel.textContent = state.mode === 'deck' ? '自由长卷' : '步进舞台';
     }
 
     if (prev && prev.mode !== state.mode) {
@@ -239,6 +285,10 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     drawerRows.forEach((row, id) => {
       if (id === state.activeChapter) row.setAttribute('aria-current', 'page');
       else row.removeAttribute('aria-current');
+    });
+    railTicks.forEach((tick, id) => {
+      if (id === state.activeChapter) tick.setAttribute('aria-current', 'step');
+      else tick.removeAttribute('aria-current');
     });
   }
 
@@ -346,30 +396,36 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     const targetIdx = chapterIds.indexOf(id);
     if (targetIdx === -1) return;
     const state = store.getState();
-    const curIdx = chapterIds.indexOf(state.activeChapter);
-    const dir = targetIdx >= curIdx ? 1 : -1;
-
-    store.setState({ activeChapter: id, direction: dir });
     wakeWhisper();
 
     if (state.mode === 'scroll') {
       revealAround(id);
+      programmaticScrollUntil = Date.now() + 900;
       if (motion?.jumpToChapter) {
-        programmaticScrollUntil = Date.now() + 1200;
         motion.jumpToChapter(id);
       } else {
+        const curIdx = chapterIds.indexOf(state.activeChapter);
+        store.setState({ activeChapter: id, direction: targetIdx >= curIdx ? 1 : -1 });
         const target = stageEl.querySelector(`[data-chapter="${id}"]`);
-        if (target) {
-          programmaticScrollUntil = Date.now() + 800;
-          window.scrollTo({ top: Math.max(0, target.offsetTop), behavior: 'auto' });
-        }
+        target?.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
       scheduleRevealSafetyNet();
+    } else if (motion?.jumpToChapter) {
+      motion.jumpToChapter(id);
+    } else {
+      const curIdx = chapterIds.indexOf(state.activeChapter);
+      store.setState({ activeChapter: id, direction: targetIdx >= curIdx ? 1 : -1 });
     }
   }
 
   function step(delta) {
-    const idx = chapterIds.indexOf(store.getState().activeChapter);
+    const state = store.getState();
+    if (state.mode === 'deck' && motion?.stepBeat) {
+      motion.stepBeat(delta > 0 ? 1 : -1);
+      wakeWhisper();
+      return;
+    }
+    const idx = chapterIds.indexOf(state.activeChapter);
     const nextIdx = Math.max(0, Math.min(chapterIds.length - 1, idx + delta));
     if (nextIdx !== idx) goTo(chapterIds[nextIdx]);
   }
@@ -528,22 +584,7 @@ export function createNavigationEngine({ store, stageEl, motion }) {
       }
     }, { passive: true });
 
-    // Wheel nav in deck mode (520ms debounce)
-    window.addEventListener(
-      'wheel',
-      (e) => {
-        if (store.getState().mode !== 'deck' || store.getState().drawerOpen || store.getState().p07ActiveLab) return;
-        const innerScroll = e.target.closest?.('.drawer-panel, [data-allow-scroll]');
-        if (innerScroll && innerScroll.scrollHeight > innerScroll.clientHeight) return;
-        if (Math.abs(e.deltaY) < 28 && Math.abs(e.deltaX) < 28) return;
-        const now = Date.now();
-        if (now < wheelCooldown) return;
-        wheelCooldown = now + 520;
-        const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-        step(delta > 0 ? 1 : -1);
-      },
-      { passive: true }
-    );
+    // Wheel nav in deck mode is owned exclusively by FixedBeatStageDirector in motion.js.
 
     // Touch swipe in deck mode
     stageEl.addEventListener(
@@ -580,6 +621,7 @@ export function createNavigationEngine({ store, stageEl, motion }) {
 
   function start() {
     buildDrawer();
+    buildArchRail();
     buildProgressTicks();
     refreshSceneRefs();
     bindControls();

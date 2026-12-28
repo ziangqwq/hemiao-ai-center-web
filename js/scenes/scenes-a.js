@@ -1,14 +1,8 @@
 /**
- * scenes-a.js — V7.0.0 Bidirectional Fixed-Speed Architectural Beats P01–P05
+ * scenes-a.js — V8.0.0 Zero-Black-Screen Architectural Beats P01–P05
  * - Zero direct rAF / Zero setInterval inside scenes.
- * - Echoes P05 `02 CLASSROOM` benchmark: oversized low-opacity watermarks,
- *   delicate 1px coordinate hairlines, generous breathing room, zero heavy boxes.
- * - P01 (900ms): Hero push-in + crosshair frame draw + staggered beacon settle.
- * - P02 (950ms): Giant `1000㎡` watermark + 3-line convergence draw + 3 columns.
- * - P03 (1050ms): Giant `2026—2030` watermark + dual-curve draw + vertical band + probe.
- * - P04 (1100ms): 60fps GPU ring morph + centered bottom status/pct readout + orbital drag.
- * - P05 (steps:6, stepDuration:760ms): Full-bleed bidirectional liquid wave curtain
- *        (forward top→bottom / reverse bottom→top), crisp right panel, `跳过本幕 ↓`.
+ * - Zero-black-screen iron rule: headlines, subtitles, rows & prose NEVER drop
+ *   below opacity: 1 at p === 0; only graphic / SVG / data layers animate 0→1.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -89,10 +83,11 @@ function makeHeader(ch) {
   ]);
 }
 
-function applyLift(el, t, dy = 16) {
+// Text/layout containers always stay opacity: 1 (subtle GPU settle only — zero black screens!)
+function applyLift(el, t, dy = 12) {
   if (!el) return;
   const e = easeOut(clamp01(t));
-  el.style.opacity = e.toFixed(3);
+  el.style.opacity = '1';
   el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
 }
 
@@ -222,30 +217,30 @@ export function mountP01(sec, ch, store, motion) {
   syncAnchor(0, false);
 
   motion?.registerBeat(sec, {
-    duration: 900,
+    duration: 820,
     render(p) {
       watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(markEl, seg(p, 0, 0.35), 10);
-      applyLift(ctxEl, seg(p, 0.05, 0.4), 10);
-      applyLift(titleEl, seg(p, 0.1, 0.55), 18);
-      applyLift(subEl, seg(p, 0.22, 0.65), 14);
-      applyLift(ctaRow, seg(p, 0.35, 0.78), 12);
-      applyLift(metaEl, seg(p, 0.45, 0.88), 10);
+      applyLift(markEl, seg(p, 0, 0.45), 8);
+      applyLift(ctxEl, seg(p, 0.04, 0.48), 8);
+      applyLift(titleEl, seg(p, 0.08, 0.55), 12);
+      applyLift(subEl, seg(p, 0.18, 0.65), 10);
+      applyLift(ctaRow, seg(p, 0.28, 0.72), 8);
+      applyLift(metaEl, seg(p, 0.36, 0.80), 8);
 
-      const scale = lerp(1.06, 1.0, easeOut(seg(p, 0, 0.85)));
+      const scale = lerp(1.045, 1.0, easeOut(seg(p, 0, 0.9)));
       imgDark.style.transform = `scale(${scale.toFixed(4)})`;
       imgLight.style.transform = `scale(${scale.toFixed(4)})`;
-      media.style.opacity = easeOut(seg(p, 0.05, 0.45)).toFixed(3);
+      media.style.opacity = '1';
 
-      const crossOffset = (1 - easeOut(seg(p, 0.18, 0.78))).toFixed(4);
+      const crossOffset = (1 - easeOut(seg(p, 0.14, 0.78))).toFixed(4);
       crossPaths.forEach((cp) => { cp.style.strokeDashoffset = crossOffset; });
 
       beaconEls.forEach((el, i) => {
-        const bp = easeOut(seg(p, 0.32 + i * 0.12, 0.56 + i * 0.12));
+        const bp = easeOut(seg(p, 0.28 + i * 0.11, 0.56 + i * 0.11));
         el.style.opacity = bp.toFixed(3);
         el.style.transform = `translate(-50%, -50%) scale(${lerp(0.55, 1, bp).toFixed(3)})`;
       });
-      applyLift(captionBar, seg(p, 0.52, 0.96), 8);
+      applyLift(captionBar, seg(p, 0.4, 0.86), 6);
     },
   });
 
@@ -328,18 +323,18 @@ export function mountP02(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 950,
+    duration: 820,
     render(p) {
       watermark.style.opacity = (0.05 * seg(p, 0, 0.55)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.35), 14);
-      applyLift(anchorBox, seg(p, 0.1, 0.5), 18);
+      applyLift(header, seg(p, 0, 0.4), 8);
+      applyLift(anchorBox, seg(p, 0.06, 0.48), 10);
 
-      const drawP = easeOut(seg(p, 0.28, 0.78));
+      const drawP = easeOut(seg(p, 0.18, 0.80));
       convWrap.style.clipPath = `inset(${((1 - drawP) * 100).toFixed(2)}% 0 0 0)`;
       convWrap.style.opacity = drawP > 0.01 ? '1' : '0';
-      convHub.style.opacity = seg(p, 0.65, 0.92).toFixed(3);
+      convHub.style.opacity = seg(p, 0.62, 0.92).toFixed(3);
 
-      colEls.forEach((el, i) => applyLift(el, seg(p, 0.42 + i * 0.12, 0.76 + i * 0.12), 18));
+      colEls.forEach((el, i) => applyLift(el, seg(p, 0.25 + i * 0.12, 0.68 + i * 0.12), 10));
     },
   });
 }
@@ -453,11 +448,11 @@ export function mountP03(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 1050,
+    duration: 920,
     render(p) {
       watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.3), 14);
-      colNodes.forEach((c, i) => applyLift(c, seg(p, 0.08 + i * 0.08, 0.48 + i * 0.08), 16));
+      applyLift(header, seg(p, 0, 0.38), 8);
+      colNodes.forEach((c, i) => applyLift(c, seg(p, 0.05 + i * 0.08, 0.45 + i * 0.08), 10));
 
       axisLine.style.strokeDashoffset = (1 - easeOut(seg(p, 0.14, 0.42))).toFixed(4);
       const drawP = easeOut(seg(p, 0.22, 0.72));
@@ -685,10 +680,10 @@ export function mountP04(sec, ch, store, motion) {
   });
 
   motion?.registerBeat(sec, {
-    duration: 1100,
+    duration: 960,
     render(p) {
       watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.28), 14);
+      applyLift(header, seg(p, 0, 0.38), 8);
       applyMorph(p);
     },
   });
@@ -870,7 +865,7 @@ export function mountP05(sec, ch, store, motion) {
       counterEl,
     ]),
     h('div', { className: 'p05-z7-actions' }, [
-      h('span', { className: 'p05-z7-hint', text: '滚轮逐档切换六区 · 或点选直达' }),
+      h('span', { className: 'p05-z7-hint', text: '滚轮 / 点选切换六区' }),
       skipBtn,
     ]),
     z7LineFill,
@@ -997,14 +992,15 @@ export function mountP05(sec, ch, store, motion) {
   });
 
   beatCtrl = motion?.registerBeat(sec, {
-    duration: 820,
+    duration: 780,
     steps: b.zones.length,
     stepDuration: 760,
+    reverseStepDuration: 720,
     render(p) {
-      applyLift(header, seg(p, 0, 0.35), 14);
-      const e = easeOut(seg(p, 0.08, 0.85));
-      stage.style.opacity = e.toFixed(3);
-      stage.style.transform = `translate3d(0, ${((1 - e) * 18).toFixed(2)}px, 0)`;
+      applyLift(header, seg(p, 0, 0.4), 8);
+      const e = easeOut(seg(p, 0, 0.72));
+      stage.style.opacity = '1';
+      stage.style.transform = `translate3d(0, ${((1 - e) * 10).toFixed(2)}px, 0)`;
     },
     onStep(nextStep, prevStep, dir) {
       transitionToZone(nextStep, prevStep, dir);

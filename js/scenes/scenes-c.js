@@ -1,13 +1,7 @@
 /**
- * scenes-c.js — V7.0.0 Bidirectional Fixed-Speed Architectural Beats P10–P14
+ * scenes-c.js — V8.0.0 Zero-Black-Screen Architectural Beats P10–P14
  * - Zero direct rAF / Zero setInterval inside scenes.
- * - P10 (900ms): Faint `01/02/03` column watermarks + self-drawing line-art icons.
- * - P11 (1000ms): STRICT vertical centering on left red titles (`<= 2px` delta) +
- *        bottom-to-top architectural elevation SVG (`B1 → 1F–2F → 3F → 4F+`).
- * - P12 (1100ms): Ruler draw + 5 Gantt bar growth + M1→M12 probe sweep.
- * - P13 (950ms): Vertical governance spine draw + 4 items + Item 02 padlock settle.
- * - P14 (950ms): Standalone 100svh theater closing (zero P13 bleed) + arcs +
- *        clip-path poetic lines + drop-dot ripple + seedling SVG draw.
+ * - Zero-black-screen iron rule: headlines, rows, cards & closing copy stay opacity: 1.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -80,10 +74,10 @@ function makeHeader(ch) {
   ]);
 }
 
-function applyLift(el, t, dy = 16) {
+function applyLift(el, t, dy = 12) {
   if (!el) return;
   const e = easeOut(clamp01(t));
-  el.style.opacity = e.toFixed(3);
+  el.style.opacity = '1';
   el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
 }
 
@@ -153,12 +147,12 @@ export function mountP10(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 900,
+    duration: 840,
     render(p) {
-      applyLift(header, seg(p, 0, 0.3), 14);
+      applyLift(header, seg(p, 0, 0.35), 8);
       colItems.forEach(({ col, drawEls }, i) => {
-        applyLift(col, seg(p, 0.12 + i * 0.14, 0.56 + i * 0.14), 18);
-        const dp = easeOut(seg(p, 0.24 + i * 0.16, 0.72 + i * 0.16));
+        applyLift(col, seg(p, 0.08 + i * 0.12, 0.54 + i * 0.12), 10);
+        const dp = easeOut(seg(p, 0.2 + i * 0.15, 0.72 + i * 0.15));
         drawEls.forEach((el) => { el.style.strokeDashoffset = (1 - dp).toFixed(4); });
       });
     },
@@ -264,16 +258,16 @@ export function mountP11(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 1000,
+    duration: 900,
     render(p) {
       watermark.style.opacity = (0.04 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.28), 14);
-      rowEls.forEach((row, i) => applyLift(row, seg(p, 0.08 + i * 0.11, 0.42 + i * 0.11), 14));
+      applyLift(header, seg(p, 0, 0.35), 8);
+      rowEls.forEach((row, i) => applyLift(row, seg(p, 0.06 + i * 0.1, 0.42 + i * 0.1), 10));
 
       if (floorRef) {
-        floorRef.axis.style.strokeDashoffset = (1 - easeOut(seg(p, 0.42, 0.72))).toFixed(4);
+        floorRef.axis.style.strokeDashoffset = (1 - easeOut(seg(p, 0.32, 0.68))).toFixed(4);
         floorRef.tiersBottomUp.forEach((g, i) => {
-          const tp = easeOut(seg(p, 0.44 + i * 0.11, 0.66 + i * 0.11));
+          const tp = easeOut(seg(p, 0.36 + i * 0.11, 0.64 + i * 0.11));
           g.style.opacity = tp.toFixed(3);
           g.style.transform = `translate3d(0, ${((1 - tp) * 8).toFixed(2)}px, 0)`;
         });
@@ -373,11 +367,11 @@ export function mountP12(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 1100,
+    duration: 960,
     render(p) {
       watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
-      applyLift(header, seg(p, 0, 0.25), 14);
-      applyLift(ganttWrap, seg(p, 0.08, 0.3), 12);
+      applyLift(header, seg(p, 0, 0.32), 8);
+      applyLift(ganttWrap, seg(p, 0.04, 0.32), 8);
 
       const monthFloat = 1 + seg(p, 0.14, 1.0) * 11;
       const currentMonth = Math.max(1, Math.min(12, Math.round(monthFloat)));
@@ -463,13 +457,13 @@ export function mountP13(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 950,
+    duration: 860,
     render(p) {
-      applyLift(aside, seg(p, 0, 0.35), 14);
+      applyLift(aside, seg(p, 0, 0.38), 8);
       spineLine.style.transform = `scaleY(${easeOut(seg(p, 0.08, 0.78)).toFixed(4)})`;
-      rowEls.forEach((row, i) => applyLift(row, seg(p, 0.1 + i * 0.14, 0.5 + i * 0.14), 16));
+      rowEls.forEach((row, i) => applyLift(row, seg(p, 0.08 + i * 0.12, 0.48 + i * 0.12), 10));
       if (shackleEl) {
-        const lockP = easeOut(seg(p, 0.52, 0.9));
+        const lockP = easeOut(seg(p, 0.45, 0.9));
         shackleEl.style.transform = `translate3d(0, ${lerp(-3.5, 0, lockP).toFixed(2)}px, 0)`;
       }
     },
@@ -541,37 +535,33 @@ export function mountP14(sec, ch, store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 950,
+    duration: 860,
     render(p) {
-      applyLift(kickerEl, seg(p, 0, 0.3), 10);
+      applyLift(kickerEl, seg(p, 0, 0.32), 6);
 
       arcRings.forEach((rg, i) => {
-        const ap = easeOut(seg(p, 0.04 + i * 0.08, 0.6 + i * 0.08));
+        const ap = easeOut(seg(p, 0.04 + i * 0.08, 0.62 + i * 0.08));
         rg.style.opacity = (ap * 0.85).toFixed(3);
         rg.style.transform = `scale(${lerp(0.84, 1.0, ap).toFixed(3)})`;
       });
 
-      const c1 = easeOut(seg(p, 0.14, 0.52));
-      line1El.style.clipPath = `inset(0 ${((1 - c1) * 100).toFixed(2)}% 0 0)`;
-      line1El.style.opacity = c1 > 0.01 ? '1' : '0';
+      // Zero-black-screen rule: closing poetic lines stay permanently opacity: 1 with subtle lift
+      applyLift(line1El, seg(p, 0.08, 0.5), 10);
+      applyLift(line2El, seg(p, 0.2, 0.66), 12);
 
-      const c2 = easeOut(seg(p, 0.3, 0.72));
-      line2El.style.clipPath = `inset(0 ${((1 - c2) * 100).toFixed(2)}% 0 0)`;
-      line2El.style.opacity = c2 > 0.01 ? '1' : '0';
-
-      const dotP = easeOut(seg(p, 0.6, 0.78));
+      const dotP = easeOut(seg(p, 0.5, 0.72));
       dropDot.style.opacity = dotP.toFixed(3);
       dropDot.style.transform = `translate3d(0, ${lerp(-14, 0, dotP).toFixed(2)}px, 0)`;
 
-      const ripP = easeOut(seg(p, 0.68, 0.98));
+      const ripP = easeOut(seg(p, 0.62, 0.98));
       dropRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.85 : 0).toFixed(3);
       dropRipple.style.transform = `scale(${lerp(0.6, 2.2, ripP).toFixed(3)})`;
 
-      applyLift(bottomEl, seg(p, 0.55, 0.9), 14);
-      const sd = easeOut(seg(p, 0.62, 1.0));
+      applyLift(bottomEl, seg(p, 0.4, 0.84), 10);
+      const sd = easeOut(seg(p, 0.55, 0.96));
       sStem.style.strokeDashoffset = (1 - sd).toFixed(4);
-      sLeafL.style.strokeDashoffset = (1 - seg(p, 0.72, 1.0)).toFixed(4);
-      sLeafR.style.strokeDashoffset = (1 - seg(p, 0.78, 1.0)).toFixed(4);
+      sLeafL.style.strokeDashoffset = (1 - seg(p, 0.66, 0.98)).toFixed(4);
+      sLeafR.style.strokeDashoffset = (1 - seg(p, 0.72, 1.0)).toFixed(4);
     },
   });
 }

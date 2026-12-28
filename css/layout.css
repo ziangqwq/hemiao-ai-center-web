@@ -1,7 +1,7 @@
 /* ==========================================================================
-   layout.css — V4.0.0 Static Ambient Stage, Pure GPU Deck/Scroll Dual Engine,
-   1px Hairline Progress (scaleX), Whisper Bar, 390px Zero-Overflow Topbar,
-   Editorial 6-Group Index Drawer & Accessible P07 Lab Sheet
+   layout.css — V8.0.0 Desktop Zero-Inertia 100dvh Stepping Stage × Mobile
+   Lock-Free Native Scroll, Right-Edge Architectural Index Rail (.arch-rail),
+   1px Hairline Progress (scaleX), Whisper Bar & Accessible Modals
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -48,15 +48,17 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. Full-Bleed Deck Mode (Pure GPU visibility + opacity + translate3d)
+   3. Desktop Zero-Inertia Stepping Stage (Deck Mode: 100dvh, overflow hidden)
    -------------------------------------------------------------------------- */
 html[data-mode="deck"],
 html[data-mode="deck"] body {
   overflow: hidden;
   width: 100vw;
   height: 100vh;
-  height: 100svh;
   height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  overscroll-behavior: none;
 }
 
 html[data-mode="deck"] .exhibition-stage {
@@ -70,7 +72,6 @@ html[data-mode="deck"] .scene {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  height: 100svh;
   height: 100dvh;
   display: flex;
   align-items: center;
@@ -78,17 +79,17 @@ html[data-mode="deck"] .scene {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate3d(calc(var(--nav-dir, 1) * 28px), 0, 0);
+  transform: translate3d(0, calc(var(--nav-dir, 1) * 24px), 0);
   transition:
-    opacity var(--dur-exit) var(--ease-exit),
-    transform var(--dur-exit) var(--ease-exit),
-    visibility 0s linear var(--dur-exit);
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s linear 320ms;
   overflow: hidden;
 }
 
 html[data-mode="deck"] .scene[data-state="exit"] {
   opacity: 0;
-  transform: translate3d(calc(var(--nav-dir, 1) * -22px), 0, 0);
+  transform: translate3d(0, calc(var(--nav-dir, 1) * -20px), 0);
 }
 
 html[data-mode="deck"] .scene[data-active="true"] {
@@ -98,42 +99,147 @@ html[data-mode="deck"] .scene[data-active="true"] {
   z-index: 3;
   transform: translate3d(0, 0, 0);
   transition:
-    opacity var(--dur-enter) var(--ease-enter),
-    transform var(--dur-enter) var(--ease-enter),
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
     visibility 0s linear 0s;
 }
 
 html[data-mode="deck"] .scene-inner {
-  width: min(1320px, 88vw);
+  width: min(1300px, 86vw);
   height: 100%;
-  padding: clamp(24px, 4vh, 48px) 0 clamp(68px, 8.6vh, 84px);
+  padding: clamp(56px, 6.2vh, 70px) 0 clamp(72px, 8.6vh, 88px);
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
   min-height: 0;
+  box-sizing: border-box;
 }
 
-/* Staggered reveal (max 4 levels × 45ms) */
+/* Zero-black-screen iron rule: reveals never hide scene headlines/body */
 .fx-reveal {
-  opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  transition:
-    opacity var(--dur-enter) var(--ease-enter),
-    transform var(--dur-enter) var(--ease-enter);
-  transition-delay: calc(min(var(--stagger, 0), 3) * 45ms + 30ms);
-}
-
-html[data-mode="deck"] .scene[data-active="true"] .fx-reveal,
-html[data-mode="scroll"] .scene.is-revealed .fx-reveal {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fx-reveal {
-    opacity: 1 !important;
-    transform: none !important;
+/* --------------------------------------------------------------------------
+   3b. Right-Edge Architectural Index Rail (desktop deck mode only)
+   -------------------------------------------------------------------------- */
+.arch-rail {
+  display: none;
+}
+
+html[data-mode="deck"] .arch-rail {
+  position: fixed;
+  right: clamp(12px, 1.5vw, 24px);
+  top: 50%;
+  transform: translate3d(0, -50%, 0);
+  z-index: 52;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 6px 0;
+}
+
+.arch-rail__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.arch-rail__group + .arch-rail__group {
+  margin-top: 10px;
+}
+
+.arch-rail__tick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 28px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.arch-rail__num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  opacity: 0;
+  transform: translate3d(4px, 0, 0);
+  transition: opacity 160ms ease, transform 160ms ease, color 160ms ease;
+  pointer-events: none;
+}
+
+.arch-rail__line {
+  width: 11px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--ink-faint);
+  opacity: 0.42;
+  transform-origin: right center;
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease, opacity 200ms ease;
+}
+
+.arch-rail__tick:hover .arch-rail__line,
+.arch-rail__tick:focus-visible .arch-rail__line {
+  width: 20px;
+  opacity: 0.85;
+  background: var(--ink-secondary);
+}
+
+.arch-rail__tick[aria-current="step"] .arch-rail__line {
+  width: 24px;
+  height: 2px;
+  opacity: 1;
+  background: var(--accent-cyan);
+}
+
+.arch-rail__tick:hover .arch-rail__num,
+.arch-rail__tick:focus-visible .arch-rail__num,
+.arch-rail__tick[aria-current="step"] .arch-rail__num {
+  opacity: 0.9;
+  transform: translate3d(0, 0, 0);
+  color: var(--accent-cyan-text);
+}
+
+.arch-rail__tip {
+  position: absolute;
+  right: 100%;
+  margin-right: 10px;
+  top: 50%;
+  transform: translate3d(4px, -50%, 0);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-hud-solid);
+  border: 1px solid var(--line-hairline);
+  color: var(--ink-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.arch-rail__tick:hover .arch-rail__tip,
+.arch-rail__tick:focus-visible .arch-rail__tip {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0);
+}
+
+@media (max-width: 860px) {
+  .arch-rail,
+  html[data-mode="deck"] .arch-rail {
+    display: none !important;
   }
 }
 
