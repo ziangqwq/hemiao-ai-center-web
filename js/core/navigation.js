@@ -99,23 +99,24 @@ export function createNavigationEngine({ store, stageEl }) {
     sceneEls = Array.from(stageEl.querySelectorAll('.scene'));
   }
 
-  /* V4.1.0: section ticks on the 1px progress hairline */
+  /* V6.0.0: 4-act section ticks on the 1px progress hairline */
   const progressTicks = [];
   function buildProgressTicks() {
     const track = document.querySelector('.progress-track');
     if (!track) return;
     track.querySelectorAll('.progress-tick').forEach((t) => t.remove());
     progressTicks.length = 0;
-    let prevSection = '';
+    let prevAct = '';
     CHAPTERS.forEach((ch, i) => {
-      if (ch.sectionTitle !== prevSection && /^\d{2}/.test(ch.sectionTitle)) {
+      const actKey = ch.actTitle || ch.sectionTitle;
+      if (actKey !== prevAct && i > 0) {
         const tick = document.createElement('span');
         tick.className = 'progress-tick';
-        tick.style.left = `${(((i + 1) / CHAPTERS.length) * 100).toFixed(3)}%`;
+        tick.style.left = `${((i / CHAPTERS.length) * 100).toFixed(3)}%`;
         track.appendChild(tick);
-        progressTicks.push({ el: tick, start: i, section: ch.sectionTitle });
+        progressTicks.push({ el: tick, start: i, section: actKey });
       }
-      prevSection = ch.sectionTitle;
+      prevAct = actKey;
     });
   }
 
@@ -218,10 +219,10 @@ export function createNavigationEngine({ store, stageEl }) {
     }
     progressTicks.forEach((t) => {
       t.el.setAttribute('data-on', String(idx >= t.start));
-      t.el.setAttribute('data-current', String(chapter.sectionTitle === t.section));
+      t.el.setAttribute('data-current', String((chapter.actTitle || chapter.sectionTitle) === t.section));
     });
     if (whisperIndicator) {
-      whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${chapter.sectionTitle}`;
+      whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${chapter.actShort || chapter.sectionTitle}`;
     }
     if (topbarIndicator) {
       topbarIndicator.textContent = `P${numStr} / ${CHAPTERS.length}`;
@@ -275,6 +276,30 @@ export function createNavigationEngine({ store, stageEl }) {
     spyObserver = null;
   }
 
+  function updateScrollSpyByLine() {
+    if (store.getState().mode !== 'scroll' || Date.now() < programmaticScrollUntil) return;
+    const anchorY = (window.innerHeight || 900) * 0.42;
+    let found = null;
+    for (const sec of sceneEls) {
+      const r = sec.getBoundingClientRect();
+      if (r.top <= anchorY && r.bottom >= anchorY) {
+        found = sec.dataset.chapter;
+        break;
+      }
+    }
+    if (!found && sceneEls.length) {
+      const last = sceneEls[sceneEls.length - 1];
+      if (window.scrollY > 0 && last.getBoundingClientRect().top < window.innerHeight) {
+        found = last.dataset.chapter;
+      } else {
+        found = sceneEls[0].dataset.chapter;
+      }
+    }
+    if (found && found !== store.getState().activeChapter) {
+      store.setState({ activeChapter: found });
+    }
+  }
+
   function setupScrollObservers() {
     disconnectScrollObservers();
     if (store.getState().mode !== 'scroll') return;
@@ -291,25 +316,8 @@ export function createNavigationEngine({ store, stageEl }) {
       { threshold: 0.01, rootMargin: '0px 0px -4% 0px' }
     );
 
-    spyObserver = new IntersectionObserver(
-      (entries) => {
-        if (Date.now() < programmaticScrollUntil) return;
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.dataset.chapter;
-            if (id && id !== store.getState().activeChapter) {
-              store.setState({ activeChapter: id });
-            }
-          }
-        });
-      },
-      { rootMargin: '-40% 0px -40% 0px', threshold: 0 }
-    );
-
-    sceneEls.forEach((s) => {
-      revealObserver.observe(s);
-      spyObserver.observe(s);
-    });
+    sceneEls.forEach((s) => revealObserver.observe(s));
+    updateScrollSpyByLine();
   }
 
   /* ------------------------------------------------------------------------
@@ -344,7 +352,8 @@ export function createNavigationEngine({ store, stageEl }) {
       const target = stageEl.querySelector(`[data-chapter="${id}"]`);
       if (target) {
         programmaticScrollUntil = Date.now() + 800;
-        target.scrollIntoView({ behavior: state.reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        const top = Math.max(0, target.offsetTop);
+        window.scrollTo({ top, behavior: state.reducedMotion ? 'auto' : 'smooth' });
       }
       scheduleRevealSafetyNet();
     }
@@ -502,9 +511,12 @@ export function createNavigationEngine({ store, stageEl }) {
     // Wake whisper bar on pointer movement (passive, no rAF)
     window.addEventListener('pointermove', wakeWhisper, { passive: true });
 
-    // Scroll safety catch when user scrolls in scroll mode
+    // Scroll safety catch + line-based ScrollSpy (works cleanly with tall pinned stages)
     window.addEventListener('scroll', () => {
-      if (store.getState().mode === 'scroll') runRevealSafetyNet();
+      if (store.getState().mode === 'scroll') {
+        runRevealSafetyNet();
+        updateScrollSpyByLine();
+      }
     }, { passive: true });
 
     // Wheel nav in deck mode (520ms debounce)
@@ -538,7 +550,7 @@ export function createNavigationEngine({ store, stageEl }) {
       'touchend',
       (e) => {
         if (store.getState().mode !== 'deck' || store.getState().p07ActiveLab || e.changedTouches.length !== 1) return;
-        if (e.target.closest?.('input[type="range"], button, .iso-svg')) return;
+        if (e.target.closest?.('input[type="range"], button, .iso-svg, .p04-svg')) return;
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
         if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {

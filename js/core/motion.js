@@ -1,29 +1,23 @@
 /**
- * motion.js — V5.0.0 "Living Motion" Director (zero dependency)
+ * motion.js — V6.0.0 Cinematic Scroll Choreographer & Living Motion Director
  *
- * Responsibilities
- * 1. Scene lifecycle: decides which scene(s) are "playing".
+ * Architecture
+ * 1. On-demand SINGLE requestAnimationFrame loop (`ScrollChoreographer`):
+ *    - Wakes ONLY on scroll, resize, pointer drag, or active tween.
+ *    - Drives pinned sticky scenes (`scrollDrive`) with damped Lerp (alpha=0.12)
+ *      and 60fps scene tweens (`tween` / `ctx.tween`).
+ *    - READ phase (all getBoundingClientRect) separated from WRITE phase.
+ *    - Strict sleep: once all drivers converge (|target-current|<0.0008) AND
+ *      activeTweens.size === 0 for >= 150ms, calls cancelAnimationFrame and
+ *      stops completely → IDLE_RAF_CALLS_600MS === 0 at rest.
+ * 2. Scene lifecycle:
  *      deck   → the active chapter only
- *      scroll → every scene whose visible part enters the viewport
- *               (stops once it fully leaves the viewport — hysteresis)
- *    Playing scenes get `data-play` (+ `data-loop` when motion = full).
- *    Every `[data-m]` motion block inside a playing scene gets the same
- *    attributes — in scroll mode each block is gated by its own viewport entry
- *    so long mobile sections animate as the reader actually reaches them.
- *    ⇒ All CSS keyframes are scoped to `[data-play]` / `[data-loop]`, so a
- *      non-playing scene owns ZERO running animations, and re-entry replays.
- * 2. Motion modes: `?motion=full|calm|off` (+ OS reduced-motion ⇒ off),
- *    global pause with the `P` key / Whisper Bar button, auto-pause when the
- *    tab is hidden or drawer opens.
- * 3. AutoCycle: single-focus auto-advancing lead-reading carousels (passive by
- *    default; opt-in `interactive: true` when user takeover is desired).
- * 4. Guide: dedicated whitespace `.hm-cta-guide` with double-layer pulse ring
- *    and `sessionStorage` deduplication (never hides the interactive control).
- * 5. Cinematic WAAPI primitives: `waveCurtain`, `stageMorph`, and `380ms`
- *    double-layer SVG wave `chapter-curtain` with `cancelChapterCurtain()`.
- *
- * Rules: zero rAF loops, zero interval timers. Everything runs on CSS
- * animations, Web Animations API (`Element.animate`), and pause-aware timeouts.
+ *      scroll → every scene intersecting the viewport (hysteresis)
+ * 3. Motion modes: `?motion=full|calm|off` (+ OS reduced-motion ⇒ off),
+ *    global pause with `P` key / Whisper Bar button, auto-pause when hidden
+ *    or when drawer/dialog is open.
+ * 4. Direction-aware WAAPI primitives: `waveCurtain`, `stageMorph`, `chapter-curtain`.
+ *    Zero external dependencies; zero rAF inside `js/scenes/`.
  */
 
 import { CHAPTERS } from '../data/chapters.js';
@@ -31,9 +25,14 @@ import { CHAPTERS } from '../data/chapters.js';
 const VALID_MOTION = new Set(['full', 'calm', 'off']);
 const RESUME_IDLE_MS = 8000;
 const GUIDE_DELAY_MS = 1200;
+const IDLE_SLEEP_MS = 150;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WAVE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const MORPH_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const defaultEaseOut = (t) => 1 - Math.pow(1 - t, 3);
 
 export function resolveMotionMode() {
   const p = new URLSearchParams(window.location.search).get('motion');
@@ -45,12 +44,20 @@ export function createMotionDirector({ store, stageEl }) {
   const registry = new Map(); // sec -> { hooks: [], ctx, cycles: [], guides: [] }
   const playing = new Set();
   const curtainAnims = new Set();
+  const scrollDrivers = new Map(); // sec -> driver
+  const activeTweens = new Set(); // tween entries
   let sceneIO = null;
   let blockIO = null;
   let started = false;
   let curtainEl = null;
   let curtainTimer = null;
   let deferredPlayTimer = null;
+
+  // Single on-demand choreographer loop state
+  let rafId = 0;
+  let idleSince = 0;
+  let pausedAt = 0;
+  let dirtyScroll = false;
 
   /* ------------------------------------------------------------------------
      Mode helpers
@@ -61,6 +68,9 @@ export function createMotionDirector({ store, stageEl }) {
   }
   function isPaused(state = store.getState()) {
     return Boolean(state.motionPaused) || document.hidden || Boolean(state.drawerOpen);
+  }
+  function isPinnedActive(state = store.getState()) {
+    return state.mode === 'scroll' && window.innerWidth > 860;
   }
   function applyHtmlFlags(state = store.getState()) {
     html.setAttribute('data-motion', effectiveMode(state));
@@ -81,14 +91,206 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
+     On-Demand Single rAF Loop (`ScrollChoreographer`)
+     ------------------------------------------------------------------------ */
+  function wakeLoop() {
+    if (rafId !== 0 || isPaused()) return;
+    idleSince = 0;
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function sleepLoopNow() {
+    if (rafId !== 0) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    idleSince = 0;
+  }
+
+  function tick(now) {
+    rafId = 0;
+    if (isPaused()) return;
+
+    const state = store.getState();
+    const pinnedOn = isPinnedActive(state);
+    const instant = effectiveMode(state) === 'off';
+    let stillMoving = false;
+
+    // 1. READ phase: measure all pinned scroll drivers in one pass
+    if (pinnedOn && scrollDrivers.size > 0) {
+      const vh = window.innerHeight || 900;
+      scrollDrivers.forEach((d) => {
+        if (!d.sec.isConnected) return;
+        const rect = d.sec.getBoundingClientRect();
+        const span = Math.max(1, rect.height - vh);
+        d.target = clamp01(-rect.top / span);
+      });
+    }
+
+    // 2. WRITE phase: update scroll drivers
+    if (pinnedOn && scrollDrivers.size > 0) {
+      scrollDrivers.forEach((d) => {
+        if (!d.sec.isConnected) return;
+        if (instant) {
+          d.current = d.target;
+        } else {
+          const diff = d.target - d.current;
+          if (Math.abs(diff) < 0.0008) {
+            d.current = d.target;
+          } else {
+            d.current += diff * d.alpha;
+            stillMoving = true;
+          }
+        }
+        if (dirtyScroll || d.lastApplied === -1 || Math.abs(d.current - d.lastApplied) >= 0.0004) {
+          d.lastApplied = d.current;
+          try {
+            d.render(d.current);
+          } catch (err) {
+            console.error(err);
+          }
+        }
+      });
+      dirtyScroll = false;
+    }
+
+    // 3. WRITE phase: advance active 60fps tweens
+    if (activeTweens.size > 0) {
+      const list = Array.from(activeTweens);
+      for (const tw of list) {
+        if (tw.cancelled) {
+          activeTweens.delete(tw);
+          continue;
+        }
+        if (tw.start === null) tw.start = now;
+        const elapsed = now - tw.start;
+        const rawT = tw.duration <= 0 ? 1 : clamp01(elapsed / tw.duration);
+        const eased = tw.ease(rawT);
+        const val = lerp(tw.from, tw.to, eased);
+        try {
+          tw.onUpdate?.(val, rawT);
+        } catch (err) {
+          console.error(err);
+        }
+        if (rawT >= 1) {
+          activeTweens.delete(tw);
+          try {
+            tw.onDone?.();
+          } catch (err) {
+            console.error(err);
+          }
+        } else {
+          stillMoving = true;
+        }
+      }
+    }
+
+    // 4. Strict Sleep check — cancel rAF completely after 150ms convergence
+    if (stillMoving) {
+      idleSince = 0;
+      rafId = window.requestAnimationFrame(tick);
+    } else if (!instant) {
+      if (!idleSince) idleSince = now;
+      if (now - idleSince < IDLE_SLEEP_MS) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        idleSince = 0;
+        rafId = 0;
+      }
+    } else {
+      idleSince = 0;
+      rafId = 0;
+    }
+  }
+
+  function nudgeScroll({ immediate = false } = {}) {
+    dirtyScroll = true;
+    const state = store.getState();
+    if (!isPinnedActive(state)) return;
+    if (immediate || effectiveMode(state) === 'off') {
+      const vh = window.innerHeight || 900;
+      scrollDrivers.forEach((d) => {
+        if (!d.sec.isConnected) return;
+        const rect = d.sec.getBoundingClientRect();
+        const span = Math.max(1, rect.height - vh);
+        d.target = clamp01(-rect.top / span);
+        d.current = d.target;
+        d.lastApplied = d.current;
+        try { d.render(d.current); } catch (err) { console.error(err); }
+      });
+      dirtyScroll = false;
+      return;
+    }
+    wakeLoop();
+  }
+
+  function scrollDrive(sec, renderFn, { alpha = 0.14, initial = 0 } = {}) {
+    const driver = {
+      sec,
+      render: renderFn,
+      alpha,
+      current: initial,
+      target: initial,
+      lastApplied: -1,
+    };
+    scrollDrivers.set(sec, driver);
+
+    const ctrl = {
+      getProgress: () => driver.current,
+      setProgress(v, immediate = false) {
+        const clamped = clamp01(v);
+        driver.target = clamped;
+        if (immediate || effectiveMode() === 'off') {
+          driver.current = clamped;
+          driver.lastApplied = clamped;
+          try { driver.render(clamped); } catch (err) { console.error(err); }
+        } else {
+          wakeLoop();
+        }
+      },
+      forceRender() {
+        driver.lastApplied = -1;
+        nudgeScroll({ immediate: true });
+      },
+    };
+    return ctrl;
+  }
+
+  function tween({ from = 0, to = 1, duration = 900, ease = defaultEaseOut, onUpdate, onDone } = {}) {
+    const tw = {
+      from,
+      to,
+      duration: Math.max(0, duration),
+      ease: typeof ease === 'function' ? ease : defaultEaseOut,
+      onUpdate,
+      onDone,
+      start: null,
+      cancelled: false,
+      cancel() {
+        if (tw.cancelled) return;
+        tw.cancelled = true;
+        activeTweens.delete(tw);
+      },
+    };
+
+    if (effectiveMode() === 'off' || tw.duration === 0 || Math.abs(to - from) < 0.0001) {
+      try { onUpdate?.(to, 1); } catch (err) { console.error(err); }
+      try { onDone?.(); } catch (err) { console.error(err); }
+      return tw;
+    }
+
+    activeTweens.add(tw);
+    wakeLoop();
+    return tw;
+  }
+
+  /* ------------------------------------------------------------------------
      Context handed to scene onPlay hooks (auto-cleaned on stop)
-     - Pause-aware ctx.later(fn, ms)
-     - Tracked WAAPI handles ctx.track / ctx.animate / ctx.flow
-     - Optional ctx.onStop(fn) callback registry
      ------------------------------------------------------------------------ */
   function createCtx(sec) {
     const laterEntries = new Set();
     const anims = new Set();
+    const tweens = new Set();
     const stopCallbacks = new Set();
     let paused = isPaused();
     let disposed = false;
@@ -126,6 +328,19 @@ export function createMotionDirector({ store, stageEl }) {
         }
         laterEntries.delete(entry);
       },
+      tween(opts) {
+        if (disposed) return { cancel() {} };
+        const userDone = opts?.onDone;
+        const handle = tween({
+          ...opts,
+          onDone() {
+            tweens.delete(handle);
+            userDone?.();
+          },
+        });
+        tweens.add(handle);
+        return handle;
+      },
       track(anim) {
         if (!anim) return anim;
         anims.add(anim);
@@ -141,15 +356,10 @@ export function createMotionDirector({ store, stageEl }) {
       onStop(fn) {
         if (typeof fn === 'function') stopCallbacks.add(fn);
       },
-      /** WAAPI helper: el.animate with tracking */
       animate(el, keyframes, opts) {
         if (!el || typeof el.animate !== 'function') return null;
         return ctx.track(el.animate(keyframes, opts));
       },
-      /**
-       * Move an SVG element along an SVG path (same coordinate space) with WAAPI.
-       * The element should be drawn at the origin (e.g. <circle cx="0" cy="0">).
-       */
       flow(el, pathEl, { duration = 4000, delay = 0, iterations = Infinity, samples = 48, easing = 'linear', fade = true, reverse = false } = {}) {
         if (!el || !pathEl || typeof pathEl.getTotalLength !== 'function') return null;
         const len = pathEl.getTotalLength();
@@ -191,6 +401,8 @@ export function createMotionDirector({ store, stageEl }) {
           entry.timer = null;
         });
         laterEntries.clear();
+        Array.from(tweens).forEach((tw) => { try { tw.cancel(); } catch {} });
+        tweens.clear();
         Array.from(anims).forEach((a) => { try { a.cancel(); } catch {} });
         anims.clear();
         stopCallbacks.forEach((fn) => { try { fn(); } catch (err) { console.error(err); } });
@@ -201,7 +413,7 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Cinematic WAAPI Primitives: waveCurtain & stageMorph
+     Cinematic WAAPI Primitives: waveCurtain & direction-aware stageMorph
      ------------------------------------------------------------------------ */
   function waveCurtain(ctx, opts = {}) {
     const {
@@ -213,7 +425,13 @@ export function createMotionDirector({ store, stageEl }) {
       onFinish,
     } = opts;
 
-    if (!ctx || ctx.mode === 'off' || !cEl) {
+    const animTarget = ctx || {
+      mode: effectiveMode(),
+      animate: (el, kf, o) => (el && el.animate ? el.animate(kf, o) : null),
+      untrack: () => {},
+    };
+
+    if (animTarget.mode === 'off' || !cEl) {
       if (cEl) cEl.style.transform = 'translate3d(0, -118%, 0)';
       if (wavePrimaryEl) wavePrimaryEl.style.transform = '';
       if (waveSecondaryEl) waveSecondaryEl.style.transform = '';
@@ -221,7 +439,7 @@ export function createMotionDirector({ store, stageEl }) {
       return [];
     }
 
-    const aMain = ctx.animate(
+    const aMain = animTarget.animate(
       cEl,
       [
         { transform: 'translate3d(0, -118%, 0)' },
@@ -230,7 +448,7 @@ export function createMotionDirector({ store, stageEl }) {
       { duration, easing, fill: 'both' }
     );
     const aWave1 = wavePrimaryEl
-      ? ctx.animate(
+      ? animTarget.animate(
           wavePrimaryEl,
           [
             { transform: 'translate3d(-3.5%, 0, 0) scaleY(1.45)' },
@@ -240,7 +458,7 @@ export function createMotionDirector({ store, stageEl }) {
         )
       : null;
     const aWave2 = waveSecondaryEl
-      ? ctx.animate(
+      ? animTarget.animate(
           waveSecondaryEl,
           [
             { transform: 'translate3d(3.5%, 0, 0) scaleY(1.35)' },
@@ -256,7 +474,7 @@ export function createMotionDirector({ store, stageEl }) {
         onFinish?.();
         handles.forEach((a) => {
           try { a.cancel(); } catch {}
-          ctx.untrack(a);
+          animTarget.untrack?.(a);
         });
         cEl.style.transform = 'translate3d(0, -118%, 0)';
         if (wavePrimaryEl) wavePrimaryEl.style.transform = '';
@@ -280,7 +498,10 @@ export function createMotionDirector({ store, stageEl }) {
       rightPanelEl,
       curtainOpts,
       onSwapContent,
+      dir = 1,
     } = opts;
+
+    const sign = dir >= 0 ? 1 : -1;
 
     const clearInlineStyles = () => {
       if (p05Stage) p05Stage.removeAttribute('data-p05-transition');
@@ -317,16 +538,21 @@ export function createMotionDirector({ store, stageEl }) {
       }
     };
 
-    if (!ctx || ctx.mode === 'off') {
+    const mode = ctx ? ctx.mode : effectiveMode();
+    if (mode === 'off') {
       curtainOpts?.onFinish?.();
       onSwapContent?.();
       clearInlineStyles();
-      return;
+      return { cancel: clearInlineStyles };
     }
 
     const transientHandles = new Set();
+    const timers = new Set();
+    let cancelled = false;
+
     const runAnim = (el, frames, animOpts) => {
-      const a = ctx.animate(el, frames, animOpts);
+      if (!el || typeof el.animate !== 'function' || cancelled) return null;
+      const a = ctx?.animate ? ctx.animate(el, frames, animOpts) : el.animate(frames, animOpts);
       if (a) {
         transientHandles.add(a);
         a.addEventListener?.('cancel', () => transientHandles.delete(a), { once: true });
@@ -337,42 +563,48 @@ export function createMotionDirector({ store, stageEl }) {
       if (!a) return;
       transientHandles.delete(a);
       try { a.cancel(); } catch {}
-      ctx.untrack(a);
+      ctx?.untrack?.(a);
+    };
+    const schedule = (fn, ms) => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        if (!cancelled) fn();
+      }, ms);
+      timers.add(id);
     };
 
-    // 0ms: mark transition state
     p05Stage?.setAttribute('data-p05-transition', 'wiping');
 
-    // 0..160ms: Z6 right panel local blur & left title/meta quick fade
     const aTitleOut = leftTitleEl
-      ? runAnim(leftTitleEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'both' })
+      ? runAnim(leftTitleEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'both' })
       : null;
     const aMetaOut = leftMetaEls.map((el) =>
-      el ? runAnim(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'both' }) : null
+      el ? runAnim(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out', fill: 'both' }) : null
     );
     const aRightBlur = rightPanelEl
       ? runAnim(
           rightPanelEl,
           [
             { filter: 'blur(0px)', opacity: 1, transform: 'translate3d(0, 0, 0)' },
-            { filter: 'blur(9px)', opacity: 0.25, transform: 'translate3d(0, 6px, 0)' },
+            { filter: 'blur(8px)', opacity: 0.28, transform: 'translate3d(0, 6px, 0)' },
           ],
-          { duration: 160, easing: 'ease-out', fill: 'both' }
+          { duration: 150, easing: 'ease-out', fill: 'both' }
         )
       : null;
 
-    // 140..560ms: Z2 wave curtain + Z4 outgoing + Z3 parallax + Z5 DOF shards
-    ctx.later(() => {
-      waveCurtain(ctx, curtainOpts);
+    let waveHandles = [];
+    schedule(() => {
+      waveHandles = waveCurtain(ctx, curtainOpts);
+      waveHandles.forEach((h) => transientHandles.add(h));
 
       if (outgoingEl) {
         runAnim(
           outgoingEl,
           [
             { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
-            { transform: 'translate3d(-65%, 0, 0) scale(0.92)', opacity: 0 },
+            { transform: `translate3d(${-sign * 58}%, 0, 0) scale(0.92)`, opacity: 0 },
           ],
-          { duration: 460, easing: MORPH_EASE, fill: 'both' }
+          { duration: 420, easing: MORPH_EASE, fill: 'both' }
         );
       }
 
@@ -380,45 +612,43 @@ export function createMotionDirector({ store, stageEl }) {
         runAnim(
           z3TrackEl,
           [
-            { transform: 'translate3d(34px, 0, 0)', opacity: 0.72 },
-            { transform: 'translate3d(-14px, 0, 0)', opacity: 1, offset: 0.65 },
+            { transform: `translate3d(${sign * 34}px, 0, 0)`, opacity: 0.72 },
+            { transform: `translate3d(${-sign * 12}px, 0, 0)`, opacity: 1, offset: 0.65 },
             { transform: 'translate3d(0, 0, 0)', opacity: 1 },
           ],
-          { duration: 500, easing: WAVE_EASE, fill: 'both' }
+          { duration: 460, easing: WAVE_EASE, fill: 'both' }
         );
       }
 
       z5Shards.forEach((sh, idx) => {
         if (!sh) return;
-        const yArc = idx % 2 === 0 ? -18 : 16;
+        const yArc = idx % 2 === 0 ? -16 : 14;
         runAnim(
           sh,
           [
-            { transform: 'translate3d(140px, 0, 0) scale(0.9)', opacity: 0 },
-            { transform: `translate3d(0px, ${yArc}px, 0) scale(1.06)`, opacity: 0.74, offset: 0.45 },
-            { transform: 'translate3d(-150px, 0, 0) scale(0.92)', opacity: 0 },
+            { transform: `translate3d(${sign * 130}px, 0, 0) scale(0.9)`, opacity: 0 },
+            { transform: `translate3d(0px, ${yArc}px, 0) scale(1.05)`, opacity: 0.72, offset: 0.45 },
+            { transform: `translate3d(${-sign * 140}px, 0, 0) scale(0.92)`, opacity: 0 },
           ],
-          { duration: 520, delay: idx * 35, easing: WAVE_EASE, fill: 'both' }
+          { duration: 480, delay: idx * 30, easing: WAVE_EASE, fill: 'both' }
         );
       });
-    }, 140);
+    }, 90);
 
-    // 180..640ms: Z4 incoming subject (~250ms+ co-frame overlap with outgoing)
-    ctx.later(() => {
+    schedule(() => {
       if (incomingEl) {
         runAnim(
           incomingEl,
           [
-            { transform: 'translate3d(65%, 0, 0) scale(0.94)', opacity: 0 },
+            { transform: `translate3d(${sign * 58}%, 0, 0) scale(0.94)`, opacity: 0 },
             { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
           ],
-          { duration: 460, easing: MORPH_EASE, fill: 'both' }
+          { duration: 420, easing: MORPH_EASE, fill: 'both' }
         );
       }
-    }, 180);
+    }, 130);
 
-    // 500..760ms: Z6 left title left-to-right clip-path reveal
-    ctx.later(() => {
+    schedule(() => {
       cancelHandle(aTitleOut);
       if (leftTitleEl) {
         runAnim(
@@ -427,29 +657,27 @@ export function createMotionDirector({ store, stageEl }) {
             { clipPath: 'inset(0 100% 0 0)', opacity: 1 },
             { clipPath: 'inset(0 0 0 0)', opacity: 1 },
           ],
-          { duration: 260, easing: WAVE_EASE, fill: 'both' }
+          { duration: 250, easing: WAVE_EASE, fill: 'both' }
         );
       }
-    }, 500);
+    }, 420);
 
-    // 520..850ms: swap copy safely while blurred/obscured, then sharpen right panel
-    ctx.later(() => {
+    schedule(() => {
       onSwapContent?.();
       cancelHandle(aRightBlur);
       if (rightPanelEl) {
         runAnim(
           rightPanelEl,
           [
-            { filter: 'blur(9px)', opacity: 0.25, transform: 'translate3d(0, 6px, 0)' },
+            { filter: 'blur(8px)', opacity: 0.28, transform: 'translate3d(0, 6px, 0)' },
             { filter: 'blur(0px)', opacity: 1, transform: 'translate3d(0, 0, 0)' },
           ],
-          { duration: 330, easing: MORPH_EASE, fill: 'both' }
+          { duration: 300, easing: MORPH_EASE, fill: 'both' }
         );
       }
-    }, 520);
+    }, 440);
 
-    // 560..850ms: staggered reveal for left subtitle & area digits
-    ctx.later(() => {
+    schedule(() => {
       aMetaOut.forEach(cancelHandle);
       leftMetaEls.forEach((el, idx) => {
         if (!el) return;
@@ -459,16 +687,26 @@ export function createMotionDirector({ store, stageEl }) {
             { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
             { opacity: 1, transform: 'translate3d(0, 0, 0)' },
           ],
-          { duration: 260, delay: idx * 55, easing: MORPH_EASE, fill: 'both' }
+          { duration: 240, delay: idx * 50, easing: MORPH_EASE, fill: 'both' }
         );
       });
-    }, 560);
+    }, 470);
 
-    // 860ms: settle cleanly and release transient WAAPI handles
-    ctx.later(() => {
+    schedule(() => {
       Array.from(transientHandles).forEach(cancelHandle);
       clearInlineStyles();
-    }, 860);
+    }, 760);
+
+    return {
+      cancel() {
+        if (cancelled) return;
+        cancelled = true;
+        timers.forEach((id) => clearTimeout(id));
+        timers.clear();
+        Array.from(transientHandles).forEach(cancelHandle);
+        clearInlineStyles();
+      },
+    };
   }
 
   /* ------------------------------------------------------------------------
@@ -527,6 +765,7 @@ export function createMotionDirector({ store, stageEl }) {
   function restartAll() {
     Array.from(playing).forEach((sec) => { stopScene(sec); });
     syncPlaying();
+    nudgeScroll({ immediate: effectiveMode() === 'off' });
   }
 
   /* ------------------------------------------------------------------------
@@ -574,6 +813,7 @@ export function createMotionDirector({ store, stageEl }) {
     } else {
       sceneEls().forEach((s) => stopScene(s));
       setupScrollIO();
+      nudgeScroll({ immediate: true });
     }
   }
 
@@ -582,7 +822,18 @@ export function createMotionDirector({ store, stageEl }) {
      ------------------------------------------------------------------------ */
   function propagatePause() {
     const paused = isPaused();
-    if (paused) cancelChapterCurtain();
+    if (paused) {
+      cancelChapterCurtain();
+      pausedAt = performance.now();
+      sleepLoopNow();
+    } else if (pausedAt) {
+      const delta = Math.max(0, performance.now() - pausedAt);
+      pausedAt = 0;
+      activeTweens.forEach((tw) => {
+        if (tw.start !== null) tw.start += delta;
+      });
+      if (activeTweens.size > 0 || isPinnedActive()) wakeLoop();
+    }
     registry.forEach((entry) => {
       if (paused) entry.ctx?._pause();
       else entry.ctx?._resume();
@@ -595,7 +846,7 @@ export function createMotionDirector({ store, stageEl }) {
      ------------------------------------------------------------------------ */
   function sectionOf(id) {
     const ch = CHAPTERS.find((c) => c.id === id);
-    return ch ? ch.sectionTitle : '';
+    return ch ? (ch.actTitle || ch.sectionTitle) : '';
   }
 
   function ensureCurtain() {
@@ -636,9 +887,7 @@ export function createMotionDirector({ store, stageEl }) {
       deferredPlayTimer = null;
       if (started) syncPlaying();
     }
-    Array.from(curtainAnims).forEach((a) => {
-      try { a.cancel(); } catch {}
-    });
+    Array.from(curtainAnims).forEach((a) => { try { a.cancel(); } catch {} });
     curtainAnims.clear();
     if (curtainEl) {
       curtainEl.removeAttribute('data-show');
@@ -659,11 +908,13 @@ export function createMotionDirector({ store, stageEl }) {
     }
     const nextSec = sectionOf(nextId);
     const prevSec = sectionOf(prevId);
-    const m = /^(\d{2})\s*(.+)$/.exec(nextSec);
-    if (!m || nextSec === prevSec) {
+    if (!nextSec || nextSec === prevSec) {
       cancelChapterCurtain();
       return false;
     }
+    const parts = nextSec.split(/\s*·\s*/);
+    const actNum = parts[0] || nextSec;
+    const actLabel = parts[1] || '';
 
     cancelChapterCurtain();
 
@@ -674,8 +925,8 @@ export function createMotionDirector({ store, stageEl }) {
     const wave1 = el.querySelector('.chapter-curtain__wave--primary');
     const wave2 = el.querySelector('.chapter-curtain__wave--secondary');
 
-    numEl.textContent = m[1];
-    labelEl.textContent = m[2];
+    numEl.textContent = actNum;
+    labelEl.textContent = actLabel;
     el.setAttribute('data-show', '');
 
     if (typeof el.animate === 'function') {
@@ -741,8 +992,6 @@ export function createMotionDirector({ store, stageEl }) {
 
   /* ------------------------------------------------------------------------
      Public: AutoCycle
-     opts: { count, get():number, set(i), interval=3600, startDelay=1600,
-             roots:[Element], hoverPause=true, interactive=false, enabled():bool }
      ------------------------------------------------------------------------ */
   function cycle(sec, opts) {
     const o = {
@@ -767,6 +1016,7 @@ export function createMotionDirector({ store, stageEl }) {
     }
     function markRoots(stateStr, durMs = durFor(Number(o.get()) || 0)) {
       o.roots.forEach((r) => {
+        if (!r) return;
         r.style.setProperty('--cycle-dur', `${durMs}ms`);
         if (stateStr === 'run') {
           r.removeAttribute('data-cycle');
@@ -821,6 +1071,7 @@ export function createMotionDirector({ store, stageEl }) {
       const onPointerEnter = (e) => { if (o.hoverPause && e.pointerType === 'mouse') takeOver(); };
       const onAny = () => takeOver();
       o.roots.forEach((r) => {
+        if (!r) return;
         r.addEventListener('pointerenter', onPointerEnter);
         r.addEventListener('pointermove', (e) => { if (o.hoverPause && e.pointerType === 'mouse' && manual) takeOver(); }, { passive: true });
         r.addEventListener('pointerdown', onAny);
@@ -854,6 +1105,11 @@ export function createMotionDirector({ store, stageEl }) {
           schedule(dur, dur);
         }
       },
+      refresh() {
+        if (!scenePlaying) return;
+        const dur = durFor(Number(o.get()) || 0);
+        schedule(o.startDelay + dur, dur);
+      },
       takeOver,
       release,
       get running() { return Boolean(timer); },
@@ -865,12 +1121,7 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Public: Guide (Dedicated Whitespace .hm-cta-guide + .hm-pulse-ring)
-     opts: { host, triggerEl, key, text, gesture='tap'|'drag', delay }
-     - Persists `hm-guide:<key>` in sessionStorage on first interaction.
-     - `dismiss()` sets `data-guide-dismissed="true"` on `host`, hiding ONLY
-       the pulse ring & hint slogan — NEVER the CTA button or <input>.
-     - Scroll/wheel never dismisses it.
+     Public: Guide (kept for optional use)
      ------------------------------------------------------------------------ */
   function guide(sec, opts) {
     const o = { gesture: 'tap', delay: GUIDE_DELAY_MS, ...opts };
@@ -902,19 +1153,13 @@ export function createMotionDirector({ store, stageEl }) {
     let showTimer = null;
     let seen = false;
     try { seen = sessionStorage.getItem(storeKey) === '1'; } catch {}
-
-    if (seen || effectiveMode() === 'off') {
-      host.setAttribute('data-guide-dismissed', 'true');
-    } else {
-      host.setAttribute('data-guide-dismissed', 'false');
-    }
+    host.setAttribute('data-guide-dismissed', seen || effectiveMode() === 'off' ? 'true' : 'false');
 
     function hide() {
       clearTimeout(showTimer);
       showTimer = null;
       host.removeAttribute('data-guide-active');
     }
-
     function dismiss() {
       if (!seen) {
         seen = true;
@@ -954,7 +1199,7 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Utility exposed to scenes: split text into mask-rise spans
+     Utility exposed to scenes
      ------------------------------------------------------------------------ */
   function riseLines(el, { baseDelay = 0, step = 90 } = {}) {
     if (!el) return;
@@ -978,7 +1223,7 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Global controls
+     Global controls & event wiring
      ------------------------------------------------------------------------ */
   function togglePause() {
     cancelChapterCurtain();
@@ -996,6 +1241,17 @@ export function createMotionDirector({ store, stageEl }) {
         togglePause();
       }
     });
+    window.addEventListener('scroll', () => {
+      if (isPinnedActive()) nudgeScroll();
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      if (isPinnedActive()) {
+        nudgeScroll({ immediate: false });
+      }
+      registry.forEach((entry) => {
+        entry.cycles.forEach((c) => c.refresh?.());
+      });
+    }, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) cancelChapterCurtain();
       applyHtmlFlags();
@@ -1024,12 +1280,11 @@ export function createMotionDirector({ store, stageEl }) {
         clearTimeout(deferredPlayTimer);
         deferredPlayTimer = null;
         if (curtained) {
-          // Stop old scenes immediately, start new scene as the 380ms wave lifts
           sceneEls().forEach((s) => { if (s.dataset.chapter !== next.activeChapter) stopScene(s); });
           deferredPlayTimer = setTimeout(() => {
             deferredPlayTimer = null;
             syncPlaying();
-          }, 360);
+          }, 340);
         } else {
           syncPlaying();
         }
@@ -1042,6 +1297,7 @@ export function createMotionDirector({ store, stageEl }) {
     applyHtmlFlags();
     bind();
     syncPlaying();
+    if (isPinnedActive()) nudgeScroll({ immediate: true });
   }
 
   return {
@@ -1049,6 +1305,10 @@ export function createMotionDirector({ store, stageEl }) {
     register,
     cycle,
     guide,
+    scrollDrive,
+    tween,
+    nudgeScroll,
+    isPinnedActive,
     riseLines,
     svgEl,
     waveCurtain,
@@ -1056,6 +1316,7 @@ export function createMotionDirector({ store, stageEl }) {
     cancelChapterCurtain,
     togglePause,
     get mode() { return effectiveMode(); },
+    get rafRunning() { return rafId !== 0 || activeTweens.size > 0; },
     isPlaying: (sec) => playing.has(sec),
   };
 }

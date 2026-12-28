@@ -67,6 +67,15 @@ html[data-motion-paused] .exhibition-stage *::after,
 [data-play] .m-up {
   animation: m-up var(--m-dur-enter) var(--m-ease-out) var(--m-delay, 0ms) both;
 }
+/* In scroll mode keep reveals crisp and fast so no table row looks washed out */
+html[data-mode="scroll"] [data-play] .m-up {
+  animation-duration: 340ms;
+  animation-delay: min(var(--m-delay, 0ms), 120ms);
+}
+html[data-mode="scroll"] .fx-reveal {
+  transition-duration: 300ms;
+  transition-delay: calc(min(var(--stagger, 0), 2) * 30ms);
+}
 /* fade */
 [data-play] .m-fade {
   animation: m-fade 600ms ease var(--m-delay, 0ms) both;
@@ -192,10 +201,9 @@ html[data-motion-paused] .exhibition-stage *::after,
 @keyframes m-cycle-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
 /* ------------------------------------------- single-focus lead reading */
-/* Strictly scoped to desktop deck mode during full active playback so
-   mobile/scroll stacked cards remain at full opacity. */
+/* V6.0.0: Keep text readable (>= 0.62) in deck mode; full opacity in scroll/calm/off. */
 html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > :not([data-active="true"]) {
-  opacity: 0.38;
+  opacity: 0.62;
   transition: opacity 280ms var(--m-ease-wave);
 }
 html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > [data-active="true"] {
@@ -206,6 +214,27 @@ html[data-mode="scroll"] [data-lead="focus"] > *,
 html[data-motion="off"] [data-lead="focus"] > *,
 html[data-motion="calm"] [data-lead="focus"] > * {
   opacity: 1 !important;
+}
+
+/* Subtle scrub hint pill used under P04 ring & P05 viewport */
+.scrub-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+.scrub-hint__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  flex: none;
+}
+[data-loop] .scrub-hint__dot {
+  animation: m-breathe 2.6s var(--m-ease-inout) infinite;
 }
 
 /* ---------------- dedicated whitespace guidance (.hm-cta-guide) */

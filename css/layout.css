@@ -172,45 +172,107 @@ html[data-mode="scroll"] .scene[data-chapter="p14"] {
 }
 
 html[data-mode="scroll"] .scene-inner {
-  width: min(1200px, 92vw);
+  width: min(1240px, 92vw);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
+/* V6.0.0 Desktop Scroll-Mode Pinned Sticky Stages (Scrolltide pattern)
+   NEVER put overflow: hidden on .scene — only on inner .scene-pin! */
+html[data-mode="scroll"] .scene.scene--pinned {
+  padding-block: 0;
+  min-height: 0;
+  height: var(--pin-height, 200svh);
+  overflow: visible;
+}
+
+html[data-mode="scroll"] .scene.scene--pinned > .scene-pin {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: clamp(58px, 6.5vh, 72px) 0 clamp(20px, 3vh, 32px);
+}
+
+html[data-mode="deck"] .scene.scene--pinned > .scene-pin {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene--p03 { --pin-height: 180svh; }
+.scene--p04 { --pin-height: 200svh; }
+.scene--p05 { --pin-height: 260svh; }
+.scene--p06 { --pin-height: 180svh; }
+.scene--p12 { --pin-height: 200svh; }
+
+/* Mobile & narrow viewports degrade pinned stages to clean flowing sections */
+@media (max-width: 860px) {
+  html[data-mode="scroll"] .scene.scene--pinned {
+    height: auto;
+    padding-block: clamp(32px, 5vw, 48px);
+  }
+  html[data-mode="scroll"] .scene.scene--pinned > .scene-pin {
+    position: relative;
+    top: auto;
+    height: auto;
+    overflow: visible;
+    padding: 0;
+  }
+}
+
 /* --------------------------------------------------------------------------
-   5. Unified Scene Typography & Header Baseline
+   5. Unified Scene Typography & Left-Aligned Anchor Grid
    -------------------------------------------------------------------------- */
 .scene-header {
   flex: 0 0 auto;
-  margin-bottom: var(--sp-3);
+  margin-bottom: clamp(14px, 2.2vh, 24px);
   min-width: 0;
+  width: 100%;
+  text-align: left;
 }
 
 .scene-kicker {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 var(--sp-1);
-  font-size: clamp(12.5px, 0.92vw, 13.5px);
+  margin: 0 0 6px;
+  font-size: clamp(12px, 0.9vw, 13px);
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
   color: var(--accent-cyan-text);
 }
 
 .scene-kicker::before {
   content: "";
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--accent-amber);
+  background: var(--accent-cyan);
   flex: 0 0 auto;
+}
+
+.scene-kicker__sep {
+  color: var(--ink-faint);
+  font-weight: 400;
+}
+
+.scene-kicker__sub {
+  color: var(--ink-muted);
+  font-weight: 500;
 }
 
 .scene-title {
   margin: 0;
-  font-size: clamp(24px, 2.35vw, 36px);
+  font-size: clamp(23px, 2.25vw, 34px);
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: 0;
@@ -220,12 +282,12 @@ html[data-mode="scroll"] .scene-inner {
 }
 
 .scene-subtitle {
-  margin: var(--sp-1) 0 0;
-  font-size: clamp(14px, 1.05vw, 15.5px);
+  margin: 6px 0 0;
+  font-size: clamp(13.5px, 1.02vw, 15px);
   line-height: 1.56;
   letter-spacing: 0;
   color: var(--ink-secondary);
-  max-width: 68ch;
+  max-width: 72ch;
   text-wrap: pretty;
 }
 
@@ -741,6 +803,36 @@ html[data-mode="scroll"] .scroll-topbar {
   color: var(--ink-muted);
 }
 
+/* Scroll-mode full-bleed stage helper for P05 */
+html[data-mode="scroll"] .scene-inner--p05,
+html[data-mode="deck"] .scene-inner--p05 {
+  width: 100%;
+  max-width: none;
+  padding-inline: 0;
+}
+
+html[data-mode="scroll"] .scene-inner--p05 .scene-header,
+html[data-mode="deck"] .scene-inner--p05 .scene-header {
+  width: min(1320px, 88vw);
+  margin-inline: auto;
+}
+
+@media (max-width: 860px) {
+  html[data-mode="scroll"] .scene-inner--p05 .scene-header,
+  html[data-mode="deck"] .scene-inner--p05 .scene-header {
+    width: 92vw;
+  }
+}
+
+/* Scroll-mode pinned header breathing */
+html[data-mode="scroll"] .scene--pinned .scene-inner {
+  width: min(1320px, 90vw);
+}
+html[data-mode="scroll"] .scene--pinned .scene-inner--p05 {
+  width: 100%;
+}
+
+/* Ensure drawer group grid cleanly displays 4 narrative acts (2x2 on desktop) */
 .drawer-groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1124,11 +1124,6 @@ html[data-theme="light"] .p01-media-fade {
   color: var(--ink-primary);
 }
 
-.p09-table tr.is-dim-street td.p09-col-street,
-.p09-table tr.is-dim-company td.p09-col-company {
-  opacity: 0.28;
-}
-
 .p09-table tr.is-alerted td {
   background: var(--alert-soft);
 }

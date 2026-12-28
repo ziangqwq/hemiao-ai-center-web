@@ -1,6 +1,6 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V5.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V6.0.0）
 
-面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库、零 `rAF` / 零 `setInterval`** 的纯原生 Web 技术栈构建，以 **Apple Keynote 深黑曜石 × 矿石青品牌基因** 实现 **「极致降噪 · 单焦点自演播 · 流体幕布电影感」** 的沉浸式路演与手机微信端自由滑屏双体验。
+面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，内置唯一按需单循环 **`ScrollChoreographer`**（滚动/拖拽 60fps 阻尼直驱，静息 **`IDLE_RAF_CALLS_600MS === 0`**），兼顾 **Apple Keynote 深黑曜石 / 青白瓷宣昼双主题**、**桌面 `scroll` 钉住滚轮电影长卷** 与 **`deck` 100dvh 现场路演翻页**。
 
 > **维护契约**：本项目每次版本迭代、文案修订、交互增改或架构调整，均须同步更新 [项目白皮书（WHITEPAPER.md）](./WHITEPAPER.md) 与其版本变更日志。
 
@@ -11,21 +11,23 @@
 - **主站入口（默认自适应）**：https://ziangqwq.github.io/hemiao-ai-center-web/
 - **桌面默认深色展厅（Apple Keynote Obsidian）**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=deck&theme=dark#p01
 - **桌面明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=deck&theme=light#p01
-- **手机 / 长卷自由滑屏模式**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=scroll&theme=dark#p01
+- **滚动电影长卷模式（Sticky 钉住舞台）**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=scroll&theme=dark#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
 
 ---
 
-## V5.0.0「极致降噪 · 单焦点自演播 · 流体幕布电影感」核心亮点
+## V6.0.0「电影级滚轮叙事长卷 · 极简建筑美学重构」核心亮点
 
-1. **极致交互降噪（39 组 → 3 处高光交互 + 11 页纯观赏）**：清空 11 个纯观赏幕（`P01/P02/P03/P06/P08/P09/P10/P11/P12/P13/P14`，仅保留封面进入与封底返回）内全部筛选栏、开关、翻面及操作提示废话，仅保留 **3 处高光交互**：
-   - **P04**：大轨道青色滑块（入场自动演示 1 次 0%→100%→0% 后待命，独立留白引导 `向右拖动 · 连成全年阵地`）
-   - **P05**：底部居中实心大按钮 `点此展开 · 2.5D 立体空间`
-   - **P07**：三卡合并为底部居中实心大按钮 `点此体验 · AI 课堂微实验`（打开 `role="dialog"` 弹窗，内置 `role="tablist"` 切换小学/初中/高中并保持 `inert` 焦点锁）
-2. **文案瘦身 ~45% 与三级视觉层级**：`chapters.js` 重构为 `headline + shortSummary` 高扫描结构（全站实测渲染 `2270` 字），突出「50% 权重超大锚点 → 4–6 字加粗中心词 + ≤16 字短句 → 零同义重复」，P08 承诺句/常驻红线、P13 第 02 条前置条件、P11 5 项指标（含 `（非获奖数）`）、P09 4 条底线及核心事实 100% 逐字锁定。
-3. **电影级零 `rAF` 流体波浪幕布与 P05 7 层自演播舞台**：在 [motion.js](./js/core/motion.js) 中以原生 CSS + WAAPI + 内联 SVG 落地 `waveCurtain`（420ms 双层 SVG 三次贝塞尔液态波浪幕布）、P05 7 层 `stageMorph`（850ms 编排：双主体同框滑移 + 双景深视差 + 左栏 `clip-path` 揭幕 + 右栏局部 `blur(9px)` 锐化，Z1–Z5 严格约束于 `.p05-stage` 内部且禁用 `position: fixed`）、`380ms` 波浪 `chapter-curtain` + `cancelChapterCurtain()` 及桌面 `deck` 单焦点领读（`1 vs 0.38`）。
-4. **独立留白引导、状态收敛与零泄漏路演控场**：废弃分散 L1 小青点与幽灵手势，3 处高光控件配备独立留白 `.hm-cta-guide` 双层脉冲环与 `sessionStorage` 去重（首次交互仅收起引导，永不隐藏控件）；`AppStore` 收敛至 **4 组 / 16 键**；`navigation.js` 使用 `queueMicrotask` 定位实现全站静态与运行时 `rAF === 0`；按 `P` 键或 `⏸/▶` 立即取消过场幕布并冻结全部 CSS/WAAPI 动画与暂停感知 `ctx.later` 定时器（`running: 0`），切离幕即清理 WAAPI 句柄（`leakedCount: 0`）。
+1. **按需单循环 `ScrollChoreographer`（静息零耗电）**：废除离散定时器插值，在 [motion.js](./js/core/motion.js) 中建立全站唯一按需 `requestAnimationFrame` 单循环（Lerp 阻尼插值），仅在滚动、拖拽或过渡期间以 60fps 运行，收敛静置 `150ms` 后立即 `cancelAnimationFrame` 彻底休眠，实测 **`IDLE_RAF_CALLS_600MS === 0`**。
+2. **桌面 `scroll` 模式升级为 Sticky 钉住滚轮电影**：P03（双曲线窗口 `180svh`）、P04（11 社区星环 `200svh`）、P05（全出血六区波浪舞台 `260svh`）、P06（四步运行闭环 `180svh`）、P12（全年五阶段甘特 `200svh`）均随滚轮丝滑、可逆推进；移动端（`≤ 860px`）自动平滑降级为流式章节且零横向溢出。
+3. **四篇叙事主线与自然人话重写**：全站统一左对齐面包屑页眉坐标与 2×2 目录结构（`第一篇 · 为什么建` / `第二篇 · 建成什么` / `第三篇 · 怎么管好` / `第四篇 · 提请审议`），消除晦涩电报体与同句重复，全部逐字锁定红线与核心数字 100% 保留。
+4. **定向视觉精修**：
+   - **P04**：彻底移除暗色方框滑块，改为纯 GPU `rotate/translate3d` 60fps 星环演化，支持 `scroll` 直驱与 `deck` 模式直接在星环上左右拖拽拨动。
+   - **P05**：全出血通透舞台 + 方向感知双层 SVG 液态波浪幕布（Z1–Z5 严格 `position: absolute` 舞台内约束）+ 点击建筑模型本身与右上角极简 `平面视图 / 立体分层` 胶囊切换。
+   - **P07**：移除繁杂微缩图与孤立大字，升级为三阶上升建筑画廊，底部居中幽灵线框胶囊 `体验三学段 AI 课堂微实验 ↗` 打开无障碍弹窗（`role="dialog"` + `tablist` + `inert` 锁）。
+   - **P09**：消除右列/左列透明度压暗，全部 18 个单元格始终保持 `opacity: 1` 清晰可读。
+   - **P11**：彻底重绘为极简建筑立面斜线剖面 SVG（`4F+ / 3F / 1F–2F / B1` 标高线 + 低饱和斜线禁设区 + 柔和矿石青合规区），消除刺眼矩形边框与巨大 `X` 号。
 
 ## V4.0.0 基础能力
 
@@ -69,7 +71,7 @@ hemiao-ai-center-web/
 ├── .gitignore                  # Git 忽略规则
 ├── LICENSE                     # MIT 开源许可证
 ├── README.md                   # 项目说明与快速上手
-├── WHITEPAPER.md               # 项目完整白皮书（v5.0.0，随每次迭代同步维护）
+├── WHITEPAPER.md               # 项目完整白皮书（v6.0.0，随每次迭代同步维护）
 ├── assets/
 │   ├── cover_hero_dark.jpg     # 暗调羽化挑高中庭封面图（dark 主题，1200×900）
 │   └── cover_hero_blended.jpg  # 瓷白融合挑高中庭封面图（light 主题，对齐 PPTX v3）
