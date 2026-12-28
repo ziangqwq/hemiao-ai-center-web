@@ -173,29 +173,44 @@ export function lerpPathPoints(segA, segB, t) {
 export function applyGlint(el, p, win = [0.72, 0.98]) {
   if (!el) return;
   const k = subProgress(p, win[0], win[1]);
-  if (k <= 0.001 || k >= 0.999) {
-    el.style.opacity = '0';
-    el.style.transform = k >= 0.999 ? 'translate3d(125%, 0, 0)' : 'translate3d(-125%, 0, 0)';
-    return;
+  const op = k <= 0.001 || k >= 0.999 ? '0' : Math.sin(k * Math.PI).toFixed(3);
+  const tf = k <= 0.001
+    ? 'translate3d(-125%, 0px, 0px)'
+    : k >= 0.999
+      ? 'translate3d(125%, 0px, 0px)'
+      : `translate3d(${lerp(-125, 125, k).toFixed(2)}%, 0px, 0px)`;
+  if (el._glintLastOp !== op) {
+    el._glintLastOp = op;
+    el.style.opacity = op;
   }
-  const bell = Math.sin(k * Math.PI);
-  el.style.opacity = bell.toFixed(3);
-  el.style.transform = `translate3d(${lerp(-125, 125, k).toFixed(2)}%, 0, 0)`;
+  if (el._glintLastTf !== tf) {
+    el._glintLastTf = tf;
+    el.style.transform = tf;
+  }
 }
 
 export function applyWatermarkDrift(wmEl, p, { dx = 0, dy = 0, scaleFrom = 1.032, opacityVar = '--wm-opacity', fadeEnd = 0.55 } = {}) {
   if (!wmEl) return;
   const k = clamp01(p);
-  wmEl.style.opacity = `calc(var(${opacityVar}) * ${subProgress(k, 0, fadeEnd).toFixed(3)})`;
-  if (k >= 0.999) {
-    wmEl.style.transform = '';
-    return;
+  const op = `calc(var(${opacityVar}) * ${subProgress(k, 0, fadeEnd).toFixed(3)})`;
+  if (wmEl._wmLastOp !== op) {
+    wmEl._wmLastOp = op;
+    wmEl.style.opacity = op;
   }
-  const e = easeOutCubic(k);
-  const tx = lerp(dx, 0, e);
-  const ty = lerp(dy, 0, e);
-  const sc = lerp(scaleFrom, 1, e);
-  wmEl.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+  let tf;
+  if (k >= 0.999) {
+    tf = 'translate3d(0px, 0px, 0px) scale(1)';
+  } else {
+    const e = easeOutCubic(k);
+    const tx = lerp(dx, 0, e);
+    const ty = lerp(dy, 0, e);
+    const sc = lerp(scaleFrom, 1, e);
+    tf = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px) scale(${sc.toFixed(4)})`;
+  }
+  if (wmEl._wmLastTf !== tf) {
+    wmEl._wmLastTf = tf;
+    wmEl.style.transform = tf;
+  }
 }
 
 /* ==========================================================================
@@ -499,6 +514,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       reverseStepDuration: Number(cfg.reverseStepDuration) || 700,
       render: typeof cfg.render === 'function' ? cfg.render : () => {},
       onStep: cfg.onStep || null,
+      onPrepare: typeof cfg.onPrepare === 'function' ? cfg.onPrepare : null,
       onSubProgress: typeof cfg.onSubProgress === 'function' ? cfg.onSubProgress : null,
       onStepInstant: cfg.onStepInstant || null,
       progress: 0,
@@ -511,6 +527,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
     sec.dataset.beatReady = 'true';
 
     // Text always stays opacity: 1. Graphics initialize at 0 unless motion=off.
+    try { beat.onPrepare?.(); } catch (err) { console.error(err); }
     if (effectiveMode() === 'off') {
       setBeatProgress(beat, 1, { show: false, dir: 1 });
     } else {
@@ -621,7 +638,8 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       return true;
     }
 
-    // Step 1 — PREPARE: reset target graphics to 0% (title/body remain opacity: 1!)
+    // Step 1 — PREPARE: cache layout & reset target graphics to 0% (title/body remain opacity: 1!)
+    try { targetBeat.onPrepare?.(); } catch (err) { console.error(err); }
     setBeatProgress(targetBeat, 0, { show: false, dir: d });
     showBar(targetBeat, d >= 0 ? 0 : 1, false);
     armWatchdog(token, WATCHDOG_MS);
@@ -1588,6 +1606,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       }
     });
 
+    let resizePrepTimer = null;
     window.addEventListener('resize', () => {
       if (store.getState().mode === 'deck' && phase !== 'IDLE') {
         settleAndUnlockNow();
@@ -1598,6 +1617,12 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
           store.setState({ mode: desired });
         }
       }
+      clearTimeout(resizePrepTimer);
+      resizePrepTimer = setTimeout(() => {
+        beatList.forEach((b) => {
+          try { b.onPrepare?.(); } catch (err) { console.error(err); }
+        });
+      }, 120);
     }, { passive: true });
 
     store.subscribe((next, prev) => {

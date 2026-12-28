@@ -62,7 +62,7 @@
 .p10-icon { flex: none; position: relative; z-index: 1; }
 
 /* ------------------------------------------------------------------- P11 */
-.p11-ledger--v6 { position: relative; overflow: hidden; border-top: 1px solid var(--line-hairline); }
+.p11-ledger--v6 { position: relative; overflow: hidden; contain: layout paint; border-top: 1px solid var(--line-hairline); }
 .p11-xray-laser {
   position: absolute;
   left: 0;
@@ -182,7 +182,7 @@ html[data-theme="light"] .p12-bar--amber {
 
 /* ------------------------------------------------------------------- P12 */
 .p12-top--passive { justify-content: flex-end; }
-.p12-gantt-v6 { background: transparent; border: none; border-top: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); border-radius: 0; }
+.p12-gantt-v6 { background: transparent; border: none; border-top: 1px solid var(--line-hairline); border-bottom: 1px solid var(--line-hairline); border-radius: 0; contain: layout paint; }
 .p12-gantt-v6 .p12-lane-row:nth-child(even) { background: transparent; }
 .p12-gantt-v6 .p12-lane-row.is-hit { background: var(--accent-cyan-soft); }
 .p12-timeline-hdr { border-inline: 1px solid rgba(255, 255, 255, 0.16); position: relative; }
@@ -204,7 +204,7 @@ html[data-theme="light"] .p12-bar--amber {
 .p12-mob-item__output { margin: 0; font-size: 12.5px; color: var(--accent-cyan-text); font-weight: 600; }
 
 /* ------------------------------------------------------------------- P13 */
-.p13-list--v7 { position: relative; border-left: 1px solid var(--line-hairline); }
+.p13-list--v7 { position: relative; contain: layout paint; border-left: 1px solid var(--line-hairline); }
 .p13-spine-fill {
   position: absolute;
   left: -1px;
@@ -272,7 +272,7 @@ html[data-theme="light"] .p12-bar--amber {
 
 /* ------------------------------------------------------------------- P14 */
 .scene--p14 .scene-inner { overflow: hidden; }
-.p14-wrap { position: relative; overflow: hidden; }
+.p14-wrap { position: relative; overflow: hidden; contain: layout paint; }
 .p14-arc-ring-v7 { transform-box: fill-box; transform-origin: center; }
 .p14-arcs { opacity: 0.11; }
 .p14-clip-v7 { clip-path: inset(0 0 0 0); }

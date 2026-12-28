@@ -1,15 +1,16 @@
 /**
- * scenes-b.js — V11.0.0 Kinetic Exhibition Installations P06–P09
- * - P06: Polarity-Inversion Relay Capsule sweeping 01 -> 04
- * - P07: 3D Architectural Pop-Up Book hinged pedestals (rotateX 56° -> 0°)
+ * scenes-b.js — V11.1.0 Redesigned P06/P07 & Zero-Thrash 60fps Beats P06–P09
+ * - P06: Precision Piano-Key Wave Relay × Lower Tri-Party Return Circuit (ZERO white clone!)
+ * - P07: Hydraulic 3-Tier Skyline Elevation × Polyline Ability-Leap Track (ZERO rotateX!)
  * - P08: Scatter-to-Grid Magnetic Calibration + UNTOUCHED yellow highlighter
  * - P09: Tectonic Cleave Blade + Vermilion Seal 3D Stamp (18 cells opacity: 1)
- * - Zero direct rAF / Zero setInterval inside scenes.
+ * - Zero direct rAF / Zero setInterval / Zero layout reads inside rAF.
  * - All SVG <defs> IDs globally unique per scene (p06-*, p08-*, p09-*).
  */
 import {
   easeSpring,
   easeSnapClick,
+  gaussianWave,
   setGradientSweep,
   lerpPathPoints,
   applyGlint,
@@ -88,12 +89,20 @@ function makeHeader(ch) {
 function applyLift(el, t, dy = 12) {
   if (!el) return;
   const e = easeOut(clamp01(t));
-  el.style.opacity = '1';
-  el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
+  const y = (1 - e) * dy;
+  const tf = Math.abs(y) < 0.04 ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${y.toFixed(2)}px, 0px)`;
+  if (el._liftTf !== tf) {
+    el._liftTf = tf;
+    el.style.transform = tf;
+  }
+  if (el._liftOp !== '1') {
+    el._liftOp = '1';
+    el.style.opacity = '1';
+  }
 }
 
 /* ==========================================================================
-   P06 · Closed Loop (1000ms) — Faint `01—04` Watermark + Self-Drawing Arc
+   P06 · Closed Loop (1080ms) — Precision Piano-Key Relay × Lower Return Circuit
    ========================================================================== */
 export function mountP06(sec, ch, _store, motion) {
   const b = ch.blocks;
@@ -104,16 +113,38 @@ export function mountP06(sec, ch, _store, motion) {
 
   const body = h('div', { className: 'scene-body' });
 
+  const railNeedle = h('span', { className: 'p06-rail-needle', 'aria-hidden': 'true' });
+  const railTrack = h('div', { className: 'p06-rail-track', 'aria-hidden': 'true' }, [railNeedle]);
   const track = h('div', { className: 'p06-track-line p06-track-v7' });
-  const nodeBadges = [];
+  const nodeRings = [];
+  const stepBeams = [];
+  const stepWashes = [];
+  let originRing1 = null;
+  let originRing2 = null;
   const colEls = b.steps.map((st, idx) => {
+    const beam = h('span', { className: 'p06-step-beam', 'aria-hidden': 'true' });
+    const wash = h('span', { className: 'p06-step-wash', 'aria-hidden': 'true' });
+    const nRing = h('span', { className: 'p06-node-ring', 'aria-hidden': 'true' });
+    stepBeams.push(beam);
+    stepWashes.push(wash);
+    nodeRings.push(nRing);
+
     const badge = h('span', { className: 'p06-node', text: st.num });
-    nodeBadges.push(badge);
+    const nodeChildren = [nRing, badge];
+    if (idx === 0) {
+      originRing1 = h('span', { className: 'p06-origin-ring p06-origin-ring--1', 'aria-hidden': 'true' });
+      originRing2 = h('span', { className: 'p06-origin-ring p06-origin-ring--2', 'aria-hidden': 'true' });
+      nodeChildren.push(originRing1, originRing2);
+    }
+    const nodeWrap = h('span', { className: 'p06-node-wrap' }, nodeChildren);
+
     const col = h('article', {
       className: 'p06-col p06-col--v6',
       dataset: { tone: st.tone, active: String(idx === 0) },
     }, [
-      badge,
+      beam,
+      wash,
+      nodeWrap,
       h('h3', { className: 'p06-col__title', text: st.title }),
       h('p', { className: 'p06-col__body', text: st.body }),
       h('div', { className: 'p06-col__foot', text: st.bottomLine }),
@@ -121,51 +152,49 @@ export function mountP06(sec, ch, _store, motion) {
     track.appendChild(col);
     return col;
   });
-  // Polarity-Inversion Relay Capsule clone (exact pixel match, aria-hidden)
-  const invertTrack = track.cloneNode(true);
-  invertTrack.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-  const invertOverlay = h('div', { className: 'p06-invert-overlay', 'aria-hidden': 'true' }, [invertTrack]);
-  const capsuleRim = h('div', { className: 'p06-capsule-rim', 'aria-hidden': 'true' });
-  const trackStage = h('div', { className: 'p06-track-stage' }, [track, invertOverlay, capsuleRim]);
+  const trackStage = h('div', { className: 'p06-track-stage' }, [railTrack, track]);
   body.appendChild(trackStage);
 
-  const closedPathD = 'M125,12 L875,12 C875,48 125,48 125,12 Z';
-  const flowGrad = s('linearGradient', { id: 'p06-grad-flow', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, [
-    s('stop', { offset: '0', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.35' }),
-    s('stop', { offset: '0.6', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '1' }),
-    s('stop', { offset: '0.92', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.95' }),
-    s('stop', { offset: '1', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0' }),
+  // Lower Return Circuit Bus (right-to-left 04 -> 01) + 3 vertical probe taps
+  const returnGrad = s('linearGradient', { id: 'p06-grad-return', x1: '100%', y1: '0%', x2: '0%', y2: '0%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.95' }),
+    s('stop', { offset: '55%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.95' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '1' }),
   ]);
-  const sheenGrad = s('linearGradient', { id: 'p06-grad-sheen', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, [
-    s('stop', { offset: '0', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0' }),
-    s('stop', { offset: '0.5', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0.95' }),
-    s('stop', { offset: '1', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0' }),
+  const returnBusD = 'M875,6 L875,30 C875,40 868,40 858,40 L142,40 C132,40 125,40 125,30 L125,6';
+  const busTrack = s('path', { d: returnBusD, fill: 'none', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.35' });
+  const busPulse = s('path', {
+    className: 'p06-return-bus p06-scrub-path',
+    pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
+    d: returnBusD, fill: 'none', stroke: 'url(#p06-grad-return)', 'stroke-width': '2', 'stroke-linecap': 'round',
+  });
+  const probeXs = [167, 500, 833];
+  const probePaths = probeXs.map((px) =>
+    s('line', {
+      className: 'p06-probe-tap',
+      pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
+      x1: String(px), y1: '40', x2: String(px), y2: '64',
+      stroke: 'var(--accent-cyan)', 'stroke-width': '1.2',
+    })
+  );
+  const loopSvg = s('svg', { className: 'p06-loop-svg', viewBox: '0 0 1000 64', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
+    s('defs', {}, [returnGrad]),
+    busTrack,
+    busPulse,
+    ...probePaths,
+    ...[125, 375, 625, 875].map((x, idx) =>
+      s('circle', { cx: String(x), cy: '6', r: '3', fill: idx === 3 ? 'var(--accent-amber)' : 'var(--accent-cyan)' })
+    ),
   ]);
-  const loopTrack = s('path', { d: closedPathD, fill: 'none', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.42' });
-  const loopPath = s('path', {
-    className: 'p06-loop-path p06-scrub-path', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
-    d: closedPathD, fill: 'none', stroke: 'url(#p06-grad-flow)', 'stroke-width': '1.9',
-  });
-  const loopSheen = s('path', {
-    className: 'p06-loop-sheen', d: closedPathD, fill: 'none', stroke: 'url(#p06-grad-sheen)', 'stroke-width': '3.2', opacity: '0',
-  });
-  const returnDash = s('path', {
-    d: 'M875,12 C875,48 125,48 125,12', fill: 'none', stroke: 'var(--accent-amber)',
-    'stroke-width': '1.1', 'stroke-opacity': '0.6', 'stroke-dasharray': '5 6',
-  });
-  const loopDot = s('circle', { className: 'p06-loop-dot', cx: '0', cy: '0', r: '5', fill: 'var(--accent-cyan-text)' });
-
-  const loopSvg = s('svg', { className: 'p06-loop-svg', viewBox: '0 0 1000 48', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }, [
-    s('defs', {}, [flowGrad, sheenGrad]), loopTrack, loopPath, loopSheen, returnDash, loopDot,
-  ]);
-  [125, 375, 625, 875].forEach((x, idx) => {
-    loopSvg.appendChild(s('circle', { cx: String(x), cy: '12', r: '3.2', fill: idx === 3 ? 'var(--accent-amber)' : 'var(--accent-cyan)' }));
-  });
   body.appendChild(h('div', { className: 'p06-loop-wrap' }, [loopSvg]));
 
   const rolesWrap = h('div', { className: 'p06-roles' });
+  const roleBrows = [];
   const roleCards = b.roles.map((r) => {
+    const brow = h('span', { className: 'p06-role-brow', 'aria-hidden': 'true' });
+    roleBrows.push(brow);
     const card = h('div', { className: 'p06-role-card', dataset: { stepHit: 'false' } }, [
+      brow,
       h('span', { className: 'p06-role-lead' }, [
         h('span', { className: 'p06-role-light', 'aria-hidden': 'true' }),
         h('span', {}, [h('strong', { text: `${r.role}：` }), r.desc]),
@@ -180,68 +209,61 @@ export function mountP06(sec, ch, _store, motion) {
   inner.appendChild(body);
   sec.append(watermark, inner);
 
-  let totalPathLen = 0;
-  function ensureLen() {
-    if (!totalPathLen && typeof loopPath.getTotalLength === 'function') {
-      try { totalPathLen = loopPath.getTotalLength(); } catch { totalPathLen = 0; }
-    }
-    return totalPathLen;
-  }
-
   motion?.registerBeat(sec, {
     duration: 1080,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: 14, scaleFrom: 1.03 });
-      applyLift(header, seg(p, 0, 0.32), 8);
+      applyLift(header, seg(p, 0, 0.30), 8);
 
-      // Polarity-Inversion Relay Capsule sweeping steadily across 01 -> 04
-      const capP = seg(p, 0.02, 0.72);
-      if (capP <= 0.005 || capP >= 0.995) {
-        invertOverlay.style.opacity = '0';
-        invertOverlay.style.clipPath = 'inset(4% 100% 4% 0% round 14px)';
-        capsuleRim.style.opacity = '0';
-      } else {
-        const capW = 24;
-        const leftRaw = -capW + capP * (100 + capW);
-        const clipL = Math.max(0, leftRaw);
-        const clipR = Math.max(0, 100 - (leftRaw + capW));
-        invertOverlay.style.opacity = '1';
-        invertOverlay.style.clipPath = `inset(4% ${clipR.toFixed(2)}% 4% ${clipL.toFixed(2)}% round 14px)`;
-        capsuleRim.style.opacity = '0.9';
-        capsuleRim.style.left = `${clipL.toFixed(2)}%`;
-        capsuleRim.style.right = `${clipR.toFixed(2)}%`;
-      }
+      // Stage 1 (0 -> 0.56): 2px Cyan Optical Needle + Piano-Key Wave Relay
+      const railP = seg(p, 0, 0.56);
+      const needleFade = railP <= 0.01 || p >= 0.60 ? 0 : 1 - seg(p, 0.54, 0.60);
+      railNeedle.style.opacity = needleFade.toFixed(3);
+      railNeedle.style.transform = `translate3d(${(-100 + railP * 625).toFixed(1)}%, 0px, 0px)`;
 
+      const needleNorm = railP;
+      const waveAmp = railP > 0.01 && p < 0.62 ? 1 - seg(p, 0.54, 0.62) : 0;
       colEls.forEach((col, i) => {
-        col.style.opacity = '1';
-        const isHit = p >= 0.14 + i * 0.14 && (p < 0.30 + i * 0.14 || (i === 3 && p >= 0.68));
-        col.setAttribute('data-active', String(isHit));
-        const popP = seg(p, 0.12 + i * 0.14, 0.36 + i * 0.14);
-        const pop = popP > 0 && popP < 1 ? Math.sin(popP * Math.PI) * 0.14 : 0;
-        nodeBadges[i].style.transform = pop > 0.002 ? `scale(${(1 + pop).toFixed(3)})` : '';
+        const hitAt = 0.06 + i * 0.14;
+        const beamP = easeOut(seg(p, hitAt, hitAt + 0.16));
+        stepBeams[i].style.transform = `scaleX(${beamP.toFixed(4)})`;
+        stepWashes[i].style.opacity = beamP.toFixed(3);
+        const lift = gaussianWave(i / 3, needleNorm, 0.22) * waveAmp;
+        col.style.transform = `translate3d(0px, ${(-6 * lift).toFixed(2)}px, 0px)`;
+        col.setAttribute('data-active', String(p >= hitAt && (p < hitAt + 0.20 || (i === 3 && p >= 0.52))));
+        const rotP = easeOut(seg(p, hitAt, hitAt + 0.20));
+        nodeRings[i].style.transform = `rotate(${(rotP * 90).toFixed(1)}deg)`;
       });
 
-      const arcP = easeOut(seg(p, 0.44, 0.96));
-      loopPath.style.strokeDashoffset = (1 - arcP).toFixed(4);
-      loopPath.style.opacity = arcP <= 0.01 ? '0' : '1';
-      setGradientSweep(flowGrad, arcP, { type: 'fill', tail: 0.45, tip: 0.08 });
-      const sheenP = seg(p, 0.82, 1.0);
-      loopSheen.setAttribute('opacity', sheenP > 0.01 && sheenP < 0.99 ? Math.sin(sheenP * Math.PI).toFixed(3) : '0');
-      const len = ensureLen();
-      if (len > 0) {
-        const pt = loopPath.getPointAtLength(len * arcP);
-        loopDot.style.transform = `translate3d(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px, 0)`;
-        loopDot.style.opacity = seg(p, 0.42, 0.56).toFixed(3);
+      // Stage 2 (0.54 -> 0.98): Return Circuit Bus (04 -> 01) + Tri-Party Probes (2 -> 1 -> 0)
+      const busP = easeOut(seg(p, 0.54, 0.92));
+      busPulse.style.opacity = busP <= 0.01 ? '0' : '1';
+      busPulse.style.strokeDashoffset = (1 - busP).toFixed(4);
+
+      const probeOrder = [2, 1, 0]; // 码赛客(3-4) -> 学校(1-2) -> 街道(1-4)
+      probeOrder.forEach((cardIdx, seqIdx) => {
+        const pStart = 0.58 + seqIdx * 0.10;
+        const tapP = easeOut(seg(p, pStart, pStart + 0.12));
+        probePaths[cardIdx].style.opacity = tapP <= 0.01 ? '0' : '1';
+        probePaths[cardIdx].style.strokeDashoffset = (1 - tapP).toFixed(4);
+        roleBrows[cardIdx].style.transform = `scaleX(${tapP.toFixed(4)})`;
+        const bT = seg(p, pStart + 0.04, pStart + 0.20);
+        const bounce = bT > 0 && bT < 1 ? 1 + Math.sin(bT * Math.PI) * 0.025 : 1;
+        roleCards[cardIdx].card.style.transform = `translate3d(0px, 0px, 0px) scale(${bounce.toFixed(4)})`;
+        roleCards[cardIdx].card.setAttribute('data-step-hit', String(p >= pStart + 0.03));
+      });
+
+      // Closure dual-ring resonance on Step 01 badge
+      const res1 = seg(p, 0.88, 1.00);
+      const res2 = seg(p, 0.92, 1.00);
+      if (originRing1) {
+        originRing1.style.opacity = res1 > 0.01 && res1 < 0.99 ? ((1 - res1) * 0.9).toFixed(3) : '0';
+        originRing1.style.transform = `scale(${(0.9 + easeOut(res1) * 1.15).toFixed(3)})`;
       }
-      returnDash.style.opacity = seg(p, 0.66, 0.94).toFixed(3);
-
-      roleCards.forEach(({ card, stepIds }, i) => {
-        const rp = easeSpring(seg(p, 0.66 + i * 0.08, 0.96), 0.04);
-        card.style.opacity = '1';
-        card.style.transform = `translate3d(0, ${((1 - rp) * 10).toFixed(2)}px, 0)`;
-        const activeStep = Math.min(4, Math.max(1, Math.ceil(p * 4)));
-        card.setAttribute('data-step-hit', String(p > 0.25 && stepIds.includes(activeStep)));
-      });
+      if (originRing2) {
+        originRing2.style.opacity = res2 > 0.01 && res2 < 0.99 ? ((1 - res2) * 0.72).toFixed(3) : '0';
+        originRing2.style.transform = `scale(${(0.9 + easeOut(res2) * 1.55).toFixed(3)})`;
+      }
     },
   });
 }
@@ -301,25 +323,36 @@ export function mountP07(sec, ch, store, motion) {
   const pedestals = h('div', { className: 'p07-pedestals p07-gallery' });
   const cardEls = [];
   const tierTints = [];
-  const groundShadows = [];
+  const topBeams = [];
+  const plinths = [];
+  const tierWms = [];
+  let poolCorners = [];
   b.stages.forEach((st) => {
+    const corners = st.topicPool
+      ? ['tl', 'tr', 'bl', 'br'].map((pos) => h('span', { className: `p07-pool-corner p07-pool-corner--${pos}`, 'aria-hidden': 'true' }))
+      : [];
+    if (st.topicPool) poolCorners = corners;
     const poolEl = st.topicPool
       ? h('div', { className: 'p07-topic-pool p07-topic-pool--clean' }, [
+          ...corners,
           h('p', { className: 'p07-topic-pool__title', text: st.topicPool.title }),
           h('ul', {}, st.topicPool.items.map((it) => h('li', { text: it }))),
         ])
       : null;
 
+    const topBeam = h('span', { className: `p07-top-beam p07-top-beam--${st.id}`, 'aria-hidden': 'true' });
     const tint = h('span', { className: `p07-tier-tint p07-tier-tint--${st.id}`, 'aria-hidden': 'true' });
-    const shadow = h('span', { className: 'p07-ground-shadow', 'aria-hidden': 'true' });
+    const wm = h('span', { className: 'p07-tier-watermark num-tabular', 'aria-hidden': 'true', text: st.num });
+    topBeams.push(topBeam);
     tierTints.push(tint);
-    groundShadows.push(shadow);
+    tierWms.push(wm);
     const ped = h('article', {
       className: `p07-ped p07-card-v6 p07-card-v7 p07-ped--${st.id}`,
       dataset: { tone: st.tone },
     }, [
+      topBeam,
       tint,
-      h('span', { className: 'p07-tier-watermark num-tabular', 'aria-hidden': 'true', text: st.num }),
+      wm,
       h('div', { className: 'p07-card-v6__head' }, [
         h('div', { className: 'p07-card-v6__meta' }, [
           h('span', { className: 'p07-card-v6__num num-tabular', text: st.num }),
@@ -335,47 +368,68 @@ export function mountP07(sec, ch, store, motion) {
         h('p', { className: 'p07-goal__text', text: st.goalQuote }),
       ]),
     ]);
-    pedestals.appendChild(h('div', { className: 'p07-ped-slot' }, [shadow, ped]));
+    const plinth = st.id === 'primary' ? null : h('span', { className: `p07-plinth p07-plinth--${st.id}`, 'aria-hidden': 'true' });
+    plinths.push(plinth);
+    pedestals.appendChild(h('div', { className: `p07-ped-slot p07-ped-slot--${st.id}` }, [plinth, ped]));
     cardEls.push(ped);
   });
-  body.appendChild(h('div', { className: 'p07-popup-stage' }, [pedestals]));
+  const datumLine = h('span', { className: 'p07-datum-line', 'aria-hidden': 'true' });
+  body.appendChild(h('div', { className: 'p07-hydraulic-stage' }, [datumLine, pedestals]));
 
+  const ctaGlint = h('span', { className: 'm-glint-layer', 'aria-hidden': 'true' });
   const ctaBtn = h('button', {
-    type: 'button', className: 'btn-ghost p07-lab-trigger',
+    type: 'button', className: 'btn-ghost p07-lab-trigger m-glint-host',
     'aria-haspopup': 'dialog', 'aria-controls': 'p07-lab-dialog',
-    text: inter.ctaLabel, onClick: () => openLab('primary'),
-  });
+    onClick: () => openLab('primary'),
+  }, [ctaGlint, document.createTextNode(inter.ctaLabel)]);
   const ctaArea = h('div', { className: 'p07-cta-area' }, [ctaBtn]);
   body.appendChild(ctaArea);
 
   inner.appendChild(body);
   sec.appendChild(inner);
 
+  let isMobileCached = window.innerWidth <= 860;
   motion?.registerBeat(sec, {
-    duration: 1040,
+    duration: 1060,
+    onPrepare() {
+      isMobileCached = window.innerWidth <= 860;
+    },
     render(p) {
-      applyLift(header, seg(p, 0, 0.34), 8);
-      const startDeg = window.innerWidth <= 860 ? 28 : 56;
+      applyLift(header, seg(p, 0, 0.32), 8);
+
+      // Stage 1 (0 -> 0.62): Frontal Hydraulic 3-Tier Skyline Elevation (ZERO rotateX!)
+      const startYs = isMobileCached ? [10, 14, 18] : [3, 24, 48];
+      const wins = [[0.00, 0.34], [0.10, 0.50], [0.20, 0.62]];
       cardEls.forEach((card, i) => {
-        const t = seg(p, 0.04 + i * 0.14, 0.56 + i * 0.14);
-        const sp = easeSpring(t, 0.035);
-        const deg = startDeg * (1 - sp);
+        const t = seg(p, wins[i][0], wins[i][1]);
+        const sp = easeSpring(t, 0.03);
+        const dy = startYs[i] * (1 - sp);
         card.style.opacity = '1';
-        card.style.transform = Math.abs(deg) < 0.05 ? 'rotateX(0deg)' : `rotateX(${deg.toFixed(2)}deg)`;
-        card.dataset.rotX = deg.toFixed(1);
-        groundShadows[i].style.transform = `scaleX(${(1.06 - 0.18 * clamp01(sp)).toFixed(3)})`;
-        groundShadows[i].style.opacity = (0.52 - 0.36 * clamp01(sp)).toFixed(3);
-        tierTints[i].style.transform = `scaleY(${easeOut(seg(p, 0.24 + i * 0.12, 0.84 + i * 0.08)).toFixed(4)})`;
+        card.style.transform = Math.abs(dy) < 0.05 ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${dy.toFixed(2)}px, 0px)`;
+        if (plinths[i]) {
+          plinths[i].style.transform = `scaleY(${clamp01(sp).toFixed(4)})`;
+        }
+        const beamP = easeOut(seg(p, 0.48 + i * 0.12, 0.72 + i * 0.12));
+        topBeams[i].style.transform = `scaleX(${beamP.toFixed(4)})`;
+        tierTints[i].style.transform = `scaleY(${easeOut(seg(p, 0.28 + i * 0.12, 0.86 + i * 0.06)).toFixed(4)})`;
+        tierWms[i].style.transform = `translate3d(0px, ${((1 - clamp01(sp)) * 10).toFixed(2)}px, 0px)`;
       });
-      const lineP = easeOut(seg(p, 0.42, 0.90));
+
+      // Stage 2 (0.48 -> 0.88): Ability-Leap Polyline Light Track
+      const lineP = easeOut(seg(p, 0.48, 0.86));
       risePath.style.opacity = lineP <= 0.01 ? '0' : '1';
       risePath.style.strokeDashoffset = (1 - lineP).toFixed(4);
       riseDots.forEach((d, i) => {
-        const dp = seg(p, 0.48 + i * 0.12, 0.78 + i * 0.10);
+        const dp = seg(p, 0.48 + i * 0.14, 0.72 + i * 0.12);
         d.style.opacity = easeOut(dp).toFixed(3);
         riseMorphPaths[i].setAttribute('d', lerpPathPoints(RISE_DOT_SH, RISE_DIAMOND, easeOut(dp)));
       });
-      applyLift(ctaArea, seg(p, 0.52, 0.92), 8);
+
+      // Stage 3 (0.72 -> 1.00): Topic Pool Corner Reticles + CTA Glint
+      const cornerOp = easeOut(seg(p, 0.72, 0.92)).toFixed(3);
+      poolCorners.forEach((c) => { c.style.opacity = cornerOp; });
+      applyGlint(ctaGlint, p, [0.76, 1.0]);
+      applyLift(ctaArea, seg(p, 0.56, 0.90), 8);
     },
   });
 
@@ -792,9 +846,8 @@ export function mountP09(sec, ch, _store, motion) {
       trEls.forEach((tr, i) => {
         const splitP = easeOut(seg(p, 0.06 + i * 0.04, 0.46 + i * 0.04));
         tr.style.opacity = '1';
-        tr.style.transform = 'none';
-        streetInners[i].style.transform = `translate3d(${((1 - splitP) * 10).toFixed(2)}px, 0, 0)`;
-        companyInners[i].style.transform = `translate3d(${((1 - splitP) * -10).toFixed(2)}px, 0, 0)`;
+        streetInners[i].style.transform = `translate3d(${((1 - splitP) * 10).toFixed(2)}px, 0px, 0px)`;
+        companyInners[i].style.transform = `translate3d(${((1 - splitP) * -10).toFixed(2)}px, 0px, 0px)`;
         const bp = seg(p, 0.10 + i * 0.05, 0.44 + i * 0.05);
         rowBeams[i].style.transform = `scaleX(${easeOut(bp).toFixed(4)})`;
         rowBeams[i].style.opacity = bp > 0.01 && bp < 0.99 ? Math.sin(bp * Math.PI).toFixed(3) : '0';

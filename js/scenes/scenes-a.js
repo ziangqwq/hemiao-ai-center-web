@@ -101,12 +101,20 @@ function makeHeader(ch) {
   ]);
 }
 
-// Text/layout containers always stay opacity: 1 (subtle GPU settle only — zero black screens!)
+// Text/layout containers always stay opacity: 1 (steady GPU transform — zero hitch!)
 function applyLift(el, t, dy = 12) {
   if (!el) return;
   const e = easeOut(clamp01(t));
-  el.style.opacity = '1';
-  el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
+  const y = (1 - e) * dy;
+  const tf = Math.abs(y) < 0.04 ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${y.toFixed(2)}px, 0px)`;
+  if (el._liftTf !== tf) {
+    el._liftTf = tf;
+    el.style.transform = tf;
+  }
+  if (el._liftOp !== '1') {
+    el._liftOp = '1';
+    el.style.opacity = '1';
+  }
 }
 
 function makeScrollCue(label, motion) {
@@ -551,7 +559,7 @@ export function mountP02(sec, ch, _store, motion) {
       doorStage.style.clipPath = `inset(0 ${doorInset.toFixed(2)}% 0 ${doorInset.toFixed(2)}%)`;
       doorSeam.style.opacity = (1 - easeOut(seg(p, 0.14, 0.44))).toFixed(3);
       anchorBox.style.opacity = '1';
-      anchorBox.style.transform = 'none';
+      anchorBox.style.transform = 'translate3d(0px, 0px, 0px)';
 
       const chargeP = seg(p, 0.42, 0.84);
       anchorCharge.style.opacity = (Math.sin(chargeP * Math.PI) * 0.65).toFixed(3);
@@ -832,7 +840,16 @@ export function mountP04(sec, ch, store, motion) {
     d: 'M42,42 L278,42',
     fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '3', 'stroke-linecap': 'round',
   });
-  svg.appendChild(arcSpine);
+  const arcSeam = s('path', {
+    className: 'p04-arc-seam',
+    pathLength: '1',
+    'stroke-dasharray': '1 1',
+    'stroke-dashoffset': '1',
+    d: 'M193.2,273.2 A118,118 0 0,1 126.8,273.2',
+    fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '3', 'stroke-linecap': 'round',
+    opacity: '0',
+  });
+  svg.append(arcSpine, arcSeam);
 
   const nodes = [];
   for (let i = 0; i < 11; i++) {
@@ -907,37 +924,80 @@ export function mountP04(sec, ch, store, motion) {
 
   let currentP = 0;
   let dragTween = null;
+  let cachedAmberHex = resolveThemeColor('--accent-amber', '#E59445');
+  let cachedCyanHex = resolveThemeColor('--accent-cyan', '#3BB8C3');
+  let lastPct = -1;
+  let lastStateText = '';
+  let lastHue = '';
+  let lastSpineD = '';
+  let lastSeamD = '';
+
+  store.subscribe((next, prev) => {
+    if (next.theme !== prev.theme) {
+      cachedAmberHex = resolveThemeColor('--accent-amber', '#E59445');
+      cachedCyanHex = resolveThemeColor('--accent-cyan', '#3BB8C3');
+      lastHue = '';
+      applyMorph(currentP);
+    }
+  });
 
   function applyMorph(rawP) {
     const p = clamp01(rawP);
     currentP = p;
     const pct = Math.round(p * 100);
-    pctBadge.textContent = `${pct}%`;
-    svg.setAttribute('aria-valuenow', String(pct));
+    if (pct !== lastPct) {
+      lastPct = pct;
+      const pctStr = `${pct}%`;
+      pctBadge.textContent = pctStr;
+      svg.setAttribute('aria-valuenow', String(pct));
+    }
 
-    if (p < 0.25) stateTextEl.textContent = '暑期短期集中';
-    else if (p < 0.85) stateTextEl.textContent = '11 社区向全年阵地延展';
-    else stateTextEl.textContent = '360° 全年常态阵地';
+    const nextStateText = p < 0.25 ? '暑期短期集中' : p < 0.85 ? '11 社区向全年阵地延展' : '360° 全年常态阵地';
+    if (nextStateText !== lastStateText) {
+      lastStateText = nextStateText;
+      stateTextEl.textContent = nextStateText;
+    }
 
-    // Smooth amber -> cyan hue transformation (theme-aware!)
-    const amberHex = resolveThemeColor('--accent-amber', '#E59445');
-    const cyanHex = resolveThemeColor('--accent-cyan', '#3BB8C3');
-    const blendedHue = lerpColor(amberHex, cyanHex, p);
+    // Smooth C¹ amber -> cyan hue transformation (ZERO getComputedStyle inside rAF!)
+    const hueP = easeOut(seg(p, 0, 0.90));
+    const blendedHue = lerpColor(cachedAmberHex, cachedCyanHex, hueP);
+    const hueChanged = blendedHue !== lastHue;
+    if (hueChanged) {
+      lastHue = blendedHue;
+      arcSpine.style.stroke = blendedHue;
+      arcSeam.style.stroke = blendedHue;
+      hubCircle.style.stroke = blendedHue;
+    }
 
-    // True elastica line -> closed 360° ring topological morph
-    const bendP = easeOut(seg(p, 0, 0.85));
+    // True C¹ elastica line -> ring bend (NO 'Z' snap!) + separate smooth closing seam weld
+    const bendP = easeOut(seg(p, 0, 0.90));
     const samples = 36;
     let spineD = '';
     for (let k = 0; k <= samples; k++) {
       const pt = lineToRingCoords(k, samples + 1, bendP, 160, 160, 118, 236);
       spineD += `${k === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)} `;
     }
-    if (p >= 0.84) spineD += 'Z';
-    arcSpine.setAttribute('d', spineD.trim());
-    arcSpine.style.stroke = blendedHue;
-    arcSpine.style.opacity = '1';
+    const nextSpineD = spineD.trim();
+    if (nextSpineD !== lastSpineD) {
+      lastSpineD = nextSpineD;
+      arcSpine.setAttribute('d', nextSpineD);
+    }
 
-    hubCircle.style.stroke = blendedHue;
+    // Closing 11th segment smoothly welds bottom gap over p: 0.58 -> 0.94 (100% continuous!)
+    const pt0 = lineToRingCoords(0, 11, bendP, 160, 160, 118, 236);
+    const pt10 = lineToRingCoords(10, 11, bendP, 160, 160, 118, 236);
+    const spanRatio = 10 / 11;
+    const curR = bendP < 0.01 ? 118 : lerp(236, 2 * Math.PI * 118 * spanRatio, bendP) / (2 * bendP * Math.PI * spanRatio);
+    const seamD = `M${pt10.x.toFixed(1)},${pt10.y.toFixed(1)} A${curR.toFixed(1)},${curR.toFixed(1)} 0 0,1 ${pt0.x.toFixed(1)},${pt0.y.toFixed(1)}`;
+    if (seamD !== lastSeamD) {
+      lastSeamD = seamD;
+      arcSeam.setAttribute('d', seamD);
+    }
+    const weldRaw = seg(p, 0.58, 0.94);
+    const weldP = weldRaw * 0.55 + easeOut(weldRaw) * 0.45;
+    arcSeam.style.strokeDashoffset = (1 - weldP).toFixed(4);
+    arcSeam.style.opacity = seg(p, 0.56, 0.64).toFixed(3);
+
     hubSummer.style.opacity = clamp01(1 - p / 0.40).toFixed(3);
     hubFull.style.opacity = clamp01((p - 0.48) / 0.32).toFixed(3);
 
@@ -959,12 +1019,12 @@ export function mountP04(sec, ch, store, motion) {
       n.dot.style.transform = `scale(${(0.90 + 0.10 * p + bounce).toFixed(3)})`;
     }
 
-    // 3D Split-Flap Ledger rows
+    // 3D Split-Flap Ledger rows (all 5 finish by p = 0.82 so ring closure runs completely uncontended!)
     rowEls.forEach((el, i) => {
-      const rw = easeOut(seg(p, 0.18 + i * 0.12, 0.46 + i * 0.12));
+      const rw = easeOut(seg(p, 0.12 + i * 0.11, 0.36 + i * 0.11));
       rowWashes[i].style.transform = `scaleX(${rw.toFixed(4)})`;
-      el.classList.toggle('is-upgraded', p >= 0.22 + i * 0.12);
-      const ft = seg(p, 0.22 + i * 0.12, 0.48 + i * 0.12);
+      el.classList.toggle('is-upgraded', p >= 0.16 + i * 0.11);
+      const ft = seg(p, 0.14 + i * 0.11, 0.38 + i * 0.11);
       if (ft <= 0.005 || ft >= 0.995) {
         flapLeaves[i].style.transform = 'rotateX(0deg)';
         flapCreases[i].style.opacity = '0';
@@ -1394,18 +1454,18 @@ export function mountP05(sec, ch, store, motion) {
       if (p >= 0.999) {
         if (!activeMorph) {
           incomingWrap.style.opacity = '1';
-          incomingWrap.style.transform = '';
+          incomingWrap.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
           incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: 1, glintP: 0 });
         }
         stage.style.opacity = '1';
-        stage.style.transform = '';
+        stage.style.transform = 'translate3d(0px, 0px, 0px)';
       } else {
         const me = easeOut(seg(p, 0.06, 0.88));
         incomingWrap.style.opacity = lerp(0.14, 1, me).toFixed(3);
-        incomingWrap.style.transform = `translate3d(0, ${((1 - me) * 14).toFixed(2)}px, 0) scale(${lerp(0.92, 1, me).toFixed(4)})`;
+        incomingWrap.style.transform = `translate3d(0px, ${((1 - me) * 14).toFixed(2)}px, 0px) scale(${lerp(0.92, 1, me).toFixed(4)})`;
         incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: extF, glintP });
         stage.style.opacity = '1';
-        stage.style.transform = '';
+        stage.style.transform = 'translate3d(0px, 0px, 0px)';
       }
     },
     onStep(nextStep, prevStep, dir, isStale) {

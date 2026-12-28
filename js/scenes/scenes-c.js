@@ -91,8 +91,16 @@ function makeHeader(ch) {
 function applyLift(el, t, dy = 12) {
   if (!el) return;
   const e = easeOut(clamp01(t));
-  el.style.opacity = '1';
-  el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
+  const y = (1 - e) * dy;
+  const tf = Math.abs(y) < 0.04 ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${y.toFixed(2)}px, 0px)`;
+  if (el._liftTf !== tf) {
+    el._liftTf = tf;
+    el.style.transform = tf;
+  }
+  if (el._liftOp !== '1') {
+    el._liftOp = '1';
+    el.style.opacity = '1';
+  }
 }
 
 /* ==========================================================================
@@ -340,27 +348,29 @@ export function mountP11(sec, ch, _store, motion) {
   inner.appendChild(body);
   sec.append(watermark, inner);
 
+  let cachedLedgerH = 380;
   motion?.registerBeat(sec, {
     duration: 1080,
+    onPrepare() {
+      cachedLedgerH = ledger.offsetHeight || 380;
+    },
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: -12, scaleFrom: 1.03 });
       applyLift(header, seg(p, 0, 0.32), 8);
 
-      // Full-Width Architectural X-Ray Laser Scanner sweeping top -> bottom
+      // Full-Width Architectural X-Ray Laser Scanner sweeping top -> bottom (ZERO layout reads in rAF!)
       const scanP = seg(p, 0.04, 0.92);
-      const ledgerH = ledger.offsetHeight || 380;
       if (p <= 0.02 || p >= 0.95) {
         xrayLaser.style.opacity = '0';
-        xrayLaser.style.transform = `translate3d(0, ${(p >= 0.95 ? ledgerH : 0).toFixed(1)}px, 0)`;
+        xrayLaser.style.transform = `translate3d(0px, ${(p >= 0.95 ? cachedLedgerH : 0).toFixed(1)}px, 0px)`;
       } else {
         xrayLaser.style.opacity = '1';
-        xrayLaser.style.transform = `translate3d(0, ${(scanP * Math.max(0, ledgerH - 28)).toFixed(1)}px, 0)`;
+        xrayLaser.style.transform = `translate3d(0px, ${(scanP * Math.max(0, cachedLedgerH - 28)).toFixed(1)}px, 0px)`;
       }
 
       const rowTriggers = [0.10, 0.28, 0.46, 0.62];
       rowEls.forEach((row, i) => {
-        row.style.opacity = '1';
-        row.style.transform = 'none';
+        if (row._op !== '1') { row._op = '1'; row.style.opacity = '1'; }
         const rp = easeOut(seg(p, rowTriggers[i] - 0.04, rowTriggers[i] + 0.16));
         accentBars[i].style.transform = `scaleY(${rp.toFixed(4)})`;
         scanTicks[i].style.opacity = p >= rowTriggers[i] ? '0.9' : '0';
@@ -376,7 +386,6 @@ export function mountP11(sec, ch, _store, motion) {
         floorRef.tiersTopDown.forEach((g, i) => {
           const tp = easeOut(seg(p, 0.54 + i * 0.08, 0.72 + i * 0.08));
           g.style.opacity = (0.28 + 0.72 * tp).toFixed(3);
-          g.style.transform = 'none';
         });
         const safeW = easeOut(seg(p, 0.62, 0.88)) * 348;
         floorRef.safeClipRect.setAttribute('width', safeW.toFixed(1));
@@ -524,8 +533,12 @@ export function mountP12(sec, ch, _store, motion) {
       mobMTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
 
       const hits = b.phases.filter((ph) => currentMonth >= ph.startMonth && currentMonth <= ph.endMonth);
-      activeBadge.textContent = hits.length > 1 ? `M${currentMonth} · 并行 ${hits.length} 项` : `M${currentMonth} · ${hits[0]?.name || ''}`;
-      activeBadge.className = hits.some((x) => x.tone === 'amber') ? 'meta-tag meta-tag--amber p12-live-badge' : 'meta-tag p12-live-badge';
+      const nextBadgeText = hits.length > 1 ? `M${currentMonth} · 并行 ${hits.length} 项` : `M${currentMonth} · ${hits[0]?.name || ''}`;
+      if (activeBadge._lastText !== nextBadgeText) {
+        activeBadge._lastText = nextBadgeText;
+        activeBadge.textContent = nextBadgeText;
+        activeBadge.className = hits.some((x) => x.tone === 'amber') ? 'meta-tag meta-tag--amber p12-live-badge' : 'meta-tag p12-live-badge';
+      }
 
       laneRefs.forEach(({ row, ph }) => row.classList.toggle('is-hit', currentMonth >= ph.startMonth && currentMonth <= ph.endMonth));
       mobItems.forEach(({ item, ph }) => item.classList.toggle('is-hit', currentMonth >= ph.startMonth && currentMonth <= ph.endMonth));
@@ -610,29 +623,34 @@ export function mountP13(sec, ch, _store, motion) {
   inner.appendChild(grid);
   sec.appendChild(inner);
 
-  function rowBox(idx) {
-    const el = rowEls[idx];
-    const hVal = el?.offsetHeight || 96;
-    const tVal = el?.offsetTop ?? idx * 100;
-    return { t: tVal, h: hVal };
-  }
+  let cachedRowBoxes = [
+    { t: 0, h: 96 }, { t: 96, h: 104 }, { t: 200, h: 96 }, { t: 296, h: 96 },
+  ];
+  let lastCalTf = '';
+  let lastCalH = '';
+  let lastShackleD = '';
 
   motion?.registerBeat(sec, {
     duration: 1080,
+    onPrepare() {
+      cachedRowBoxes = rowEls.map((el, idx) => ({
+        t: el?.offsetTop ?? idx * 100,
+        h: el?.offsetHeight || 96,
+      }));
+    },
     render(p) {
       applyLift(aside, seg(p, 0, 0.34), 8);
       spineLine.style.transform = `scaleY(${easeOut(seg(p, 0.04, 0.72)).toFixed(4)})`;
       rowEls.forEach((row, i) => {
-        row.style.opacity = '1';
-        row.style.transform = 'none';
+        if (row._op !== '1') { row._op = '1'; row.style.opacity = '1'; }
         branchLines[i].style.transform = `scaleX(${easeOut(seg(p, 0.14 + i * 0.13, 0.42 + i * 0.13)).toFixed(4)})`;
       });
 
-      // Dynamic Vernier Caliper Bracket Lock across 01 -> 02 (dwell+pin) -> 03 -> 04 -> All
-      const b0 = rowBox(0);
-      const b1 = rowBox(1);
-      const b2 = rowBox(2);
-      const b3 = rowBox(3);
+      // Dynamic Vernier Caliper Bracket Lock across 01 -> 02 -> 03 -> 04 -> All (ZERO layout reads in rAF!)
+      const b0 = cachedRowBoxes[0];
+      const b1 = cachedRowBoxes[1];
+      const b2 = cachedRowBoxes[2];
+      const b3 = cachedRowBoxes[3];
       let cTop = b0.t;
       let cH = b0.h;
       let pinOp = 0;
@@ -643,7 +661,6 @@ export function mountP13(sec, ch, _store, motion) {
         const k = easeOut(seg(p, 0.14, 0.30));
         cTop = lerp(b0.t, b1.t, k); cH = lerp(b0.h, b1.h, k);
       } else if (p < 0.44) {
-        // Dwell & pinch tighten on Item 02 (precondition)
         const pinch = Math.sin(seg(p, 0.30, 0.44) * Math.PI) * 3;
         cTop = b1.t + pinch; cH = Math.max(24, b1.h - pinch * 2);
         pinOp = Math.sin(seg(p, 0.30, 0.44) * Math.PI);
@@ -660,14 +677,18 @@ export function mountP13(sec, ch, _store, motion) {
         cH = lerp(b3.h, fullH, k);
       }
 
-      caliper.style.transform = `translate3d(0, ${cTop.toFixed(1)}px, 0)`;
-      caliper.style.height = `${cH.toFixed(1)}px`;
-      calPinTop.style.opacity = pinOp.toFixed(3);
-      calPinBot.style.opacity = pinOp.toFixed(3);
+      const calTf = `translate3d(0px, ${cTop.toFixed(1)}px, 0px)`;
+      const calHStr = `${cH.toFixed(1)}px`;
+      if (calTf !== lastCalTf) { lastCalTf = calTf; caliper.style.transform = calTf; }
+      if (calHStr !== lastCalH) { lastCalH = calHStr; caliper.style.height = calHStr; }
+      const pinOpStr = pinOp.toFixed(3);
+      calPinTop.style.opacity = pinOpStr;
+      calPinBot.style.opacity = pinOpStr;
 
       if (shackleEl) {
         const lockP = easeSpring(seg(p, 0.32, 0.46), 0.05);
-        shackleEl.setAttribute('d', lerpPathPoints(LOCK_SHACKLE_OPEN, LOCK_SHACKLE_CLOSED, lockP));
+        const nextD = lerpPathPoints(LOCK_SHACKLE_OPEN, LOCK_SHACKLE_CLOSED, lockP);
+        if (nextD !== lastShackleD) { lastShackleD = nextD; shackleEl.setAttribute('d', nextD); }
       }
       if (badgeGlint) {
         applyGlint(badgeGlint, p, [0.36, 0.58]);
@@ -792,7 +813,7 @@ export function mountP14(sec, ch, store, motion) {
       const impK = seg(p, 0.30, 0.66);
       const qScale = impK > 0 && impK < 1 ? 1 + 0.012 * Math.sin(impK * Math.PI) : 1;
       quotesEl.style.opacity = '1';
-      quotesEl.style.transform = qScale !== 1 ? `scale(${qScale.toFixed(4)})` : '';
+      quotesEl.style.transform = `scale(${qScale.toFixed(4)})`;
 
       const ripP = easeOut(seg(p, 0.30, 0.88));
       dropRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.92 : 0).toFixed(3);

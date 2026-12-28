@@ -363,6 +363,7 @@ html[data-motion="off"] .scroll-cue__chev {
   user-select: none;
   white-space: nowrap;
   z-index: 0;
+  contain: layout paint;
 }
 @media (max-width: 860px) {
   .scene-watermark {

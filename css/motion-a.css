@@ -155,7 +155,9 @@
 
 .p04-gpu-node,
 .p04-arc-v6,
+.p04-arc-seam,
 .p04-hub-group { transition: none !important; }
+.p04-ring-side { contain: layout paint; }
 .p04-gpu-node line { transform-origin: 0 -48px; }
 .p04-gpu-node circle { transform-origin: 0 -118px; }
 
