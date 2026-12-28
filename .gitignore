@@ -1,0 +1,14 @@
+# macOS / Windows metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.tmp/
+
+# Local tooling / dependencies
+node_modules/
+.vscode/
+.idea/
