@@ -1,8 +1,15 @@
 /**
- * scenes-c.js — V9.0.0 Zero-Black-Screen Architectural Beats P10–P14
+ * scenes-c.js — V10.0.0 Organic Architectural Motion Beats P10–P14
  * - Zero direct rAF / Zero setInterval inside scenes.
+ * - All SVG <defs> IDs globally unique per scene (p10-*, p11-*, p14-*).
  * - Zero-black-screen iron rule: headlines, rows, cards & closing copy stay opacity: 1.
  */
+import {
+  easeSpring,
+  lerpPathPoints,
+  applyGlint,
+  applyWatermarkDrift,
+} from '../core/motion.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -86,35 +93,46 @@ function applyLift(el, t, dy = 12) {
    ========================================================================== */
 function makeOutcomeIcon(idx, isAmber) {
   const stroke = isAmber ? 'var(--accent-amber)' : 'var(--accent-cyan)';
+  const fillSoft = isAmber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)';
   const drawEls = [];
   const base = {
     class: 'p10-icon', width: '34', height: '34', viewBox: '0 0 36 36',
     fill: 'none', stroke, 'stroke-width': '1.5',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
   };
+  const fillRect = s('rect', { x: '0', y: '36', width: '36', height: '0' });
+  const clip = s('clipPath', { id: `p10-clip-${idx}` }, [fillRect]);
+  const defs = s('defs', {}, [clip]);
+  let fillShape;
   let svg;
   if (idx === 0) {
+    fillShape = s('rect', { x: '5', y: '8', width: '26', height: '18', rx: '3', fill: fillSoft, stroke: 'none', 'clip-path': `url(#p10-clip-${idx})` });
     const r = s('rect', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', x: '5', y: '8', width: '26', height: '18', rx: '3' });
     const l1 = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M18 22v-8' });
     const l2 = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M18 16c-3 0-5-2-5-4 3 0 5 1.5 5 4Z' });
     const l3 = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M18 14c3 0 5-2 5-4-3 0-5 1.5-5 4Z' });
     const l4 = s('line', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', x1: '12', y1: '30', x2: '24', y2: '30' });
     drawEls.push(r, l1, l2, l3, l4);
-    svg = s('svg', base, drawEls);
+    svg = s('svg', base, [defs, fillShape, ...drawEls]);
   } else if (idx === 1) {
+    fillShape = s('g', { fill: fillSoft, stroke: 'none', 'clip-path': `url(#p10-clip-${idx})` }, [
+      s('circle', { cx: '9', cy: '18', r: '4.5' }),
+      s('circle', { cx: '27', cy: '18', r: '4.5' }),
+    ]);
     const c1 = s('circle', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', cx: '9', cy: '18', r: '4.5' });
     const c2 = s('circle', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', cx: '27', cy: '18', r: '4.5' });
     const p1 = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M13.5 18h9' });
     const p2 = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M11 12c3.5-4 10.5-4 14 0' });
     const p3 = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M11 24c3.5 4 10.5 4 14 0' });
     drawEls.push(c1, c2, p1, p2, p3);
-    svg = s('svg', base, drawEls);
+    svg = s('svg', base, [defs, fillShape, ...drawEls]);
   } else {
+    fillShape = s('path', { d: 'M18 5l3.6 7.4L30 13.6l-6 5.8 1.4 8.2L18 23.6l-7.4 4 1.4-8.2-6-5.8 8.4-1.2L18 5Z', fill: fillSoft, stroke: 'none', 'clip-path': `url(#p10-clip-${idx})` });
     const star = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M18 5l3.6 7.4L30 13.6l-6 5.8 1.4 8.2L18 23.6l-7.4 4 1.4-8.2-6-5.8 8.4-1.2L18 5Z' });
     drawEls.push(star);
-    svg = s('svg', base, [star, s('circle', { cx: '18', cy: '17', r: '2.2', fill: stroke, stroke: 'none' })]);
+    svg = s('svg', base, [defs, fillShape, star, s('circle', { cx: '18', cy: '17', r: '2.2', fill: stroke, stroke: 'none' })]);
   }
-  return { svg, drawEls };
+  return { svg, drawEls, fillRect };
 }
 
 export function mountP10(sec, ch, _store, motion) {
@@ -128,9 +146,10 @@ export function mountP10(sec, ch, _store, motion) {
   const colItems = [];
 
   b.outcomes.forEach((o, idx) => {
-    const { svg: iconSvg, drawEls } = makeOutcomeIcon(idx, o.tone === 'amber');
+    const { svg: iconSvg, drawEls, fillRect } = makeOutcomeIcon(idx, o.tone === 'amber');
+    const colWm = h('span', { className: 'p10-col-wm num-tabular', 'aria-hidden': 'true', text: o.num });
     const col = h('article', { className: 'p10-col p10-col--v7', dataset: { tone: o.tone } }, [
-      h('span', { className: 'p10-col-wm num-tabular', 'aria-hidden': 'true', text: o.num }),
+      colWm,
       h('div', { className: 'p10-col__meta' }, [
         h('div', { className: 'p10-col__icon-num' }, [iconSvg, h('span', { className: 'p10-col__num', text: o.num })]),
       ]),
@@ -139,7 +158,7 @@ export function mountP10(sec, ch, _store, motion) {
       h('div', { className: 'p10-value' }, [h('strong', { text: '街道收获' }), h('span', { text: o.value })]),
     ]);
     cols.appendChild(col);
-    colItems.push({ col, drawEls });
+    colItems.push({ col, colWm, drawEls, fillRect });
   });
 
   body.appendChild(cols);
@@ -147,13 +166,21 @@ export function mountP10(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 860,
+    duration: 880,
     render(p) {
       applyLift(header, seg(p, 0, 0.35), 8);
-      colItems.forEach(({ col, drawEls }, i) => {
+      colItems.forEach(({ col, colWm, drawEls, fillRect }, i) => {
         applyLift(col, seg(p, 0.08 + i * 0.12, 0.54 + i * 0.12), 10);
-        const dp = easeOut(seg(p, 0.2 + i * 0.15, 0.72 + i * 0.15));
-        drawEls.forEach((el) => { el.style.strokeDashoffset = (1 - dp).toFixed(4); });
+        applyWatermarkDrift(colWm, p, { dx: i === 1 ? 0 : (i === 0 ? -8 : 8), scaleFrom: 1.03, fadeEnd: 0.6 });
+        const dp = easeOut(seg(p, 0.18 + i * 0.13, 0.68 + i * 0.13));
+        drawEls.forEach((el) => {
+          el.style.opacity = dp <= 0.01 ? '0' : '1';
+          el.style.strokeDashoffset = (1 - dp).toFixed(4);
+        });
+        const fp = easeOut(seg(p, 0.52 + i * 0.12, 0.96));
+        const hFill = fp * 36;
+        fillRect.setAttribute('y', (36 - hFill).toFixed(2));
+        fillRect.setAttribute('height', hFill.toFixed(2));
       });
     },
   });
@@ -170,24 +197,31 @@ function buildFloorSvg() {
     'aria-label': '极简建筑楼层剖面图：1F至3F为12周岁以下安全合规区，4F以上及地下空间禁设培训区',
   });
 
+  const safeClipRect = s('rect', { x: '62', y: '36', width: '0', height: '60' });
   svg.appendChild(s('defs', {}, [
     s('pattern', { id: 'p11-hatch', width: '8', height: '8', patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, [
-      s('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: 'var(--ink-muted)', 'stroke-opacity': '0.24', 'stroke-width': '1' }),
+      s('line', { x1: '0', y1: '0', x2: '0', y2: '8', stroke: 'var(--ink-muted)', 'stroke-opacity': '0.26', 'stroke-width': '1' }),
     ]),
+    s('linearGradient', { id: 'p11-grad-safe', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.22' }),
+      s('stop', { offset: '70%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.12' }),
+      s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.05' }),
+    ]),
+    s('clipPath', { id: 'p11-clip-safe' }, [safeClipRect]),
   ]));
 
   const axis = s('line', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', x1: '52', y1: '124', x2: '52', y2: '8', stroke: 'var(--svg-stroke)', 'stroke-width': '1' });
 
-  // Ordered bottom-to-top for architectural assembly animation!
+  const b1Hatch = s('rect', { x: '62', y: '96', width: '348', height: '26', fill: 'url(#p11-hatch)' });
   const tierB1 = s('g', {}, [
-    s('rect', { x: '62', y: '96', width: '348', height: '26', fill: 'url(#p11-hatch)' }),
+    b1Hatch,
     s('line', { x1: '52', y1: '122', x2: '410', y2: '122', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.45' }),
     (() => { const t = s('text', { x: '44', y: '113', 'text-anchor': 'end', fill: 'var(--ink-secondary)', 'font-size': '11', 'font-weight': '600', 'font-family': 'var(--font-num)' }); t.textContent = 'B1'; return t; })(),
     (() => { const t = s('text', { x: '78', y: '113', fill: 'var(--ink-secondary)', 'font-size': '11.5', 'font-weight': '500' }); t.textContent = '地下空间 · 禁设培训区'; return t; })(),
   ]);
 
   const tier12 = s('g', {}, [
-    s('rect', { x: '62', y: '66', width: '348', height: '30', fill: 'var(--accent-cyan-soft)' }),
+    s('rect', { x: '62', y: '66', width: '348', height: '30', fill: 'url(#p11-grad-safe)', 'clip-path': 'url(#p11-clip-safe)' }),
     s('line', { x1: '62', y1: '66', x2: '62', y2: '96', stroke: 'var(--accent-cyan)', 'stroke-width': '2' }),
     s('line', { x1: '52', y1: '96', x2: '410', y2: '96', stroke: 'var(--svg-stroke)', 'stroke-width': '1.4', 'stroke-opacity': '0.85' }),
     ...[122, 168, 214].map((mx) => s('line', { x1: String(mx), y1: '72', x2: String(mx), y2: '90', stroke: 'var(--accent-cyan)', 'stroke-opacity': '0.2', 'stroke-width': '1' })),
@@ -195,7 +229,7 @@ function buildFloorSvg() {
   ]);
 
   const tier3 = s('g', {}, [
-    s('rect', { x: '62', y: '36', width: '348', height: '30', fill: 'var(--accent-cyan-soft)' }),
+    s('rect', { x: '62', y: '36', width: '348', height: '30', fill: 'url(#p11-grad-safe)', 'clip-path': 'url(#p11-clip-safe)' }),
     s('line', { x1: '62', y1: '36', x2: '62', y2: '66', stroke: 'var(--accent-cyan)', 'stroke-width': '2' }),
     s('line', { x1: '52', y1: '66', x2: '410', y2: '66', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.32', 'stroke-dasharray': '4 4' }),
     ...[122, 168, 214].map((mx) => s('line', { x1: String(mx), y1: '42', x2: String(mx), y2: '60', stroke: 'var(--accent-cyan)', 'stroke-opacity': '0.2', 'stroke-width': '1' })),
@@ -204,8 +238,9 @@ function buildFloorSvg() {
     (() => { const t = s('text', { x: '264', y: '70', fill: 'var(--ink-secondary)', 'font-size': '11', 'font-weight': '500' }); t.textContent = '直通地面出口'; return t; })(),
   ]);
 
+  const t4Hatch = s('rect', { x: '62', y: '10', width: '348', height: '26', fill: 'url(#p11-hatch)' });
   const tier4 = s('g', {}, [
-    s('rect', { x: '62', y: '10', width: '348', height: '26', fill: 'url(#p11-hatch)' }),
+    t4Hatch,
     s('line', { x1: '52', y1: '36', x2: '410', y2: '36', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.55' }),
     s('line', { x1: '52', y1: '10', x2: '410', y2: '10', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.45' }),
     (() => { const t = s('text', { x: '44', y: '27', 'text-anchor': 'end', fill: 'var(--ink-secondary)', 'font-size': '11', 'font-weight': '600', 'font-family': 'var(--font-num)' }); t.textContent = '4F+'; return t; })(),
@@ -213,7 +248,7 @@ function buildFloorSvg() {
   ]);
 
   svg.append(axis, tierB1, tier12, tier3, tier4);
-  return { svg, axis, tiersBottomUp: [tierB1, tier12, tier3, tier4] };
+  return { svg, axis, safeClipRect, louverRects: [b1Hatch, t4Hatch], tiersBottomUp: [tierB1, tier12, tier3, tier4] };
 }
 
 export function mountP11(sec, ch, _store, motion) {
@@ -228,6 +263,7 @@ export function mountP11(sec, ch, _store, motion) {
   const rowEls = [];
   let floorRef = null;
 
+  const accentBars = [];
   b.risks.forEach((r) => {
     const fixText = h('p', { className: 'p11-fix-text' }, [
       h('strong', { className: 'p11-defense-kw', text: r.defenseKeyword }),
@@ -243,8 +279,11 @@ export function mountP11(sec, ch, _store, motion) {
       extra = floorRef.svg;
     }
 
+    const accentBar = h('span', { className: 'p11-accent-bar', 'aria-hidden': 'true' });
+    accentBars.push(accentBar);
     const row = h('article', { className: 'p11-row p11-row--v6' }, [
       h('div', { className: 'p11-risk-cell p11-risk-cell--v6' }, [
+        accentBar,
         h('span', { className: 'p11-risk-label', text: r.risk }),
       ]),
       h('div', { className: 'p11-fix-cell p11-fix-cell--v6' }, [fixText, extra]),
@@ -258,18 +297,29 @@ export function mountP11(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 920,
+    duration: 940,
     render(p) {
-      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
+      applyWatermarkDrift(watermark, p, { dx: -12, scaleFrom: 1.03 });
       applyLift(header, seg(p, 0, 0.35), 8);
-      rowEls.forEach((row, i) => applyLift(row, seg(p, 0.06 + i * 0.1, 0.42 + i * 0.1), 10));
+      rowEls.forEach((row, i) => {
+        applyLift(row, seg(p, 0.06 + i * 0.1, 0.42 + i * 0.1), 10);
+        accentBars[i].style.transform = `scaleY(${easeOut(seg(p, 0.1 + i * 0.1, 0.48 + i * 0.1)).toFixed(4)})`;
+      });
 
       if (floorRef) {
-        floorRef.axis.style.strokeDashoffset = (1 - easeOut(seg(p, 0.32, 0.68))).toFixed(4);
+        const axP = easeOut(seg(p, 0.30, 0.66));
+        floorRef.axis.style.opacity = axP <= 0.01 ? '0' : '1';
+        floorRef.axis.style.strokeDashoffset = (1 - axP).toFixed(4);
         floorRef.tiersBottomUp.forEach((g, i) => {
-          const tp = easeOut(seg(p, 0.36 + i * 0.11, 0.64 + i * 0.11));
+          const tp = easeOut(seg(p, 0.34 + i * 0.10, 0.62 + i * 0.10));
           g.style.opacity = tp.toFixed(3);
           g.style.transform = `translate3d(0, ${((1 - tp) * 8).toFixed(2)}px, 0)`;
+        });
+        const safeW = easeOut(seg(p, 0.48, 0.94)) * 348;
+        floorRef.safeClipRect.setAttribute('width', safeW.toFixed(1));
+        floorRef.louverRects.forEach((lr, i) => {
+          const lp = easeOut(seg(p, 0.38 + i * 0.24, 0.72 + i * 0.24));
+          lr.style.clipPath = lp <= 0.01 ? 'polygon(0 0, 0 0, 0 100%, 0 100%)' : `polygon(0 0, ${(Math.min(1, lp * 1.15) * 100).toFixed(1)}% 0, ${(Math.max(0, lp * 1.15 - 0.15) * 100).toFixed(1)}% 100%, 0 100%)`;
         });
       }
     },
@@ -313,13 +363,16 @@ export function mountP12(sec, ch, _store, motion) {
   const laneRefs = [];
   const probeTracks = [];
   const barEls = [];
+  const overlapBgs = [];
 
   b.phases.forEach((ph) => {
     const leftPct = ((ph.startMonth - 1) / 12) * 100;
     const widthPct = ((ph.endMonth - ph.startMonth + 1) / 12) * 100;
     const track = h('div', { className: 'p12-track-area' });
     [[3, 2], [5, 1], [7, 1]].forEach(([startIdx, span]) => {
-      track.appendChild(h('div', { className: 'p12-overlap-bg', style: `left:${(startIdx / 12) * 100}%;width:${(span / 12) * 100}%` }));
+      const ov = h('div', { className: 'p12-overlap-bg', style: `left:${(startIdx / 12) * 100}%;width:${(span / 12) * 100}%` });
+      track.appendChild(ov);
+      overlapBgs.push({ el: ov, startM: startIdx + 1, endM: startIdx + span });
     });
     const probeShift = h('div', { className: 'p12-probe-shift p12-scrub-el' }, [h('div', { className: 'p12-probe-line' })]);
     probeTracks.push(probeShift);
@@ -369,7 +422,7 @@ export function mountP12(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 980,
     render(p) {
-      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
+      applyWatermarkDrift(watermark, p, { dx: 14, scaleFrom: 1.03 });
       applyLift(header, seg(p, 0, 0.32), 8);
       applyLift(ganttWrap, seg(p, 0.04, 0.32), 8);
 
@@ -381,6 +434,10 @@ export function mountP12(sec, ch, _store, motion) {
       probeTracks.forEach((pt) => {
         pt.style.opacity = probeOp.toFixed(3);
         pt.style.transform = `translate3d(${probePct.toFixed(2)}%, 0, 0)`;
+      });
+      overlapBgs.forEach(({ el, startM, endM }) => {
+        const hit = monthFloat >= startM - 0.6 && monthFloat <= endM + 1.2;
+        el.style.opacity = hit ? '0.68' : monthFloat > endM + 1.2 ? '0.32' : '0.12';
       });
       mobProgressFill.style.transform = `scaleY(${p.toFixed(3)})`;
       mTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
@@ -405,8 +462,11 @@ export function mountP12(sec, ch, _store, motion) {
 /* ==========================================================================
    P13 · Decision Review (950ms) — Vertical Spine + Item 02 Padlock Settle
    ========================================================================== */
+const LOCK_SHACKLE_OPEN = [['M', 7, 11], ['L', 7, 4.5], ['C', 7, 1.5, 17, 1.5, 17, 4.5], ['L', 17, 8]];
+const LOCK_SHACKLE_CLOSED = [['M', 7, 11], ['L', 7, 7], ['C', 7, 4.2, 17, 4.2, 17, 7], ['L', 17, 11]];
+
 function makeLockSvg() {
-  const shackle = s('path', { class: 'p13-lock-shackle-v7', d: 'M7 11V7a5 5 0 0 1 10 0v4' });
+  const shackle = s('path', { class: 'p13-lock-shackle-v7', d: lerpPathPoints(LOCK_SHACKLE_OPEN, LOCK_SHACKLE_CLOSED, 1) });
   const svg = s('svg', {
     class: 'p13-lock-svg', width: '15', height: '15', viewBox: '0 0 24 24',
     fill: 'none', stroke: 'currentColor', 'stroke-width': '1.9',
@@ -433,19 +493,25 @@ export function mountP13(sec, ch, _store, motion) {
   const spineLine = h('span', { className: 'p13-spine-fill', 'aria-hidden': 'true' });
   const list = h('div', { className: 'p13-list p13-list--v7' }, [spineLine]);
   const rowEls = [];
+  const branchLines = [];
   let shackleEl = null;
+  let badgeGlint = null;
 
   b.decisions.forEach((d) => {
     let badge = null;
     if (d.preconditionBadge) {
       const lock = makeLockSvg();
       shackleEl = lock.shackle;
-      badge = h('span', { className: 'meta-tag meta-tag--amber p13-pre-badge' }, [lock.svg, h('span', { text: d.preconditionBadge })]);
+      badgeGlint = h('span', { className: 'm-glint-layer', 'aria-hidden': 'true' });
+      badge = h('span', { className: 'meta-tag meta-tag--amber p13-pre-badge' }, [badgeGlint, lock.svg, h('span', { text: d.preconditionBadge })]);
     }
+    const branch = h('span', { className: 'p13-branch-line', 'aria-hidden': 'true' });
+    branchLines.push(branch);
     const row = h('article', {
       className: 'p13-row p13-row--v7',
       dataset: { pre: String(Boolean(d.preconditionBadge)) },
     }, [
+      branch,
       h('span', { className: 'p13-row__num', text: d.num }),
       h('div', {}, [
         h('div', { className: 'p13-row__head' }, [h('span', { className: 'p13-row__title', text: d.title }), badge]),
@@ -461,14 +527,20 @@ export function mountP13(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 880,
+    duration: 900,
     render(p) {
       applyLift(aside, seg(p, 0, 0.38), 8);
       spineLine.style.transform = `scaleY(${easeOut(seg(p, 0.08, 0.78)).toFixed(4)})`;
-      rowEls.forEach((row, i) => applyLift(row, seg(p, 0.08 + i * 0.12, 0.48 + i * 0.12), 10));
+      rowEls.forEach((row, i) => {
+        applyLift(row, seg(p, 0.08 + i * 0.12, 0.48 + i * 0.12), 10);
+        branchLines[i].style.transform = `scaleX(${easeOut(seg(p, 0.18 + i * 0.13, 0.46 + i * 0.13)).toFixed(4)})`;
+      });
       if (shackleEl) {
-        const lockP = easeOut(seg(p, 0.45, 0.9));
-        shackleEl.style.transform = `translate3d(0, ${lerp(-3.5, 0, lockP).toFixed(2)}px, 0)`;
+        const lockP = easeSpring(seg(p, 0.42, 0.86), 0.05);
+        shackleEl.setAttribute('d', lerpPathPoints(LOCK_SHACKLE_OPEN, LOCK_SHACKLE_CLOSED, lockP));
+      }
+      if (badgeGlint) {
+        applyGlint(badgeGlint, p, [0.74, 1.0]);
       }
     },
   });
@@ -477,23 +549,39 @@ export function mountP13(sec, ch, _store, motion) {
 /* ==========================================================================
    P14 · Standalone Full-Screen Closing (950ms) — Zero P13 Bleed
    ========================================================================== */
+const STEM_BUD = [['M', 14, 24], ['L', 14, 22]];
+const STEM_FULL = [['M', 14, 24], ['L', 14, 11]];
+const LEAF_L_BUD = [['M', 14, 17], ['C', 13.5, 17, 13.2, 16.5, 13.4, 15.8], ['C', 13.7, 16.1, 14, 16.5, 14, 17], ['Z']];
+const LEAF_L_FULL = [['M', 14, 17], ['C', 9.5, 17, 6.5, 14.4, 6.5, 11], ['C', 10.7, 11, 14, 13.2, 14, 17], ['Z']];
+const LEAF_R_BUD = [['M', 14, 13], ['C', 14.5, 13, 14.8, 12.5, 14.6, 11.8], ['C', 14.3, 12.1, 14, 12.5, 14, 13], ['Z']];
+const LEAF_R_FULL = [['M', 14, 13], ['C', 18.5, 13, 21.5, 10.4, 21.5, 7], ['C', 17.3, 7, 14, 9.2, 14, 13], ['Z']];
+
 export function mountP14(sec, ch, store, motion) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
 
+  const arcGrad = s('linearGradient', { id: 'p14-grad-arc', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.9' }),
+    s('stop', { offset: '60%', 'stop-color': 'var(--ink-primary)', 'stop-opacity': '0.4' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.2' }),
+  ]);
   const arcRings = [100, 165, 230, 295].map((r) =>
-    s('circle', { className: 'p14-arc-ring-v7', cx: '290', cy: '70', r: String(r), fill: 'none', stroke: 'currentColor', 'stroke-width': '1' })
+    s('circle', { className: 'p14-arc-ring-v7', cx: '290', cy: '70', r: String(r), fill: 'none', stroke: 'url(#p14-grad-arc)', 'stroke-width': '1.2' })
   );
-  const arcs = s('svg', { className: 'p14-arcs', viewBox: '0 0 360 360', 'aria-hidden': 'true' }, arcRings);
+  const arcs = s('svg', { className: 'p14-arcs', viewBox: '0 0 360 360', 'aria-hidden': 'true' }, [s('defs', {}, [arcGrad]), ...arcRings]);
 
-  const sStem = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M14 24V11' });
-  const sLeafL = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M14 17c-4.5 0-7.5-2.6-7.5-6 4.2 0 7.5 2.2 7.5 6Z' });
-  const sLeafR = s('path', { pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d: 'M14 13c4.5 0 7.5-2.6 7.5-6-4.2 0-7.5 2.2-7.5 6Z' });
+  const leafGrad = s('linearGradient', { id: 'p14-grad-leaf', x1: '0%', y1: '100%', x2: '100%', y2: '0%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.32' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.12' }),
+  ]);
+  const sStem = s('path', { d: lerpPathPoints(STEM_BUD, STEM_FULL, 1) });
+  const sLeafL = s('path', { d: lerpPathPoints(LEAF_L_BUD, LEAF_L_FULL, 1), fill: 'url(#p14-grad-leaf)' });
+  const sLeafR = s('path', { d: lerpPathPoints(LEAF_R_BUD, LEAF_R_FULL, 1), fill: 'url(#p14-grad-leaf)' });
   const seedling = s('svg', {
-    className: 'p14-seedling', width: '26', height: '26', viewBox: '0 0 28 28',
+    className: 'p14-seedling', width: '28', height: '28', viewBox: '0 0 28 28',
     fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.5',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
-  }, [sStem, sLeafL, sLeafR]);
+  }, [s('defs', {}, [leafGrad]), sStem, sLeafL, sLeafR]);
 
   const kickerEl = h('div', { className: 'p14-kicker' }, [
     h('span', { className: 'brand-dots', 'aria-hidden': 'true' }, [
@@ -538,7 +626,7 @@ export function mountP14(sec, ch, store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 880,
+    duration: 920,
     render(p) {
       applyLift(kickerEl, seg(p, 0, 0.32), 6);
 
@@ -552,19 +640,24 @@ export function mountP14(sec, ch, store, motion) {
       applyLift(line1El, seg(p, 0.08, 0.5), 10);
       applyLift(line2El, seg(p, 0.2, 0.66), 12);
 
-      const dotP = easeOut(seg(p, 0.5, 0.72));
-      dropDot.style.opacity = dotP.toFixed(3);
+      const dotP = easeSpring(seg(p, 0.44, 0.68), 0.04);
+      dropDot.style.opacity = clamp01(dotP).toFixed(3);
       dropDot.style.transform = `translate3d(0, ${lerp(-14, 0, dotP).toFixed(2)}px, 0)`;
 
-      const ripP = easeOut(seg(p, 0.62, 0.98));
-      dropRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.85 : 0).toFixed(3);
-      dropRipple.style.transform = `scale(${lerp(0.6, 2.2, ripP).toFixed(3)})`;
+      const ripP = easeOut(seg(p, 0.56, 0.98));
+      dropRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.9 : 0).toFixed(3);
+      dropRipple.style.transform = `scale(${lerp(0.6, 2.5, ripP).toFixed(3)})`;
 
-      applyLift(bottomEl, seg(p, 0.4, 0.84), 10);
-      const sd = easeOut(seg(p, 0.55, 0.96));
-      sStem.style.strokeDashoffset = (1 - sd).toFixed(4);
-      sLeafL.style.strokeDashoffset = (1 - seg(p, 0.66, 0.98)).toFixed(4);
-      sLeafR.style.strokeDashoffset = (1 - seg(p, 0.72, 1.0)).toFixed(4);
+      applyLift(bottomEl, seg(p, 0.38, 0.82), 10);
+      // Organic seedling sprout: stem springs up, then both leaves unfurl via Bezier morph + soft fill!
+      const stemP = easeSpring(seg(p, 0.08, 0.52), 0.05);
+      const leafLP = easeSpring(seg(p, 0.45, 0.86), 0.04);
+      const leafRP = easeSpring(seg(p, 0.55, 0.96), 0.04);
+      sStem.setAttribute('d', lerpPathPoints(STEM_BUD, STEM_FULL, stemP));
+      sLeafL.setAttribute('d', lerpPathPoints(LEAF_L_BUD, LEAF_L_FULL, leafLP));
+      sLeafR.setAttribute('d', lerpPathPoints(LEAF_R_BUD, LEAF_R_FULL, leafRP));
+      sLeafL.style.opacity = seg(p, 0.44, 0.58).toFixed(3);
+      sLeafR.style.opacity = seg(p, 0.54, 0.68).toFixed(3);
     },
   });
 }

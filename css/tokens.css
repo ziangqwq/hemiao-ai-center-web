@@ -99,9 +99,12 @@ html[data-theme="dark"] {
   --p05-z4: #14100C;
   --p05-z5: #0E1114;
 
-  /* Architectural watermark opacity tokens (V9.3.0) */
-  --wm-opacity: 0.16;
-  --wm-opacity-p05: 0.18;
+  /* Architectural watermark & glint tokens (V10.0.0) */
+  --wm-opacity: 0.135;
+  --wm-opacity-p05: 0.155;
+  --glint-sheen: rgba(255, 255, 255, 0.19);
+  --glint-cyan: rgba(98, 208, 218, 0.24);
+  --glint-amber: rgba(240, 169, 96, 0.24);
 }
 
 /* --------------------------------------------------------------------------
@@ -159,9 +162,12 @@ html[data-theme="light"] {
   --p05-z4: #F7F3EC;
   --p05-z5: #F1F3F5;
 
-  /* Architectural watermark opacity tokens (V9.3.0) */
-  --wm-opacity: 0.125;
-  --wm-opacity-p05: 0.145;
+  /* Architectural watermark & glint tokens (V10.0.0) */
+  --wm-opacity: 0.105;
+  --wm-opacity-p05: 0.12;
+  --glint-sheen: rgba(14, 107, 119, 0.16);
+  --glint-cyan: rgba(14, 107, 119, 0.20);
+  --glint-amber: rgba(217, 119, 36, 0.20);
 }
 
 html {

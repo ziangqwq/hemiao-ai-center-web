@@ -768,7 +768,8 @@ html[data-mode="scroll"] .whisper-bar {
   width: 26px;
 }
 
-.whisper-btn--theme {
+.whisper-btn--theme,
+.whisper-btn--github {
   gap: 5px;
   padding: 0 9px;
 }

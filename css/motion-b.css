@@ -47,6 +47,28 @@
   min-height: 0;
   height: auto;
 }
+.p06-loop-sheen { pointer-events: none; }
+.p07-tier-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  transform-origin: center bottom;
+  transform: scaleY(0);
+}
+.p07-tier-tint--primary { background: linear-gradient(0deg, rgba(59, 184, 195, 0.085) 0%, transparent 72%); }
+.p07-tier-tint--middle  { background: linear-gradient(0deg, rgba(59, 184, 195, 0.13) 0%, transparent 76%); }
+.p07-tier-tint--high    { background: linear-gradient(0deg, rgba(229, 148, 69, 0.14) 0%, rgba(59, 184, 195, 0.05) 45%, transparent 82%); }
+html[data-theme="light"] .p07-tier-tint--primary { background: linear-gradient(0deg, rgba(14, 107, 119, 0.065) 0%, transparent 72%); }
+html[data-theme="light"] .p07-tier-tint--middle  { background: linear-gradient(0deg, rgba(14, 107, 119, 0.10) 0%, transparent 76%); }
+html[data-theme="light"] .p07-tier-tint--high    { background: linear-gradient(0deg, rgba(217, 119, 36, 0.11) 0%, rgba(14, 107, 119, 0.04) 45%, transparent 82%); }
+.p07-rise-morph {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  pointer-events: none;
+}
 .p07-tier-watermark {
   position: absolute;
   right: 14px;
@@ -55,7 +77,7 @@
   font-weight: 700;
   line-height: 0.9;
   color: var(--ink-primary);
-  opacity: var(--wm-opacity, 0.16);
+  opacity: var(--wm-opacity, 0.135);
   pointer-events: none;
   user-select: none;
 }
@@ -111,11 +133,20 @@
   border-radius: 5px;
   background: #F5C842;
   transform-origin: left center;
-  transform: scaleX(0);
+  clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
   pointer-events: none;
 }
 html[data-theme="light"] .p08-hl-v7 {
   background: #FDE047;
+}
+.p08-hl-glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, 0.42) 50%, transparent 74%);
+  transform: translate3d(-120%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
 }
 .p08-promise__verbatim {
   position: relative;
@@ -146,6 +177,31 @@ html[data-theme="light"] .p08-hl-v7 {
 .p09-gr-title { font-size: 13px; font-weight: 700; color: var(--ink-primary); }
 .p09-gr-text { font-size: 12.5px; line-height: 1.44; color: var(--ink-primary); }
 .p09-gr-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.p09-row-v10 { position: relative; }
+.p09-row-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--accent-cyan) 68%, var(--glint-sheen) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+}
+.p09-gr-seal {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(224, 99, 99, 0.14) 0%, rgba(224, 99, 99, 0.02) 65%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+html[data-theme="light"] .p09-gr-seal {
+  background: linear-gradient(135deg, rgba(184, 59, 59, 0.10) 0%, rgba(184, 59, 59, 0.015) 65%, transparent 100%);
+}
+.p09-gr-card--v6 > :not(.p09-gr-svg):not(.p09-gr-seal) { position: relative; z-index: 1; }
 .p09-gr-frame-v7 { transition: none !important; }
 
 @media (max-width: 980px) { .p06-loop-wrap { display: none; } }

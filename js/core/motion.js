@@ -45,6 +45,159 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
+/* ==========================================================================
+   V10.0.0 Five Native Organic Architectural Motion Primitives (Zero Deps)
+   All strictly deterministic functions of progress p ∈ [0, 1].
+   ========================================================================== */
+export function subProgress(p, start, end) {
+  return clamp01((p - start) / Math.max(0.0001, end - start));
+}
+
+export function easeSpring(t, overshoot = 0.04) {
+  const x = clamp01(t);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  // Critically-underdamped architectural settle: strictly 2–5% overshoot
+  const amp = Math.max(0.005, Math.min(0.08, overshoot));
+  const c1 = amp * 28;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+function parseColor(input) {
+  if (!input) return [0, 0, 0, 1];
+  const s = String(input).trim();
+  if (s.startsWith('#')) {
+    const hex = s.slice(1);
+    if (hex.length === 3) {
+      return [
+        parseInt(hex[0] + hex[0], 16),
+        parseInt(hex[1] + hex[1], 16),
+        parseInt(hex[2] + hex[2], 16),
+        1,
+      ];
+    }
+    if (hex.length >= 6) {
+      return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16),
+        hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1,
+      ];
+    }
+  }
+  const m = s.match(/rgba?\(([^)]+)\)/i);
+  if (m) {
+    const parts = m[1].split(',').map((v) => parseFloat(v.trim()));
+    return [parts[0] || 0, parts[1] || 0, parts[2] || 0, parts.length > 3 ? parts[3] : 1];
+  }
+  return [59, 184, 195, 1];
+}
+
+export function lerpColor(colorA, colorB, t) {
+  const k = clamp01(t);
+  const a = parseColor(colorA);
+  const b = parseColor(colorB);
+  const r = Math.round(lerp(a[0], b[0], k));
+  const g = Math.round(lerp(a[1], b[1], k));
+  const bl = Math.round(lerp(a[2], b[2], k));
+  const al = lerp(a[3], b[3], k);
+  return al >= 0.999 ? `rgb(${r}, ${g}, ${bl})` : `rgba(${r}, ${g}, ${bl}, ${al.toFixed(3)})`;
+}
+
+export function resolveThemeColor(varName, fallback = '#3BB8C3') {
+  try {
+    const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+    return val || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function setGradientSweep(gradEl, p, { type = 'beam', tail = 0.24, tip = 0.06, maxR = 85 } = {}) {
+  if (!gradEl) return;
+  const stops = gradEl.querySelectorAll('stop');
+  const k = clamp01(p);
+  if (type === 'radial') {
+    gradEl.setAttribute('r', `${(k * maxR).toFixed(2)}%`);
+    if (stops[0]) stops[0].setAttribute('stop-opacity', (k <= 0.01 ? 0 : Math.min(1, k * 1.4) * 0.28).toFixed(3));
+    if (stops[1]) stops[1].setAttribute('stop-opacity', '0');
+    return;
+  }
+  // Linear beam / progress sweep: hides leading tip at p <= 0.01 to avoid stray specks
+  if (k <= 0.01) {
+    stops.forEach((st) => st.setAttribute('stop-opacity', '0'));
+    return;
+  }
+  if (stops.length >= 3) {
+    const s0 = clamp01(k - tail);
+    const s1 = clamp01(k - tip);
+    const s2 = k;
+    stops[0].setAttribute('offset', s0.toFixed(3));
+    stops[1].setAttribute('offset', s1.toFixed(3));
+    stops[2].setAttribute('offset', s2.toFixed(3));
+    if (stops[3]) stops[3].setAttribute('offset', clamp01(k + 0.01).toFixed(3));
+    const fadeOut = k >= 0.995 ? 0 : 1;
+    stops[0].setAttribute('stop-opacity', type === 'fill' ? '0.92' : '0.18');
+    stops[1].setAttribute('stop-opacity', type === 'fill' ? '1' : String(fadeOut));
+    stops[2].setAttribute('stop-opacity', type === 'fill' ? '0.92' : String(fadeOut));
+    if (stops[3]) stops[3].setAttribute('stop-opacity', '0');
+  } else if (stops.length === 2) {
+    stops[0].setAttribute('offset', clamp01(k - tail).toFixed(3));
+    stops[1].setAttribute('offset', k.toFixed(3));
+    stops[0].setAttribute('stop-opacity', '1');
+    stops[1].setAttribute('stop-opacity', k >= 0.995 ? '1' : '0');
+  }
+}
+
+export function lerpPathPoints(segA, segB, t) {
+  const k = clamp01(t);
+  const len = Math.min(segA.length, segB.length);
+  const out = [];
+  for (let i = 0; i < len; i++) {
+    const a = segA[i];
+    const b = segB[i];
+    if (a[0] === 'Z') {
+      out.push('Z');
+      continue;
+    }
+    const nums = [];
+    for (let j = 1; j < a.length; j++) {
+      nums.push(lerp(a[j], b[j], k).toFixed(2));
+    }
+    out.push(`${a[0]}${nums.join(',')}`);
+  }
+  return out.join(' ');
+}
+
+export function applyGlint(el, p, win = [0.72, 0.98]) {
+  if (!el) return;
+  const k = subProgress(p, win[0], win[1]);
+  if (k <= 0.001 || k >= 0.999) {
+    el.style.opacity = '0';
+    el.style.transform = k >= 0.999 ? 'translate3d(125%, 0, 0)' : 'translate3d(-125%, 0, 0)';
+    return;
+  }
+  const bell = Math.sin(k * Math.PI);
+  el.style.opacity = bell.toFixed(3);
+  el.style.transform = `translate3d(${lerp(-125, 125, k).toFixed(2)}%, 0, 0)`;
+}
+
+export function applyWatermarkDrift(wmEl, p, { dx = 0, dy = 0, scaleFrom = 1.032, opacityVar = '--wm-opacity', fadeEnd = 0.55 } = {}) {
+  if (!wmEl) return;
+  const k = clamp01(p);
+  wmEl.style.opacity = `calc(var(${opacityVar}) * ${subProgress(k, 0, fadeEnd).toFixed(3)})`;
+  if (k >= 0.999) {
+    wmEl.style.transform = '';
+    return;
+  }
+  const e = easeOutCubic(k);
+  const tx = lerp(dx, 0, e);
+  const ty = lerp(dy, 0, e);
+  const sc = lerp(scaleFrom, 1, e);
+  wmEl.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
+}
+
 export function resolveMotionMode() {
   const p = new URLSearchParams(window.location.search).get('motion');
   return VALID_MOTION.has(p) ? p : 'full';
@@ -305,6 +458,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       reverseStepDuration: Number(cfg.reverseStepDuration) || 700,
       render: typeof cfg.render === 'function' ? cfg.render : () => {},
       onStep: cfg.onStep || null,
+      onSubProgress: typeof cfg.onSubProgress === 'function' ? cfg.onSubProgress : null,
       onStepInstant: cfg.onStepInstant || null,
       progress: 0,
       step: 0,
@@ -553,12 +707,14 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       onUpdate(_val, rawT) {
         if (token !== epoch) return;
         showBar(beat, d >= 0 ? rawT : 1 - rawT, true);
+        try { beat.onSubProgress?.(rawT, d); } catch (err) { console.error(err); }
       },
       onDone() {
         if (token !== epoch) return;
         activeBeatTween = null;
         cancelActiveMorph = null;
         showBar(beat, d >= 0 ? 1 : 0, false);
+        try { beat.onSubProgress?.(1, d); } catch (err) { console.error(err); }
         clearWatchdog();
         phase = 'IDLE';
         armTailFilter(d);

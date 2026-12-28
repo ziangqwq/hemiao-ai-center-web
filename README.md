@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V9.3.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V10.0.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,14 @@
 - **明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V10.0.0「建筑光影与有机形变」升级亮点
+
+- **底部 Whisper Dock 新增 `GitHub` 字样 + 水印微调**：`‹ 01 / 14 · 为什么建 › | ☀ 昼 ⛶ [🐙 GitHub]`（`345×34px`）；水印亮度微调至 `--wm-opacity: 0.135` / `--wm-opacity-p05: 0.155`（亮主题 `0.105` / `0.12`）。
+- **5 大原生零依赖灵动原语（`js/core/motion.js`）**：`easeSpring`、`setGradientSweep`、`lerpColor`、`lerpPathPoints`、`applyGlint` / `applyWatermarkDrift`，静息 **`IDLE_RAF_CALLS_600MS === 0`**。
+- **P01–P14 一幕一景有机演绎**：涵盖 P01 准星形变、P02 流动光束与面板充能扫光、P03 面积渐变裁剪与菱→圆脉冲、P04 琥珀→矿石青实时色相转化、P05 波浪高光描边与纯 `rAF` 2.5D 弹簧拔高/分层（`p05ZoneAnims: 0` / `p05ExplodeAnims: 0`）、P08 斜切角荧光笔刷高亮黄矩形、P13 锁梁咬合形变与 P14 禾苗抽茎舒叶萌芽形变。
 
 ---
 
@@ -82,5 +90,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v9.3.0）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v10.0.0）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)

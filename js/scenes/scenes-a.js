@@ -1,9 +1,19 @@
 /**
- * scenes-a.js — V9.0.0 Zero-Black-Screen Architectural Beats P01–P05
+ * scenes-a.js — V10.0.0 Organic Architectural Motion Beats P01–P05
  * - Zero direct rAF / Zero setInterval inside scenes.
+ * - All SVG <defs> IDs globally unique per scene (p01-*, p02-*, p03-*, p05-*).
  * - Zero-black-screen iron rule: headlines, subtitles, rows & prose NEVER drop
  *   below opacity: 1 at p === 0; only graphic / SVG / data layers animate 0→1.
  */
+import {
+  easeSpring,
+  setGradientSweep,
+  lerpColor,
+  resolveThemeColor,
+  lerpPathPoints,
+  applyGlint,
+  applyWatermarkDrift,
+} from '../core/motion.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -178,10 +188,22 @@ export function mountP01(sec, ch, store, motion) {
     loading: 'eager',
   });
 
-  // Delicate 1px architectural crosshair frame
+  // Delicate 1px architectural crosshair frame with linearGradient luminous tips (V10.0.0)
+  const crossGradH = s('linearGradient', { id: 'p01-grad-cross-h', gradientUnits: 'userSpaceOnUse', x1: '4', y1: '4', x2: '26', y2: '4' }, [
+    s('stop', { offset: '0', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.2' }),
+    s('stop', { offset: '0.7', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '1' }),
+    s('stop', { offset: '1', 'stop-color': '#FFFFFF', 'stop-opacity': '0.9' }),
+    s('stop', { offset: '1', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0' }),
+  ]);
+  const crossGradV = s('linearGradient', { id: 'p01-grad-cross-v', gradientUnits: 'userSpaceOnUse', x1: '4', y1: '4', x2: '4', y2: '22' }, [
+    s('stop', { offset: '0', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.2' }),
+    s('stop', { offset: '0.7', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '1' }),
+    s('stop', { offset: '1', 'stop-color': '#FFFFFF', 'stop-opacity': '0.9' }),
+    s('stop', { offset: '1', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0' }),
+  ]);
   const crossPaths = [
-    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '4', y1: '4', x2: '26', y2: '4', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }),
-    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '4', y1: '4', x2: '4', y2: '22', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }),
+    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '4', y1: '4', x2: '26', y2: '4', stroke: 'url(#p01-grad-cross-h)', 'stroke-width': '1.3', 'vector-effect': 'non-scaling-stroke' }),
+    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '4', y1: '4', x2: '4', y2: '22', stroke: 'url(#p01-grad-cross-v)', 'stroke-width': '1.3', 'vector-effect': 'non-scaling-stroke' }),
     s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '96', y1: '96', x2: '74', y2: '96', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }),
     s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '96', y1: '96', x2: '96', y2: '78', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }),
   ];
@@ -190,7 +212,7 @@ export function mountP01(sec, ch, store, motion) {
     viewBox: '0 0 100 100',
     preserveAspectRatio: 'none',
     'aria-hidden': 'true',
-  }, crossPaths);
+  }, [s('defs', {}, [crossGradH, crossGradV]), ...crossPaths]);
 
   const leaderLine = s('path', {
     className: 'p01-leader-line',
@@ -209,7 +231,26 @@ export function mountP01(sec, ch, store, motion) {
     leaderSvg,
   ]);
 
+  // 1px cross -> coordinate reticle path morph shapes (same topology!)
+  const BEACON_CROSS = [
+    ['M', 11, 7], ['L', 11, 15],
+    ['M', 7, 11], ['L', 15, 11],
+  ];
+  const BEACON_RETICLE = [
+    ['M', 11, 1], ['L', 11, 5],
+    ['M', 1, 11], ['L', 5, 11],
+  ];
+  const beaconMorphPaths = [];
+  const beaconArrivalRipples = [];
   const beaconEls = b.hotspots.map((hs, idx) => {
+    const morphPath = s('path', {
+      d: lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, 1),
+      fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.15', 'stroke-linecap': 'round',
+    });
+    const morphSvg = s('svg', { className: 'p01-beacon__morph', viewBox: '0 0 22 22', 'aria-hidden': 'true' }, [morphPath]);
+    const arrRipple = h('span', { className: 'p01-beacon__ripple-v10', 'aria-hidden': 'true' });
+    beaconMorphPaths.push(morphPath);
+    beaconArrivalRipples.push(arrRipple);
     const beacon = h('span', {
       className: 'p01-beacon',
       style: `left:${hs.xPct}%;top:${hs.yPct}%`,
@@ -217,6 +258,8 @@ export function mountP01(sec, ch, store, motion) {
       'aria-hidden': 'true',
     }, [
       h('span', { className: 'p01-beacon__pulse' }),
+      arrRipple,
+      morphSvg,
       h('span', { className: 'p01-beacon__ring' }, [h('span', { className: 'p01-beacon__dot' })]),
     ]);
     media.appendChild(beacon);
@@ -254,7 +297,7 @@ export function mountP01(sec, ch, store, motion) {
   syncAnchor(0, false);
 
   motion?.registerBeat(sec, {
-    duration: 840,
+    duration: 860,
     render(p) {
       applyLift(markEl, seg(p, 0, 0.45), 8);
       applyLift(ctxEl, seg(p, 0.04, 0.48), 8);
@@ -268,13 +311,24 @@ export function mountP01(sec, ch, store, motion) {
       imgLight.style.transform = `scale(${scale.toFixed(4)})`;
       media.style.opacity = '1';
 
-      const crossOffset = (1 - easeOut(seg(p, 0.14, 0.78))).toFixed(4);
-      crossPaths.forEach((cp) => { cp.style.strokeDashoffset = crossOffset; });
+      const crossP = easeOut(seg(p, 0.12, 0.76));
+      const crossOffset = (1 - crossP).toFixed(4);
+      setGradientSweep(crossGradH, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
+      setGradientSweep(crossGradV, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
+      crossPaths.forEach((cp) => {
+        cp.style.opacity = crossP <= 0.01 ? '0' : '1';
+        cp.style.strokeDashoffset = crossOffset;
+      });
 
       beaconEls.forEach((el, i) => {
-        const bp = easeOut(seg(p, 0.28 + i * 0.11, 0.56 + i * 0.11));
-        el.style.opacity = bp.toFixed(3);
+        const bpRaw = seg(p, 0.26 + i * 0.10, 0.62 + i * 0.10);
+        const bp = easeSpring(bpRaw, 0.04);
+        el.style.opacity = clamp01(bpRaw * 1.6).toFixed(3);
         el.style.transform = `translate(-50%, -50%) scale(${lerp(0.55, 1, bp).toFixed(3)})`;
+        beaconMorphPaths[i].setAttribute('d', lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, easeOut(bpRaw)));
+        const ripP = seg(p, 0.34 + i * 0.10, 0.80 + i * 0.10);
+        beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.7).toFixed(3) : '0';
+        beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 1.95, easeOut(ripP)).toFixed(3)})`;
       });
       applyLift(captionBar, seg(p, 0.4, 0.86), 6);
     },
@@ -316,7 +370,9 @@ export function mountP02(sec, ch, _store, motion) {
     hero.appendChild(sp);
     if (segItem.lineBreak) hero.appendChild(h('br'));
   });
-  const anchorBox = h('div', { className: 'p02-anchor' }, [hero]);
+  const anchorCharge = h('span', { className: 'p02-anchor-charge', 'aria-hidden': 'true' });
+  const anchorGlint = h('span', { className: 'm-glint-layer', 'aria-hidden': 'true' });
+  const anchorBox = h('div', { className: 'p02-anchor m-glint-host' }, [anchorCharge, anchorGlint, hero]);
   body.appendChild(anchorBox);
 
   const convPathsData = [
@@ -324,12 +380,23 @@ export function mountP02(sec, ch, _store, motion) {
     { d: 'M450,42 L450,2', color: 'var(--accent-amber)' },
     { d: 'M750,42 C750,14 450,28 450,2', color: 'var(--accent-cyan)' },
   ];
+  const convDefs = s('defs');
+  const convGrads = convPathsData.map((pd, i) => {
+    const grad = s('linearGradient', { id: `p02-grad-beam-${i}`, x1: '0%', y1: '100%', x2: '0%', y2: '0%' }, [
+      s('stop', { offset: '0', 'stop-color': pd.color, 'stop-opacity': '0.18' }),
+      s('stop', { offset: '0.6', 'stop-color': pd.color, 'stop-opacity': '0.95' }),
+      s('stop', { offset: '0.9', 'stop-color': '#FFFFFF', 'stop-opacity': '0.85' }),
+      s('stop', { offset: '1', 'stop-color': pd.color, 'stop-opacity': '0' }),
+    ]);
+    convDefs.appendChild(grad);
+    return grad;
+  });
   const convSvg = s('svg', {
     className: 'p02-converge-svg', viewBox: '0 0 900 44', preserveAspectRatio: 'none', 'aria-hidden': 'true',
-  });
-  const convPaths = convPathsData.map((pd) => {
+  }, [convDefs]);
+  const convPaths = convPathsData.map((_pd, i) => {
     const p = s('path', {
-      d: pd.d, fill: 'none', stroke: pd.color, 'stroke-width': '1.35', 'stroke-opacity': '0.68', 'vector-effect': 'non-scaling-stroke',
+      d: convPathsData[i].d, fill: 'none', stroke: `url(#p02-grad-beam-${i})`, 'stroke-width': '1.6', 'vector-effect': 'non-scaling-stroke',
     });
     convSvg.appendChild(p);
     return p;
@@ -360,16 +427,30 @@ export function mountP02(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 840,
+    duration: 860,
     render(p) {
-      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.55).toFixed(3)})`;
-      applyLift(header, seg(p, 0, 0.4), 8);
-      applyLift(anchorBox, seg(p, 0.06, 0.48), 10);
+      applyWatermarkDrift(watermark, p, { dx: 12, scaleFrom: 1.032 });
+      applyLift(header, seg(p, 0, 0.36), 8);
 
-      const drawP = easeOut(seg(p, 0.18, 0.80));
+      // Anchor panel micro-spring settle + radial charge fill + single glint
+      const spA = easeSpring(seg(p, 0.42, 0.88), 0.025);
+      const liftA = easeOut(seg(p, 0.06, 0.42));
+      anchorBox.style.opacity = '1';
+      anchorBox.style.transform = `translate3d(0, ${((1 - liftA) * 10).toFixed(2)}px, 0) scale(${lerp(0.985, 1, spA).toFixed(4)})`;
+      const chargeP = seg(p, 0.46, 0.88);
+      anchorCharge.style.opacity = (Math.sin(chargeP * Math.PI) * 0.72).toFixed(3);
+      anchorCharge.style.transform = `scale(${lerp(0.45, 1.85, easeOut(chargeP)).toFixed(3)})`;
+      applyGlint(anchorGlint, p, [0.58, 0.94]);
+
+      const drawP = easeOut(seg(p, 0.14, 0.72));
       convWrap.style.clipPath = `inset(${((1 - drawP) * 100).toFixed(2)}% 0 0 0)`;
       convWrap.style.opacity = drawP > 0.01 ? '1' : '0';
-      convHub.style.opacity = seg(p, 0.62, 0.92).toFixed(3);
+      convGrads.forEach((gr, i) => {
+        const gp = easeOut(seg(p, 0.14 + i * 0.05, 0.74 + i * 0.05));
+        setGradientSweep(gr, gp, { type: 'beam', tail: 0.42, tip: 0.08 });
+      });
+      convPaths.forEach((cp) => { cp.style.opacity = drawP <= 0.01 ? '0' : '1'; });
+      convHub.style.opacity = seg(p, 0.56, 0.88).toFixed(3);
 
       colEls.forEach((el, i) => applyLift(el, seg(p, 0.25 + i * 0.12, 0.68 + i * 0.12), 10));
       scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.3, 0.9))).toFixed(3);
@@ -416,21 +497,29 @@ export function mountP03(sec, ch, _store, motion) {
 
   const chartWrap = h('div', { className: 'p03-chart-wrap p03-chart-wrap--v6' });
   const svg = s('svg', { className: 'p03-svg', viewBox: '0 0 960 190', role: 'img', 'aria-label': '2026至2030双轨时间窗口交汇图' });
+  const areaClipRect = s('rect', { x: '60', y: '0', width: '0', height: '160' });
   svg.appendChild(s('defs', {}, [
-    s('linearGradient', { id: 'v7p03c', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
-      s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.20' }),
+    s('linearGradient', { id: 'p03-grad-cyan-area', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.26' }),
       s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0' }),
     ]),
-    s('linearGradient', { id: 'v7p03a', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
-      s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.20' }),
+    s('linearGradient', { id: 'p03-grad-amber-area', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.25' }),
       s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0' }),
     ]),
+    s('linearGradient', { id: 'p03-grad-window', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.03' }),
+      s('stop', { offset: '25%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.16' }),
+      s('stop', { offset: '85%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.12' }),
+      s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.02' }),
+    ]),
+    s('clipPath', { id: 'p03-clip-area' }, [areaClipRect]),
   ]));
 
   const goldenRect = s('rect', {
     className: 'p03-golden-band-v7',
     x: '118', y: '22', width: '306', height: '130',
-    fill: 'var(--accent-amber-soft)', opacity: '0.68',
+    fill: 'url(#p03-grad-window)', opacity: '0',
   });
   const zLbl = s('text', {
     x: '271', y: '38', 'text-anchor': 'middle',
@@ -445,19 +534,30 @@ export function mountP03(sec, ch, _store, motion) {
   });
 
   const cyanD = 'M60,130 C240,120 440,84 640,56 C760,40 825,34 890,30';
-  const cyanArea = s('path', { d: `${cyanD} L890,152 L60,152 Z`, fill: 'url(#v7p03c)' });
+  const cyanArea = s('path', { d: `${cyanD} L890,152 L60,152 Z`, fill: 'url(#p03-grad-cyan-area)', 'clip-path': 'url(#p03-clip-area)' });
   const cyanCurve = s('path', {
     className: 'p03-scrub-path', pathLength: '1', 'stroke-dasharray': '1 1',
     d: cyanD, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '2.4', 'stroke-linecap': 'round',
   });
 
   const amberD = 'M60,54 C200,50 325,56 420,76 C495,94 532,126 560,150 L890,150';
-  const amberArea = s('path', { d: `${amberD} L890,152 L60,152 Z`, fill: 'url(#v7p03a)' });
+  const amberArea = s('path', { d: `${amberD} L890,152 L60,152 Z`, fill: 'url(#p03-grad-amber-area)', 'clip-path': 'url(#p03-clip-area)' });
   const amberCurve = s('path', {
     className: 'p03-scrub-path', pathLength: '1', 'stroke-dasharray': '1 1',
     d: amberD, fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '2.4', 'stroke-linecap': 'round',
   });
 
+  // Diamond -> circle morph at intersection (458, 86)
+  const INTERSECT_DIAMOND = [
+    ['M', 458, 72], ['L', 472, 86], ['L', 458, 100], ['L', 444, 86], ['Z'],
+  ];
+  const INTERSECT_CIRCLE = [
+    ['M', 458, 74], ['L', 467, 77], ['L', 470, 86], ['L', 458, 98], ['Z'],
+  ];
+  const intersectMorph = s('path', {
+    d: lerpPathPoints(INTERSECT_DIAMOND, INTERSECT_CIRCLE, 1),
+    fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '1.2',
+  });
   const intersectDot = s('circle', { cx: '458', cy: '86', r: '4.5', fill: 'var(--accent-amber)' });
   const intersectRing = s('circle', { cx: '458', cy: '86', r: '12', fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '1' });
 
@@ -466,7 +566,7 @@ export function mountP03(sec, ch, _store, motion) {
     s('circle', { cx: '0', cy: '152', r: '3.5', fill: 'var(--accent-cyan-text)' }),
   ]);
 
-  svg.append(goldenRect, zLbl, axisLine, cyanArea, cyanCurve, amberArea, amberCurve, intersectRing, intersectDot, probe);
+  svg.append(goldenRect, zLbl, axisLine, cyanArea, cyanCurve, amberArea, amberCurve, intersectMorph, intersectRing, intersectDot, probe);
 
   const axisNodes = new Map();
   const anchors = b.anchors || [];
@@ -487,9 +587,9 @@ export function mountP03(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 940,
+    duration: 960,
     render(p) {
-      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
+      applyWatermarkDrift(watermark, p, { dx: -16, scaleFrom: 1.028 });
       applyLift(header, seg(p, 0, 0.38), 8);
       colNodes.forEach((c, i) => applyLift(c, seg(p, 0.05 + i * 0.08, 0.45 + i * 0.08), 10));
 
@@ -502,22 +602,26 @@ export function mountP03(sec, ch, _store, motion) {
       amberCurve.style.opacity = curveOp;
       cyanCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
       amberCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
-      const areaOp = seg(p, 0.36, 0.72).toFixed(3);
+      areaClipRect.setAttribute('width', (drawP * 840).toFixed(1));
+      const areaOp = drawP > 0.01 ? seg(p, 0.28, 0.68).toFixed(3) : '0';
       cyanArea.style.opacity = areaOp;
       amberArea.style.opacity = areaOp;
 
-      // Amber window band expands vertically from baseline
+      // Amber optical window band drops vertically with soft vertical gradient
       const bandP = easeOut(seg(p, 0.38, 0.74));
       goldenRect.style.transform = `scaleY(${bandP.toFixed(4)})`;
-      goldenRect.style.opacity = (0.68 * bandP).toFixed(3);
+      goldenRect.style.opacity = bandP > 0.01 ? bandP.toFixed(3) : '0';
       zLbl.style.opacity = seg(p, 0.54, 0.80).toFixed(3);
 
-      const crossOp = seg(p, 0.56, 0.78);
+      const crossOp = seg(p, 0.54, 0.76);
+      const morphP = seg(p, 0.56, 0.90);
       intersectDot.style.opacity = crossOp.toFixed(3);
-      intersectRing.style.opacity = (crossOp * 0.62).toFixed(3);
+      intersectMorph.setAttribute('d', lerpPathPoints(INTERSECT_DIAMOND, INTERSECT_CIRCLE, easeOut(morphP)));
+      intersectMorph.style.opacity = (crossOp * (1 - morphP * 0.82)).toFixed(3);
+      intersectRing.style.opacity = (seg(p, 0.70, 0.96) * 0.72).toFixed(3);
 
       const probeP = easeOut(seg(p, 0.45, 0.98));
-      const px = lerp(118, 325, probeP); // Settles gracefully on 2026–2027 golden window!
+      const px = lerp(118, 325, probeP);
       probe.style.transform = `translate3d(${px.toFixed(2)}px, 0, 0)`;
       probe.style.opacity = seg(p, 0.36, 0.56).toFixed(3);
 
@@ -631,8 +735,12 @@ export function mountP04(sec, ch, store, motion) {
       h('span', { text: b.headers[2] }),
     ]),
   ]);
+  const rowWashes = [];
   const rowEls = b.rows.map((r) => {
+    const wash = h('span', { className: 'p04-row-wash', 'aria-hidden': 'true' });
+    rowWashes.push(wash);
     const row = h('div', { className: 'p04-row p04-row--v6' }, [
+      wash,
       h('span', { className: 'p04-dim', text: r.dim }),
       h('span', { className: 'p04-old-v6', text: r.oldVal }),
       h('span', { className: 'p04-new-v6' }, [
@@ -663,11 +771,17 @@ export function mountP04(sec, ch, store, motion) {
     else if (p < 0.85) stateTextEl.textContent = '11 社区向全年阵地延展';
     else stateTextEl.textContent = '360° 全年常态阵地';
 
+    // Smooth amber -> cyan hue transformation (theme-aware!)
+    const amberHex = resolveThemeColor('--accent-amber', '#E59445');
+    const cyanHex = resolveThemeColor('--accent-cyan', '#3BB8C3');
+    const blendedHue = lerpColor(amberHex, cyanHex, p);
+
     arcCircle.style.strokeDashoffset = (1 - (0.04 + 0.96 * p)).toFixed(4);
+    arcCircle.style.stroke = blendedHue;
     arcCircle.style.opacity = clamp01(p * 1.4).toFixed(3);
     summerArcHint.style.opacity = (1 - p * 0.92).toFixed(3);
 
-    hubCircle.style.stroke = p >= 0.45 ? 'var(--accent-cyan)' : 'var(--accent-amber)';
+    hubCircle.style.stroke = blendedHue;
     hubSummer.style.opacity = clamp01(1 - p * 2.1).toFixed(3);
     hubFull.style.opacity = clamp01((p - 0.35) * 2.1).toFixed(3);
 
@@ -675,14 +789,19 @@ export function mountP04(sec, ch, store, motion) {
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       const deg = lerp(n.startDeg, n.endDeg, p);
+      // Staggered spring micro-bounce wave around the ring as each node settles
+      const nodeWave = seg(p, 0.28 + (i / 11) * 0.44, 0.56 + (i / 11) * 0.44);
+      const bounce = nodeWave > 0 && nodeWave < 1 ? Math.sin(nodeWave * Math.PI) * 0.24 : 0;
       n.g.style.transform = `translate(160px, 160px) rotate(${deg.toFixed(2)}deg)`;
       n.spoke.style.transform = `scaleY(${spokeScale})`;
       n.spoke.style.opacity = (0.28 + 0.52 * p).toFixed(3);
-      n.dot.style.transform = `scale(${(0.86 + 0.14 * p).toFixed(3)})`;
+      n.dot.style.transform = `scale(${(0.86 + 0.14 * p + bounce).toFixed(3)})`;
     }
 
     rowEls.forEach((el, i) => {
-      el.classList.toggle('is-upgraded', p >= 0.14 + i * 0.17);
+      const rw = easeOut(seg(p, 0.12 + i * 0.16, 0.40 + i * 0.16));
+      rowWashes[i].style.transform = `scaleX(${rw.toFixed(4)})`;
+      el.classList.toggle('is-upgraded', p >= 0.16 + i * 0.16);
     });
   }
 
@@ -725,9 +844,9 @@ export function mountP04(sec, ch, store, motion) {
   });
 
   motion?.registerBeat(sec, {
-    duration: 980,
+    duration: 1000,
     render(p) {
-      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
+      applyWatermarkDrift(watermark, p, { dy: -10, scaleFrom: 1.036 });
       applyLift(header, seg(p, 0, 0.38), 8);
       applyMorph(p);
     },
@@ -747,58 +866,75 @@ const P05_ZONE_SPECS = [
 ];
 const P05_RENDER_ORDER = [0, 1, 2, 4, 3, 5];
 
-function makeIsoZoneGroup(sp) {
+function makeIsoZoneGroup(sp, slotRole) {
   const ux = 0.866, uy = 0.44, vx = -0.866, vy = 0.44, ox = 340, oy = 114;
   const pt = (u, v, z = 0) => [(ox + u * ux + v * vx).toFixed(1), (oy + u * uy + v * vy - z).toFixed(1)];
   const p0 = pt(sp.x, sp.y, sp.h), p1 = pt(sp.x + sp.w, sp.y, sp.h), p2 = pt(sp.x + sp.w, sp.y + sp.d, sp.h), p3 = pt(sp.x, sp.y + sp.d, sp.h);
-  const b1 = pt(sp.x + sp.w, sp.y, 0), b2 = pt(sp.x + sp.w, sp.y + sp.d, 0), b3 = pt(sp.x, sp.y + sp.d, 0);
+  const b0 = pt(sp.x, sp.y, 0), b1 = pt(sp.x + sp.w, sp.y, 0), b2 = pt(sp.x + sp.w, sp.y + sp.d, 0), b3 = pt(sp.x, sp.y + sp.d, 0);
   const cx = Number((ox + (sp.x + sp.w / 2) * ux + (sp.y + sp.d / 2) * vx).toFixed(1));
   const cy = Number((oy + (sp.x + sp.w / 2) * uy + (sp.y + sp.d / 2) * vy - sp.h).toFixed(1));
 
   const g = s('g', { class: 'p05-iso-zone', 'data-zone-id': String(sp.id) });
   const topFill = sp.amber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)';
   const stroke = sp.amber ? 'var(--accent-amber)' : 'var(--accent-cyan)';
+  const shadow = s('polygon', { points: `${b0.join(',')} ${b1.join(',')} ${b2.join(',')} ${b3.join(',')}`, fill: '#000000', opacity: '0' });
   const sideL = s('polygon', { points: `${p3.join(',')} ${p2.join(',')} ${b2.join(',')} ${b3.join(',')}`, fill: 'var(--svg-surface-receded)', stroke, 'stroke-width': '1', 'stroke-opacity': '0.62' });
   const sideR = s('polygon', { points: `${p1.join(',')} ${p2.join(',')} ${b2.join(',')} ${b1.join(',')}`, fill: 'var(--svg-surface)', stroke, 'stroke-width': '1', 'stroke-opacity': '0.72' });
   const roof = s('polygon', { class: 'p05-iso-roof', points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`, fill: topFill, stroke, 'stroke-width': '1.4' });
+  const roofGlint = s('polygon', {
+    class: 'p05-roof-glint',
+    points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`,
+    fill: `url(#p05-${slotRole}-glint)`, opacity: '0',
+  });
   const t1 = s('text', { x: String(cx), y: String(cy - 3), 'text-anchor': 'middle', fill: 'var(--svg-ink)', 'font-size': '13', 'font-weight': '700' });
   t1.textContent = sp.label;
   const t2 = s('text', { x: String(cx), y: String(cy + 13), 'text-anchor': 'middle', fill: sp.amber ? 'var(--accent-amber-text)' : 'var(--accent-cyan-text)', 'font-size': '11.5', 'font-weight': '600', 'font-family': 'var(--font-num)' });
   t2.textContent = sp.area;
 
-  g.append(sideL, sideR, roof, t1, t2);
-  return { g, roof, explodeY: sp.explode, id: sp.id };
+  g.append(sideL, sideR, roof, roofGlint, t1, t2);
+  return { g, shadow, roof, roofGlint, explodeY: sp.explode, id: sp.id };
 }
 
 function buildFloorplateSlot(slotRole) {
+  const glintGrad = s('linearGradient', { id: `p05-${slotRole}-glint`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    s('stop', { offset: '0', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0' }),
+    s('stop', { offset: '0.5', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0.95' }),
+    s('stop', { offset: '1', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0' }),
+  ]);
   const svg = s('svg', {
     class: `p05-iso-svg p05-iso-svg--${slotRole}`, viewBox: '0 0 680 416',
     role: slotRole === 'incoming' ? 'img' : undefined,
     'aria-label': slotRole === 'incoming' ? '1000平方米六大功能区2.5D等轴测空间模型' : undefined,
     'aria-hidden': slotRole === 'outgoing' ? 'true' : undefined,
-  });
+  }, [s('defs', {}, [glintGrad])]);
   svg.appendChild(s('polygon', { points: '340,108 622,252 340,394 58,250', fill: 'var(--svg-surface-receded)', stroke: 'var(--svg-stroke)', 'stroke-width': '1.1' }));
+
+  const shadowGroup = s('g', { 'aria-hidden': 'true' });
+  svg.appendChild(shadowGroup);
 
   const nodes = new Map();
   P05_RENDER_ORDER.forEach((zid) => {
-    const node = makeIsoZoneGroup(P05_ZONE_SPECS[zid]);
+    const node = makeIsoZoneGroup(P05_ZONE_SPECS[zid], slotRole);
+    shadowGroup.appendChild(node.shadow);
     svg.appendChild(node.g);
     nodes.set(zid, node);
   });
 
-  function update(activeZoneId, exploded, { instant = false } = {}) {
-    if (instant) svg.classList.add('is-instant');
-    nodes.forEach(({ g, roof, explodeY }, id) => {
+  function update(activeZoneId, explodedFactor, { extrudeFactor = 1, glintP = 0 } = {}) {
+    const ef = typeof explodedFactor === 'boolean' ? (explodedFactor ? 1 : 0) : clamp01(explodedFactor);
+    nodes.forEach(({ g, shadow, roof, roofGlint, explodeY }, id) => {
       const isFocus = id === activeZoneId;
       g.setAttribute('data-focus', String(isFocus));
       roof.setAttribute('stroke-width', isFocus ? '2.5' : '1.2');
-      const lift = (exploded ? explodeY : 0) + (isFocus ? 16 : 0);
-      g.style.transform = `translate3d(0, -${lift}px, 0)`;
+      const lift = ef * explodeY + (isFocus ? 16 * extrudeFactor : 0);
+      g.style.transform = `translate3d(0, -${lift.toFixed(2)}px, 0)`;
+      shadow.setAttribute('opacity', (isFocus ? 0.16 * clamp01(extrudeFactor) + ef * 0.08 : ef * 0.10).toFixed(3));
+      if (isFocus && glintP > 0.01 && glintP < 0.99) {
+        roofGlint.setAttribute('opacity', Math.sin(glintP * Math.PI).toFixed(3));
+      } else {
+        roofGlint.setAttribute('opacity', '0');
+      }
     });
-    if (instant) {
-      void svg.getBoundingClientRect();
-      svg.classList.remove('is-instant');
-    }
   }
   return { svg, update };
 }
@@ -817,8 +953,15 @@ export function mountP05(sec, ch, store, motion) {
 
   const z2Watermark = h('span', { className: 'p05-watermark', text: b.zones[0].watermark });
   const z2Fill = h('div', { className: 'p05-z2-fill' }, [z2Watermark]);
+  const waveEdgeGrad = s('linearGradient', { id: 'p05-grad-wave-edge', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.08' }),
+    s('stop', { offset: '50%', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.68' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.28' }),
+  ]);
   const wavePrimarySvg = s('svg', { className: 'p05-wave-strip p05-wave-strip--primary', viewBox: '0 0 1440 160', preserveAspectRatio: 'none' }, [
+    s('defs', {}, [waveEdgeGrad]),
     s('path', { d: 'M0,0 L1440,0 L1440,68 C1320,124 1200,26 1080,84 C960,142 840,32 720,90 C600,148 480,34 360,88 C240,140 120,28 0,76 Z', fill: 'var(--p05-incoming-bg, var(--p05-z0))' }),
+    s('path', { className: 'p05-wave-specular', d: 'M0,76 C120,28 240,140 360,88 C480,34 600,148 720,90 C840,32 960,142 1080,84 C1200,26 1320,124 1440,68', fill: 'none', stroke: 'url(#p05-grad-wave-edge)', 'stroke-width': '2.2' }),
   ]);
   const waveSecondarySvg = s('svg', { className: 'p05-wave-strip p05-wave-strip--secondary', viewBox: '0 0 1440 160', preserveAspectRatio: 'none' }, [
     s('path', { d: 'M0,0 L1440,0 L1440,86 C1300,22 1160,136 1020,70 C880,14 740,134 600,68 C460,12 320,126 180,66 C80,26 36,92 0,62 Z', fill: 'var(--accent-cyan)', 'fill-opacity': '0.16' }),
@@ -943,13 +1086,31 @@ export function mountP05(sec, ch, store, motion) {
     z7LineFill.style.transform = `scaleX(${((zoneIdx + 1) / b.zones.length).toFixed(4)})`;
   }
 
+  let explodeTween = null;
+  let explodeFactor = store.getState().p05Exploded ? 1 : 0;
+
   function syncExplodedState(state) {
-    const exploded = Boolean(state.p05Exploded);
-    flatBtn.setAttribute('aria-pressed', String(!exploded));
-    explodeBtn.setAttribute('aria-pressed', String(exploded));
-    stage.setAttribute('data-p05-exploded', String(exploded));
-    incomingSlot.update(currentZone, exploded, { instant: false });
-    outgoingSlot.update(outgoingZone, exploded, { instant: true });
+    const target = state.p05Exploded ? 1 : 0;
+    flatBtn.setAttribute('aria-pressed', String(!state.p05Exploded));
+    explodeBtn.setAttribute('aria-pressed', String(Boolean(state.p05Exploded)));
+    stage.setAttribute('data-p05-exploded', String(Boolean(state.p05Exploded)));
+    explodeTween?.cancel?.();
+    // Single-rAF damped spring explode (ZERO CSS transition → p05ZoneAnims === 0!)
+    explodeTween = motion?.tween({
+      from: explodeFactor,
+      to: target,
+      duration: 420,
+      ease: (t) => easeSpring(t, 0.035),
+      onUpdate(val) {
+        explodeFactor = val;
+        incomingSlot.update(currentZone, val, { extrudeFactor: 1 });
+        outgoingSlot.update(outgoingZone, val, { extrudeFactor: 1 });
+      },
+      onDone() {
+        explodeTween = null;
+        explodeFactor = target;
+      },
+    });
   }
 
   function resetStageCleanly(zoneIdx = currentZone) {
@@ -978,9 +1139,9 @@ export function mountP05(sec, ch, store, motion) {
     z6Right.style.opacity = '1';
     z6Right.style.transform = '';
 
-    const exploded = Boolean(store.getState().p05Exploded);
-    incomingSlot.update(currentZone, exploded, { instant: true });
-    outgoingSlot.update(currentZone, exploded, { instant: true });
+    explodeFactor = store.getState().p05Exploded ? 1 : 0;
+    incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: 1, glintP: 0 });
+    outgoingSlot.update(currentZone, explodeFactor, { extrudeFactor: 1, glintP: 0 });
     renderTextForZone(currentZone);
   }
 
@@ -989,7 +1150,6 @@ export function mountP05(sec, ch, store, motion) {
     if (clamped === prevIdx && !activeMorph) return null;
 
     if (activeMorph) { activeMorph.cancel(); activeMorph = null; }
-    // Ensure entrance transform is cleared cleanly before WAAPI morph
     incomingWrap.style.transform = '';
     incomingWrap.style.opacity = '1';
     if (motion?.mode === 'off' || !motion?.stageMorph) {
@@ -999,17 +1159,15 @@ export function mountP05(sec, ch, store, motion) {
 
     outgoingZone = prevIdx;
     currentZone = clamped;
-    const exploded = Boolean(store.getState().p05Exploded);
     const nextZoneData = b.zones[clamped];
 
     stage.style.setProperty('--p05-incoming-bg', `var(--p05-z${clamped})`);
     z2Watermark.textContent = nextZoneData.watermark;
-    // Stage outgoing as an instant frozen snapshot of prevIdx BEFORE revealing it
-    outgoingSlot.update(prevIdx, exploded, { instant: true });
+    outgoingSlot.update(prevIdx, explodeFactor, { extrudeFactor: 1, glintP: 0 });
     outgoingWrap.style.opacity = '1';
     incomingWrap.style.opacity = '0';
-    // Stage incoming instantly while hidden so zero CSS block-jump occurs!
-    incomingSlot.update(clamped, exploded, { instant: true });
+    // Start incoming zone flush at Z=0 so it springs upward during wave wipe!
+    incomingSlot.update(clamped, explodeFactor, { extrudeFactor: 0, glintP: 0 });
 
     const morph = motion.stageMorph(activeCtx, {
       stageEl: stage,
@@ -1045,40 +1203,47 @@ export function mountP05(sec, ch, store, motion) {
   }
 
   resetStageCleanly(0);
-  syncExplodedState(store.getState());
   store.subscribe((next, prev) => {
     if (next.p05Exploded !== prev.p05Exploded) syncExplodedState(next);
   });
 
   beatCtrl = motion?.registerBeat(sec, {
-    duration: 780,
+    duration: 800,
     steps: b.zones.length,
-    stepDuration: 740,
-    reverseStepDuration: 700,
+    stepDuration: 760,
+    reverseStepDuration: 720,
     render(p) {
       applyLift(header, seg(p, 0, 0.36), 8);
-      // Keep left/right prose permanently opacity: 1; animate graphic layer 0→1!
-      z1Watermark.style.opacity = `calc(var(--wm-opacity-p05) * ${seg(p, 0, 0.55).toFixed(3)})`;
+      applyWatermarkDrift(z1Watermark, p, { dx: 12, scaleFrom: 1.03, opacityVar: '--wm-opacity-p05', fadeEnd: 0.55 });
       const targetRatio = (currentZone + 1) / b.zones.length;
       z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.12, 0.96))).toFixed(4)})`;
 
+      const extF = easeSpring(seg(p, 0.24, 0.88), 0.035);
+      const glintP = seg(p, 0.62, 0.96);
       if (p >= 0.999) {
         if (!activeMorph) {
           incomingWrap.style.opacity = '1';
           incomingWrap.style.transform = '';
+          incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: 1, glintP: 0 });
         }
         stage.style.opacity = '1';
         stage.style.transform = '';
       } else {
-        const me = easeOut(seg(p, 0.06, 0.92));
-        incomingWrap.style.opacity = lerp(0.12, 1, me).toFixed(3);
-        incomingWrap.style.transform = `translate3d(0, ${((1 - me) * 14).toFixed(2)}px, 0) scale(${lerp(0.90, 1, me).toFixed(4)})`;
+        const me = easeOut(seg(p, 0.06, 0.88));
+        incomingWrap.style.opacity = lerp(0.14, 1, me).toFixed(3);
+        incomingWrap.style.transform = `translate3d(0, ${((1 - me) * 14).toFixed(2)}px, 0) scale(${lerp(0.92, 1, me).toFixed(4)})`;
+        incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: extF, glintP });
         stage.style.opacity = '1';
         stage.style.transform = '';
       }
     },
     onStep(nextStep, prevStep, dir, isStale) {
       return transitionToZone(nextStep, prevStep, dir, isStale);
+    },
+    onSubProgress(rawT) {
+      const extF = easeSpring(seg(rawT, 0.26, 0.86), 0.035);
+      const glintP = seg(rawT, 0.62, 0.98);
+      incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: extF, glintP });
     },
     onStepInstant(stepIdx) {
       resetStageCleanly(stepIdx);

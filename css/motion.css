@@ -332,7 +332,22 @@ html[data-motion="off"] .scroll-cue__chev {
   transition: opacity 180ms ease;
 }
 
-/* Oversized low-opacity architectural watermark echoing 02 CLASSROOM */
+/* V10.0.0 shared diagonal glint sheen (single-pass, driven by applyGlint) */
+.m-glint-host {
+  position: relative;
+  overflow: hidden;
+}
+.m-glint-layer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 28%, var(--glint-sheen) 50%, transparent 72%);
+  transform: translate3d(-120%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Oversized architectural watermark echoing 02 CLASSROOM */
 .scene-watermark {
   position: absolute;
   right: clamp(20px, 5vw, 72px);
@@ -343,7 +358,7 @@ html[data-motion="off"] .scroll-cue__chev {
   line-height: 0.9;
   letter-spacing: 0.04em;
   color: var(--ink-primary);
-  opacity: var(--wm-opacity, 0.16);
+  opacity: var(--wm-opacity, 0.135);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
@@ -354,7 +369,7 @@ html[data-motion="off"] .scroll-cue__chev {
     font-size: clamp(44px, 14vw, 72px);
     top: 18px;
     right: 12px;
-    opacity: 0.11;
+    opacity: 0.095;
   }
 }
 
