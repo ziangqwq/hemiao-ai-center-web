@@ -157,75 +157,49 @@ html[data-mode="scroll"] .exhibition-stage {
 html[data-mode="scroll"] .scene {
   position: relative;
   width: 100%;
-  padding-block: clamp(40px, 6vw, 76px);
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(64px, 7vh, 80px) 0 clamp(28px, 4vh, 44px);
   border-bottom: 1px solid var(--line-hairline);
-  scroll-margin-top: calc(58px + env(safe-area-inset-top));
+  scroll-margin-top: 0;
+  overflow: hidden;
 }
 
 html[data-mode="scroll"] .scene[data-chapter="p01"] {
-  padding-top: clamp(24px, 4vw, 48px);
+  padding-top: clamp(64px, 7vh, 80px);
 }
 
 html[data-mode="scroll"] .scene[data-chapter="p14"] {
+  min-height: 100svh;
   border-bottom: none;
-  padding-block: clamp(56px, 9vw, 100px);
+  padding: clamp(64px, 7vh, 80px) 0 clamp(36px, 5vh, 56px);
 }
 
 html[data-mode="scroll"] .scene-inner {
-  width: min(1240px, 92vw);
+  position: relative;
+  z-index: 2;
+  width: min(1280px, 90vw);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-/* V6.0.0 Desktop Scroll-Mode Pinned Sticky Stages (Scrolltide pattern)
-   NEVER put overflow: hidden on .scene — only on inner .scene-pin! */
-html[data-mode="scroll"] .scene.scene--pinned {
-  padding-block: 0;
-  min-height: 0;
-  height: var(--pin-height, 200svh);
-  overflow: visible;
-}
-
-html[data-mode="scroll"] .scene.scene--pinned > .scene-pin {
-  position: sticky;
-  top: 0;
-  width: 100%;
-  height: 100svh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: clamp(58px, 6.5vh, 72px) 0 clamp(20px, 3vh, 32px);
-}
-
-html[data-mode="deck"] .scene.scene--pinned > .scene-pin {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.scene--p03 { --pin-height: 180svh; }
-.scene--p04 { --pin-height: 200svh; }
-.scene--p05 { --pin-height: 260svh; }
-.scene--p06 { --pin-height: 180svh; }
-.scene--p12 { --pin-height: 200svh; }
-
-/* Mobile & narrow viewports degrade pinned stages to clean flowing sections */
+/* Mobile & narrow viewports degrade cleanly to flowing sections */
 @media (max-width: 860px) {
-  html[data-mode="scroll"] .scene.scene--pinned {
-    height: auto;
-    padding-block: clamp(32px, 5vw, 48px);
+  html[data-mode="scroll"] .scene {
+    min-height: 0;
+    display: block;
+    padding: clamp(34px, 5vw, 48px) 0;
+    scroll-margin-top: calc(58px + env(safe-area-inset-top));
   }
-  html[data-mode="scroll"] .scene.scene--pinned > .scene-pin {
-    position: relative;
-    top: auto;
-    height: auto;
-    overflow: visible;
-    padding: 0;
+  html[data-mode="scroll"] .scene[data-chapter="p14"] {
+    min-height: 82svh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 
@@ -813,7 +787,7 @@ html[data-mode="deck"] .scene-inner--p05 {
 
 html[data-mode="scroll"] .scene-inner--p05 .scene-header,
 html[data-mode="deck"] .scene-inner--p05 .scene-header {
-  width: min(1320px, 88vw);
+  width: min(1280px, 90vw);
   margin-inline: auto;
 }
 
@@ -822,14 +796,6 @@ html[data-mode="deck"] .scene-inner--p05 .scene-header {
   html[data-mode="deck"] .scene-inner--p05 .scene-header {
     width: 92vw;
   }
-}
-
-/* Scroll-mode pinned header breathing */
-html[data-mode="scroll"] .scene--pinned .scene-inner {
-  width: min(1320px, 90vw);
-}
-html[data-mode="scroll"] .scene--pinned .scene-inner--p05 {
-  width: 100%;
 }
 
 /* Ensure drawer group grid cleanly displays 4 narrative acts (2x2 on desktop) */

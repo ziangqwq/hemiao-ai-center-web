@@ -1,38 +1,41 @@
 /**
- * motion.js — V6.0.0 Cinematic Scroll Choreographer & Living Motion Director
+ * motion.js — V7.0.0 BidirectionalBeatDirector & Living Motion Engine
  *
  * Architecture
- * 1. On-demand SINGLE requestAnimationFrame loop (`ScrollChoreographer`):
- *    - Wakes ONLY on scroll, resize, pointer drag, or active tween.
- *    - Drives pinned sticky scenes (`scrollDrive`) with damped Lerp (alpha=0.12)
- *      and 60fps scene tweens (`tween` / `ctx.tween`).
- *    - READ phase (all getBoundingClientRect) separated from WRITE phase.
- *    - Strict sleep: once all drivers converge (|target-current|<0.0008) AND
- *      activeTweens.size === 0 for >= 150ms, calls cancelAnimationFrame and
- *      stops completely → IDLE_RAF_CALLS_600MS === 0 at rest.
- * 2. Scene lifecycle:
- *      deck   → the active chapter only
- *      scroll → every scene intersecting the viewport (hysteresis)
- * 3. Motion modes: `?motion=full|calm|off` (+ OS reduced-motion ⇒ off),
- *    global pause with `P` key / Whisper Bar button, auto-pause when hidden
- *    or when drawer/dialog is open.
- * 4. Direction-aware WAAPI primitives: `waveCurtain`, `stageMorph`, `chapter-curtain`.
- *    Zero external dependencies; zero rAF inside `js/scenes/`.
+ * 1. Single on-demand requestAnimationFrame loop:
+ *    - Wakes ONLY during active tweens (beat forward/reverse, snap scroll, drag).
+ *    - Sleeps immediately (cancelAnimationFrame, rafId = 0) once activeTweens === 0
+ *      → guarantees IDLE_RAF_CALLS_600MS === 0 at rest.
+ * 2. Desktop `scroll` mode (> 860px, motion != off):
+ *    - Full-viewport 100svh scenes (NO 180–260svh sticky empty tracks).
+ *    - Fixed-speed bidirectional lock-and-play:
+ *        Down wheel → snap (220ms) → play beat 0→1 at fixed golden duration
+ *                     → 200ms inertia buffer → unlock next scene.
+ *        Up wheel   → reverse current beat 1→0 at ~0.65× duration
+ *                     → 180ms inertia buffer → snap to previous scene (kept at p=1).
+ *    - P05 multi-step wave (6 zones): Down/Up fires locked 760ms bidirectional
+ *      liquid wave curtain + crisp dual-subject glide; rapid wheel burst ignored.
+ *    - Escape hatches: Index Drawer jump, P05 `跳过本幕 ↓`, Esc key, or native
+ *      scrollbar drag release lock immediately.
+ * 3. Mobile `scroll` mode (≤ 860px):
+ *    - NO scroll locking; IntersectionObserver triggers forward beat play on entry
+ *      and resets when scrolled well below viewport.
+ * 4. `deck` mode:
+ *    - Reuses identical 60fps beats on chapter enter; `P` key pauses/resumes all.
+ *    Zero external dependencies; zero rAF / setInterval inside `js/scenes/`.
  */
 
 import { CHAPTERS } from '../data/chapters.js';
 
 const VALID_MOTION = new Set(['full', 'calm', 'off']);
-const RESUME_IDLE_MS = 8000;
-const GUIDE_DELAY_MS = 1200;
-const IDLE_SLEEP_MS = 150;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WAVE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const MORPH_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
-const defaultEaseOut = (t) => 1 - Math.pow(1 - t, 3);
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function resolveMotionMode() {
   const p = new URLSearchParams(window.location.search).get('motion');
@@ -41,40 +44,48 @@ export function resolveMotionMode() {
 
 export function createMotionDirector({ store, stageEl }) {
   const html = document.documentElement;
-  const registry = new Map(); // sec -> { hooks: [], ctx, cycles: [], guides: [] }
+  const registry = new Map(); // sec -> { hooks: [], ctx, cycles: [] }
   const playing = new Set();
   const curtainAnims = new Set();
-  const scrollDrivers = new Map(); // sec -> driver
-  const activeTweens = new Set(); // tween entries
+  const beats = new Map(); // sec -> beat record
+  let beatList = []; // ordered array matching DOM scenes
+
   let sceneIO = null;
-  let blockIO = null;
+  let mobileBeatIO = null;
   let started = false;
   let curtainEl = null;
   let curtainTimer = null;
   let deferredPlayTimer = null;
 
-  // Single on-demand choreographer loop state
+  // Single on-demand rAF loop
+  const activeTweens = new Set();
   let rafId = 0;
-  let idleSince = 0;
   let pausedAt = 0;
-  let dirtyScroll = false;
+
+  // Bidirectional lock-and-play state machine (desktop scroll mode)
+  let phase = 'idle'; // 'idle' | 'snapping' | 'playing' | 'reversing' | 'stepping' | 'cooldown'
+  let activeBeatTween = null;
+  let activeSnapTween = null;
+  let cooldownTimer = null;
+  let stepTimer = null;
+  let scrollbarDragging = false;
 
   /* ------------------------------------------------------------------------
-     Mode helpers
+     Mode & State Helpers
      ------------------------------------------------------------------------ */
   function effectiveMode(state = store.getState()) {
     if (state.reducedMotion) return 'off';
     return state.motionMode || 'full';
   }
   function isPaused(state = store.getState()) {
-    return Boolean(state.motionPaused) || document.hidden || Boolean(state.drawerOpen);
+    return Boolean(state.motionPaused) || document.hidden || Boolean(state.drawerOpen) || Boolean(state.p07ActiveLab);
   }
-  function isPinnedActive(state = store.getState()) {
-    return state.mode === 'scroll' && window.innerWidth > 860;
+  function isBeatLockActive(state = store.getState()) {
+    return state.mode === 'scroll' && window.innerWidth > 860 && effectiveMode(state) !== 'off';
   }
   function applyHtmlFlags(state = store.getState()) {
     html.setAttribute('data-motion', effectiveMode(state));
-    if (isPaused(state)) html.setAttribute('data-motion-paused', '');
+    if (Boolean(state.motionPaused) || document.hidden) html.setAttribute('data-motion-paused', '');
     else html.removeAttribute('data-motion-paused');
     document.querySelectorAll('[data-action="motion"]').forEach((b) => {
       const paused = Boolean(state.motionPaused);
@@ -84,80 +95,31 @@ export function createMotionDirector({ store, stageEl }) {
       b.dataset.paused = String(paused);
     });
   }
-
   function entryFor(sec) {
-    if (!registry.has(sec)) registry.set(sec, { hooks: [], ctx: null, cycles: [], guides: [] });
+    if (!registry.has(sec)) registry.set(sec, { hooks: [], ctx: null, cycles: [] });
     return registry.get(sec);
   }
 
   /* ------------------------------------------------------------------------
-     On-Demand Single rAF Loop (`ScrollChoreographer`)
+     Single On-Demand rAF Tween Engine (IDLE_RAF_CALLS_600MS === 0)
      ------------------------------------------------------------------------ */
   function wakeLoop() {
-    if (rafId !== 0 || isPaused()) return;
-    idleSince = 0;
+    if (rafId !== 0 || (Boolean(store.getState().motionPaused) || document.hidden)) return;
     rafId = window.requestAnimationFrame(tick);
   }
-
   function sleepLoopNow() {
     if (rafId !== 0) {
       window.cancelAnimationFrame(rafId);
       rafId = 0;
     }
-    idleSince = 0;
   }
-
   function tick(now) {
     rafId = 0;
-    if (isPaused()) return;
+    if (Boolean(store.getState().motionPaused) || document.hidden) return;
 
-    const state = store.getState();
-    const pinnedOn = isPinnedActive(state);
-    const instant = effectiveMode(state) === 'off';
-    let stillMoving = false;
-
-    // 1. READ phase: measure all pinned scroll drivers in one pass
-    if (pinnedOn && scrollDrivers.size > 0) {
-      const vh = window.innerHeight || 900;
-      scrollDrivers.forEach((d) => {
-        if (!d.sec.isConnected) return;
-        const rect = d.sec.getBoundingClientRect();
-        const span = Math.max(1, rect.height - vh);
-        d.target = clamp01(-rect.top / span);
-      });
-    }
-
-    // 2. WRITE phase: update scroll drivers
-    if (pinnedOn && scrollDrivers.size > 0) {
-      scrollDrivers.forEach((d) => {
-        if (!d.sec.isConnected) return;
-        if (instant) {
-          d.current = d.target;
-        } else {
-          const diff = d.target - d.current;
-          if (Math.abs(diff) < 0.0008) {
-            d.current = d.target;
-          } else {
-            d.current += diff * d.alpha;
-            stillMoving = true;
-          }
-        }
-        if (dirtyScroll || d.lastApplied === -1 || Math.abs(d.current - d.lastApplied) >= 0.0004) {
-          d.lastApplied = d.current;
-          try {
-            d.render(d.current);
-          } catch (err) {
-            console.error(err);
-          }
-        }
-      });
-      dirtyScroll = false;
-    }
-
-    // 3. WRITE phase: advance active 60fps tweens
     if (activeTweens.size > 0) {
-      const list = Array.from(activeTweens);
-      for (const tw of list) {
+      const snapshot = Array.from(activeTweens);
+      for (const tw of snapshot) {
         if (tw.cancelled) {
           activeTweens.delete(tw);
           continue;
@@ -165,103 +127,28 @@ export function createMotionDirector({ store, stageEl }) {
         if (tw.start === null) tw.start = now;
         const elapsed = now - tw.start;
         const rawT = tw.duration <= 0 ? 1 : clamp01(elapsed / tw.duration);
-        const eased = tw.ease(rawT);
-        const val = lerp(tw.from, tw.to, eased);
-        try {
-          tw.onUpdate?.(val, rawT);
-        } catch (err) {
-          console.error(err);
-        }
+        const val = lerp(tw.from, tw.to, tw.ease(rawT));
+        try { tw.onUpdate?.(val, rawT); } catch (err) { console.error(err); }
         if (rawT >= 1) {
           activeTweens.delete(tw);
-          try {
-            tw.onDone?.();
-          } catch (err) {
-            console.error(err);
-          }
-        } else {
-          stillMoving = true;
+          try { tw.onDone?.(); } catch (err) { console.error(err); }
         }
       }
     }
 
-    // 4. Strict Sleep check — cancel rAF completely after 150ms convergence
-    if (stillMoving) {
-      idleSince = 0;
+    if (activeTweens.size > 0) {
       rafId = window.requestAnimationFrame(tick);
-    } else if (!instant) {
-      if (!idleSince) idleSince = now;
-      if (now - idleSince < IDLE_SLEEP_MS) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        idleSince = 0;
-        rafId = 0;
-      }
     } else {
-      idleSince = 0;
       rafId = 0;
     }
   }
 
-  function nudgeScroll({ immediate = false } = {}) {
-    dirtyScroll = true;
-    const state = store.getState();
-    if (!isPinnedActive(state)) return;
-    if (immediate || effectiveMode(state) === 'off') {
-      const vh = window.innerHeight || 900;
-      scrollDrivers.forEach((d) => {
-        if (!d.sec.isConnected) return;
-        const rect = d.sec.getBoundingClientRect();
-        const span = Math.max(1, rect.height - vh);
-        d.target = clamp01(-rect.top / span);
-        d.current = d.target;
-        d.lastApplied = d.current;
-        try { d.render(d.current); } catch (err) { console.error(err); }
-      });
-      dirtyScroll = false;
-      return;
-    }
-    wakeLoop();
-  }
-
-  function scrollDrive(sec, renderFn, { alpha = 0.14, initial = 0 } = {}) {
-    const driver = {
-      sec,
-      render: renderFn,
-      alpha,
-      current: initial,
-      target: initial,
-      lastApplied: -1,
-    };
-    scrollDrivers.set(sec, driver);
-
-    const ctrl = {
-      getProgress: () => driver.current,
-      setProgress(v, immediate = false) {
-        const clamped = clamp01(v);
-        driver.target = clamped;
-        if (immediate || effectiveMode() === 'off') {
-          driver.current = clamped;
-          driver.lastApplied = clamped;
-          try { driver.render(clamped); } catch (err) { console.error(err); }
-        } else {
-          wakeLoop();
-        }
-      },
-      forceRender() {
-        driver.lastApplied = -1;
-        nudgeScroll({ immediate: true });
-      },
-    };
-    return ctrl;
-  }
-
-  function tween({ from = 0, to = 1, duration = 900, ease = defaultEaseOut, onUpdate, onDone } = {}) {
+  function tween({ from = 0, to = 1, duration = 900, ease = easeOutCubic, onUpdate, onDone } = {}) {
     const tw = {
       from,
       to,
       duration: Math.max(0, duration),
-      ease: typeof ease === 'function' ? ease : defaultEaseOut,
+      ease: typeof ease === 'function' ? ease : easeOutCubic,
       onUpdate,
       onDone,
       start: null,
@@ -272,16 +159,408 @@ export function createMotionDirector({ store, stageEl }) {
         activeTweens.delete(tw);
       },
     };
-
     if (effectiveMode() === 'off' || tw.duration === 0 || Math.abs(to - from) < 0.0001) {
       try { onUpdate?.(to, 1); } catch (err) { console.error(err); }
       try { onDone?.(); } catch (err) { console.error(err); }
       return tw;
     }
-
     activeTweens.add(tw);
     wakeLoop();
     return tw;
+  }
+
+  function smoothScrollToY(targetY, duration = 220, onDone) {
+    activeSnapTween?.cancel?.();
+    activeSnapTween = null;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const dest = Math.max(0, Math.min(maxScroll, Math.round(targetY)));
+    const startY = window.scrollY;
+    if (effectiveMode() === 'off' || duration <= 0 || Math.abs(dest - startY) < 2) {
+      window.scrollTo(0, dest);
+      onDone?.();
+      return;
+    }
+    activeSnapTween = tween({
+      from: startY,
+      to: dest,
+      duration,
+      ease: easeInOutCubic,
+      onUpdate: (y) => window.scrollTo(0, Math.round(y)),
+      onDone: () => {
+        activeSnapTween = null;
+        window.scrollTo(0, dest);
+        onDone?.();
+      },
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Beat Registry & Progress Micro-Bar
+     ------------------------------------------------------------------------ */
+  function showBar(beat, p, visible) {
+    if (!beat?.barEl) return;
+    beat.barEl.style.transform = `scaleX(${clamp01(p).toFixed(4)})`;
+    beat.barEl.style.opacity = visible ? '0.78' : '0';
+  }
+  function hideAllBars() {
+    beatList.forEach((b) => { if (b.barEl) b.barEl.style.opacity = '0'; });
+  }
+  function setBeatProgress(beat, p, { show = false } = {}) {
+    if (!beat) return;
+    const clamped = clamp01(p);
+    beat.progress = clamped;
+    try { beat.render(clamped); } catch (err) { console.error(err); }
+    showBar(beat, clamped, show);
+  }
+
+  function registerBeat(sec, cfg = {}) {
+    const barEl = document.createElement('span');
+    barEl.className = 'beat-progress-bar';
+    barEl.setAttribute('aria-hidden', 'true');
+    sec.appendChild(barEl);
+
+    const beat = {
+      sec,
+      id: sec.id || sec.dataset.chapter,
+      duration: Number(cfg.duration) || 950,
+      reverseDur: Math.round((Number(cfg.duration) || 950) * (cfg.reverseScale ?? 0.65)),
+      steps: Number(cfg.steps) || 1,
+      stepDuration: Number(cfg.stepDuration) || 760,
+      render: typeof cfg.render === 'function' ? cfg.render : () => {},
+      onStep: cfg.onStep || null,
+      onStepInstant: cfg.onStepInstant || null,
+      progress: 0,
+      step: 0,
+      barEl,
+      idx: beatList.length,
+    };
+    beats.set(sec, beat);
+    beatList.push(beat);
+    sec.dataset.beatReady = 'true';
+
+    if (effectiveMode() === 'off') {
+      setBeatProgress(beat, 1, { show: false });
+      beat.step = 0;
+      beat.onStepInstant?.(0);
+    } else if (beat.idx === 0) {
+      setBeatProgress(beat, 1, { show: false });
+    } else {
+      setBeatProgress(beat, 0, { show: false });
+    }
+
+    return {
+      getProgress: () => beat.progress,
+      getStep: () => beat.step,
+      setStepExternal(nextStep) {
+        if (beat.steps <= 1) return;
+        const clamped = Math.max(0, Math.min(beat.steps - 1, nextStep));
+        if (clamped === beat.step) return;
+        const prev = beat.step;
+        const dir = clamped > prev ? 1 : -1;
+        beat.step = clamped;
+        beat.onStep?.(clamped, prev, dir);
+      },
+      skip: () => skipCurrentScene(sec),
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     Bidirectional Lock-and-Play State Machine (Desktop Scroll Mode)
+     ------------------------------------------------------------------------ */
+  function startCooldown(ms = 180) {
+    clearTimeout(cooldownTimer);
+    phase = 'cooldown';
+    cooldownTimer = setTimeout(() => {
+      cooldownTimer = null;
+      phase = 'idle';
+    }, ms);
+  }
+
+  function releaseLock() {
+    clearTimeout(cooldownTimer);
+    cooldownTimer = null;
+    clearTimeout(stepTimer);
+    stepTimer = null;
+    activeSnapTween?.cancel?.();
+    activeSnapTween = null;
+    activeBeatTween?.cancel?.();
+    activeBeatTween = null;
+    phase = 'idle';
+    hideAllBars();
+  }
+
+  function sceneTargetTop(sec) {
+    if (!sec) return 0;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    return Math.max(0, Math.min(maxScroll, sec.offsetTop));
+  }
+
+  function findCurrentSceneIdx() {
+    if (!beatList.length) return 0;
+    const sy = window.scrollY;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < beatList.length; i++) {
+      const top = sceneTargetTop(beatList[i].sec);
+      const dist = Math.abs(top - sy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function playBeatForward(idx, { snap = true, cooldownMs = 200 } = {}) {
+    const beat = beatList[idx];
+    if (!beat) return;
+    releaseLock();
+
+    if (beat.steps > 1 && beat.progress < 0.05) {
+      beat.step = 0;
+      beat.onStepInstant?.(0);
+    }
+
+    const startAnim = () => {
+      store.setState({ activeChapter: beat.id });
+      phase = 'playing';
+      const dur = Math.max(180, Math.round(beat.duration * (1 - beat.progress)));
+      activeBeatTween = tween({
+        from: beat.progress,
+        to: 1,
+        duration: dur,
+        ease: easeOutCubic,
+        onUpdate: (v) => setBeatProgress(beat, v, { show: true }),
+        onDone: () => {
+          activeBeatTween = null;
+          setBeatProgress(beat, 1, { show: false });
+          startCooldown(cooldownMs);
+        },
+      });
+    };
+
+    const targetY = sceneTargetTop(beat.sec);
+    if (snap && Math.abs(window.scrollY - targetY) > 2) {
+      phase = 'snapping';
+      smoothScrollToY(targetY, 220, startAnim);
+    } else {
+      if (snap) window.scrollTo(0, targetY);
+      startAnim();
+    }
+  }
+
+  function playBeatReverse(idx, thenScrollPrev = true) {
+    const beat = beatList[idx];
+    if (!beat) return;
+    releaseLock();
+
+    const startRev = () => {
+      store.setState({ activeChapter: beat.id });
+      phase = 'reversing';
+      const dur = Math.max(160, Math.round(beat.reverseDur * beat.progress));
+      activeBeatTween = tween({
+        from: beat.progress,
+        to: 0,
+        duration: dur,
+        ease: easeInOutCubic,
+        onUpdate: (v) => setBeatProgress(beat, v, { show: true }),
+        onDone: () => {
+          activeBeatTween = null;
+          setBeatProgress(beat, 0, { show: false });
+          if (thenScrollPrev && idx > 0) {
+            clearTimeout(cooldownTimer);
+            phase = 'cooldown';
+            cooldownTimer = setTimeout(() => {
+              cooldownTimer = null;
+              const prevBeat = beatList[idx - 1];
+              // Ensure previous scene stays crisp at completed state p=1 for immediate reading
+              if (prevBeat.progress < 0.99) setBeatProgress(prevBeat, 1, { show: false });
+              if (prevBeat.steps > 1 && prevBeat.step !== prevBeat.steps - 1) {
+                prevBeat.step = prevBeat.steps - 1;
+                prevBeat.onStepInstant?.(prevBeat.step);
+              }
+              phase = 'snapping';
+              smoothScrollToY(sceneTargetTop(prevBeat.sec), 220, () => {
+                store.setState({ activeChapter: prevBeat.id });
+                startCooldown(140);
+              });
+            }, 140);
+          } else {
+            startCooldown(180);
+          }
+        },
+      });
+    };
+
+    const targetY = sceneTargetTop(beat.sec);
+    if (Math.abs(window.scrollY - targetY) > 4) {
+      phase = 'snapping';
+      smoothScrollToY(targetY, 180, startRev);
+    } else {
+      startRev();
+    }
+  }
+
+  function stepBeat(beat, dir) {
+    const nextStep = beat.step + dir;
+    if (nextStep < 0 || nextStep >= beat.steps) return;
+    releaseLock();
+
+    const prevStep = beat.step;
+    const runStep = () => {
+      store.setState({ activeChapter: beat.id });
+      phase = 'stepping';
+      beat.step = nextStep;
+      const barP = (nextStep + 1) / beat.steps;
+      showBar(beat, barP, true);
+      beat.onStep?.(nextStep, prevStep, dir);
+
+      clearTimeout(stepTimer);
+      stepTimer = setTimeout(() => {
+        stepTimer = null;
+        showBar(beat, barP, false);
+        startCooldown(180);
+      }, beat.stepDuration);
+    };
+
+    const targetY = sceneTargetTop(beat.sec);
+    if (Math.abs(window.scrollY - targetY) > 4) {
+      phase = 'snapping';
+      smoothScrollToY(targetY, 160, runStep);
+    } else {
+      runStep();
+    }
+  }
+
+  function syncStatesAroundIdx(targetIdx, { targetProgress = 1 } = {}) {
+    beatList.forEach((b, i) => {
+      if (i < targetIdx) {
+        if (b.steps > 1) {
+          b.step = b.steps - 1;
+          b.onStepInstant?.(b.step);
+        }
+        setBeatProgress(b, 1, { show: false });
+      } else if (i > targetIdx) {
+        if (b.steps > 1) {
+          b.step = 0;
+          b.onStepInstant?.(0);
+        }
+        setBeatProgress(b, 0, { show: false });
+      } else {
+        setBeatProgress(b, targetProgress, { show: false });
+      }
+    });
+  }
+
+  function jumpToChapter(chapterId) {
+    const targetIdx = beatList.findIndex((b) => b.id === chapterId);
+    if (targetIdx === -1) return;
+    const beat = beatList[targetIdx];
+    const state = store.getState();
+
+    releaseLock();
+    store.setState({ activeChapter: chapterId });
+
+    if (state.mode !== 'scroll') return;
+
+    const top = sceneTargetTop(beat.sec);
+    if (effectiveMode(state) === 'off') {
+      syncStatesAroundIdx(targetIdx, { targetProgress: 1 });
+      if (beat.steps > 1) {
+        beat.step = 0;
+        beat.onStepInstant?.(0);
+      }
+      window.scrollTo(0, top);
+      return;
+    }
+
+    // Set upstream p=1, downstream p=0, target starts at 0 and plays forward smoothly
+    beatList.forEach((b, i) => {
+      if (i < targetIdx) {
+        if (b.steps > 1) { b.step = b.steps - 1; b.onStepInstant?.(b.step); }
+        setBeatProgress(b, 1, { show: false });
+      } else if (i > targetIdx) {
+        if (b.steps > 1) { b.step = 0; b.onStepInstant?.(0); }
+        setBeatProgress(b, 0, { show: false });
+      }
+    });
+
+    if (beat.steps > 1) {
+      beat.step = 0;
+      beat.onStepInstant?.(0);
+    }
+    window.scrollTo(0, top);
+    if (window.innerWidth > 860) {
+      setBeatProgress(beat, 0, { show: false });
+      playBeatForward(targetIdx, { snap: false, cooldownMs: 180 });
+    } else {
+      setBeatProgress(beat, 1, { show: false });
+    }
+  }
+
+  function skipCurrentScene(sec) {
+    const beat = beats.get(sec);
+    if (!beat) return;
+    releaseLock();
+    if (beat.steps > 1) {
+      beat.step = beat.steps - 1;
+      beat.onStepInstant?.(beat.step);
+    }
+    setBeatProgress(beat, 1, { show: false });
+    const nextIdx = beat.idx + 1;
+    if (nextIdx < beatList.length) {
+      jumpToChapter(beatList[nextIdx].id);
+    }
+  }
+
+  function triggerScrollDirection(dir) {
+    if (!isBeatLockActive() || isPaused() || scrollbarDragging) return;
+    if (phase !== 'idle') return; // Absorb wheel burst silently while locked / cooling down
+
+    const cur = findCurrentSceneIdx();
+    const beat = beatList[cur];
+    if (!beat) return;
+
+    if (dir > 0) {
+      if (beat.progress < 0.99) {
+        playBeatForward(cur);
+      } else if (beat.steps > 1 && beat.step < beat.steps - 1) {
+        stepBeat(beat, +1);
+      } else if (cur < beatList.length - 1) {
+        const nextBeat = beatList[cur + 1];
+        if (nextBeat.steps > 1) {
+          nextBeat.step = 0;
+          nextBeat.onStepInstant?.(0);
+        }
+        playBeatForward(cur + 1);
+      } else {
+        // Already at final scene P14: keep cleanly pinned at P14
+        const top = sceneTargetTop(beat.sec);
+        if (Math.abs(window.scrollY - top) > 2) smoothScrollToY(top, 180);
+      }
+    } else if (dir < 0) {
+      if (beat.steps > 1 && beat.step > 0) {
+        stepBeat(beat, -1);
+      } else if (cur > 0 && beat.progress > 0.01) {
+        playBeatReverse(cur, true);
+      } else if (cur > 0) {
+        const prevBeat = beatList[cur - 1];
+        if (prevBeat.progress < 0.99) setBeatProgress(prevBeat, 1, { show: false });
+        if (prevBeat.steps > 1 && prevBeat.step !== prevBeat.steps - 1) {
+          prevBeat.step = prevBeat.steps - 1;
+          prevBeat.onStepInstant?.(prevBeat.step);
+        }
+        phase = 'snapping';
+        smoothScrollToY(sceneTargetTop(prevBeat.sec), 220, () => {
+          store.setState({ activeChapter: prevBeat.id });
+          startCooldown(160);
+        });
+      } else {
+        // Stay cleanly on P01 cover
+        if (beat.progress < 0.99) setBeatProgress(beat, 1, { show: false });
+        if (window.scrollY > 2) smoothScrollToY(0, 180);
+      }
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -310,22 +589,14 @@ export function createMotionDirector({ store, stageEl }) {
       get mode() { return effectiveMode(); },
       later(fn, ms) {
         if (disposed || typeof fn !== 'function') return null;
-        const entry = {
-          fn,
-          remaining: Math.max(0, Number(ms) || 0),
-          startedAt: 0,
-          timer: null,
-        };
+        const entry = { fn, remaining: Math.max(0, Number(ms) || 0), startedAt: 0, timer: null };
         laterEntries.add(entry);
         if (!paused) scheduleLater(entry);
         return entry;
       },
       cancelLater(entry) {
         if (!entry || !laterEntries.has(entry)) return;
-        if (entry.timer !== null) {
-          clearTimeout(entry.timer);
-          entry.timer = null;
-        }
+        if (entry.timer !== null) { clearTimeout(entry.timer); entry.timer = null; }
         laterEntries.delete(entry);
       },
       tween(opts) {
@@ -333,10 +604,7 @@ export function createMotionDirector({ store, stageEl }) {
         const userDone = opts?.onDone;
         const handle = tween({
           ...opts,
-          onDone() {
-            tweens.delete(handle);
-            userDone?.();
-          },
+          onDone() { tweens.delete(handle); userDone?.(); },
         });
         tweens.add(handle);
         return handle;
@@ -345,17 +613,11 @@ export function createMotionDirector({ store, stageEl }) {
         if (!anim) return anim;
         anims.add(anim);
         anim.addEventListener?.('cancel', () => anims.delete(anim), { once: true });
-        if (paused) {
-          try { anim.pause(); } catch {}
-        }
+        if (paused) { try { anim.pause(); } catch {} }
         return anim;
       },
-      untrack(anim) {
-        if (anim) anims.delete(anim);
-      },
-      onStop(fn) {
-        if (typeof fn === 'function') stopCallbacks.add(fn);
-      },
+      untrack(anim) { if (anim) anims.delete(anim); },
+      onStop(fn) { if (typeof fn === 'function') stopCallbacks.add(fn); },
       animate(el, keyframes, opts) {
         if (!el || typeof el.animate !== 'function') return null;
         return ctx.track(el.animate(keyframes, opts));
@@ -396,10 +658,7 @@ export function createMotionDirector({ store, stageEl }) {
       },
       _dispose() {
         disposed = true;
-        laterEntries.forEach((entry) => {
-          if (entry.timer !== null) clearTimeout(entry.timer);
-          entry.timer = null;
-        });
+        laterEntries.forEach((entry) => { if (entry.timer !== null) clearTimeout(entry.timer); });
         laterEntries.clear();
         Array.from(tweens).forEach((tw) => { try { tw.cancel(); } catch {} });
         tweens.clear();
@@ -413,15 +672,16 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Cinematic WAAPI Primitives: waveCurtain & direction-aware stageMorph
+     P05 Bidirectional WAAPI Liquid Wave Curtain & Crisp Stage Morph
      ------------------------------------------------------------------------ */
   function waveCurtain(ctx, opts = {}) {
     const {
       curtainEl: cEl,
       wavePrimaryEl,
       waveSecondaryEl,
-      duration = 420,
+      duration = 400,
       easing = WAVE_EASE,
+      dir = 1,
       onFinish,
     } = opts;
 
@@ -432,17 +692,24 @@ export function createMotionDirector({ store, stageEl }) {
     };
 
     if (animTarget.mode === 'off' || !cEl) {
-      if (cEl) cEl.style.transform = 'translate3d(0, -118%, 0)';
+      if (cEl) {
+        cEl.classList.remove('is-reverse');
+        cEl.style.transform = 'translate3d(0, -118%, 0)';
+      }
       if (wavePrimaryEl) wavePrimaryEl.style.transform = '';
       if (waveSecondaryEl) waveSecondaryEl.style.transform = '';
       onFinish?.();
       return [];
     }
 
+    const isRev = dir < 0;
+    cEl.classList.toggle('is-reverse', isRev);
+    const startY = isRev ? '118%' : '-118%';
+
     const aMain = animTarget.animate(
       cEl,
       [
-        { transform: 'translate3d(0, -118%, 0)' },
+        { transform: `translate3d(0, ${startY}, 0)` },
         { transform: 'translate3d(0, 0%, 0)' },
       ],
       { duration, easing, fill: 'both' }
@@ -451,8 +718,8 @@ export function createMotionDirector({ store, stageEl }) {
       ? animTarget.animate(
           wavePrimaryEl,
           [
-            { transform: 'translate3d(-3.5%, 0, 0) scaleY(1.45)' },
-            { transform: 'translate3d(0%, 0, 0) scaleY(0.35)' },
+            { transform: `translate3d(${isRev ? '3%' : '-3%'}, 0, 0) scaleY(1.38)` },
+            { transform: 'translate3d(0%, 0, 0) scaleY(0.32)' },
           ],
           { duration, easing, fill: 'both' }
         )
@@ -461,8 +728,8 @@ export function createMotionDirector({ store, stageEl }) {
       ? animTarget.animate(
           waveSecondaryEl,
           [
-            { transform: 'translate3d(3.5%, 0, 0) scaleY(1.35)' },
-            { transform: 'translate3d(0%, 0, 0) scaleY(0.35)' },
+            { transform: `translate3d(${isRev ? '-3%' : '3%'}, 0, 0) scaleY(1.28)` },
+            { transform: 'translate3d(0%, 0, 0) scaleY(0.32)' },
           ],
           { duration, easing, fill: 'both' }
         )
@@ -476,6 +743,7 @@ export function createMotionDirector({ store, stageEl }) {
           try { a.cancel(); } catch {}
           animTarget.untrack?.(a);
         });
+        cEl.classList.remove('is-reverse');
         cEl.style.transform = 'translate3d(0, -118%, 0)';
         if (wavePrimaryEl) wavePrimaryEl.style.transform = '';
         if (waveSecondaryEl) waveSecondaryEl.style.transform = '';
@@ -505,35 +773,15 @@ export function createMotionDirector({ store, stageEl }) {
 
     const clearInlineStyles = () => {
       if (p05Stage) p05Stage.removeAttribute('data-p05-transition');
-      if (outgoingEl) {
-        outgoingEl.style.transform = '';
-        outgoingEl.style.opacity = '';
-      }
-      if (incomingEl) {
-        incomingEl.style.transform = '';
-        incomingEl.style.opacity = '';
-      }
-      if (z3TrackEl) {
-        z3TrackEl.style.transform = '';
-        z3TrackEl.style.opacity = '';
-      }
-      z5Shards.forEach((sh) => {
-        if (!sh) return;
-        sh.style.transform = '';
-        sh.style.opacity = '';
-      });
-      if (leftTitleEl) {
-        leftTitleEl.style.clipPath = '';
-        leftTitleEl.style.opacity = '';
-      }
-      leftMetaEls.forEach((el) => {
-        if (!el) return;
-        el.style.transform = '';
-        el.style.opacity = '';
-      });
+      if (outgoingEl) { outgoingEl.style.transform = ''; outgoingEl.style.opacity = ''; }
+      if (incomingEl) { incomingEl.style.transform = ''; incomingEl.style.opacity = ''; }
+      if (z3TrackEl) { z3TrackEl.style.transform = ''; z3TrackEl.style.opacity = ''; }
+      z5Shards.forEach((sh) => { if (sh) { sh.style.transform = ''; sh.style.opacity = ''; } });
+      if (leftTitleEl) { leftTitleEl.style.clipPath = ''; leftTitleEl.style.opacity = ''; }
+      leftMetaEls.forEach((el) => { if (el) { el.style.transform = ''; el.style.opacity = ''; } });
       if (rightPanelEl) {
         rightPanelEl.style.filter = '';
-        rightPanelEl.style.opacity = '';
+        rightPanelEl.style.opacity = '1';
         rightPanelEl.style.transform = '';
       }
     };
@@ -566,89 +814,95 @@ export function createMotionDirector({ store, stageEl }) {
       ctx?.untrack?.(a);
     };
     const schedule = (fn, ms) => {
-      const id = setTimeout(() => {
-        timers.delete(id);
-        if (!cancelled) fn();
-      }, ms);
+      const id = setTimeout(() => { timers.delete(id); if (!cancelled) fn(); }, ms);
       timers.add(id);
     };
 
     p05Stage?.setAttribute('data-p05-transition', 'wiping');
 
-    const aTitleOut = leftTitleEl
-      ? runAnim(leftTitleEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'both' })
-      : null;
-    const aMetaOut = leftMetaEls.map((el) =>
-      el ? runAnim(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-out', fill: 'both' }) : null
-    );
-    const aRightBlur = rightPanelEl
+    // Crisp readability: right panel dips lightly to blur(4px) & opacity 0.55 for 140ms only!
+    const aRightDip = rightPanelEl
       ? runAnim(
           rightPanelEl,
           [
             { filter: 'blur(0px)', opacity: 1, transform: 'translate3d(0, 0, 0)' },
-            { filter: 'blur(8px)', opacity: 0.28, transform: 'translate3d(0, 6px, 0)' },
+            { filter: 'blur(4px)', opacity: 0.55, transform: 'translate3d(0, 4px, 0)' },
           ],
-          { duration: 150, easing: 'ease-out', fill: 'both' }
+          { duration: 140, easing: 'ease-out', fill: 'both' }
         )
       : null;
 
-    let waveHandles = [];
+    const aTitleOut = leftTitleEl
+      ? runAnim(leftTitleEl, [{ opacity: 1 }, { opacity: 0.45 }], { duration: 120, easing: 'ease-out', fill: 'both' })
+      : null;
+
     schedule(() => {
-      waveHandles = waveCurtain(ctx, curtainOpts);
-      waveHandles.forEach((h) => transientHandles.add(h));
+      const wHandles = waveCurtain(ctx, { ...curtainOpts, dir, duration: 400 });
+      wHandles.forEach((h) => transientHandles.add(h));
 
       if (outgoingEl) {
         runAnim(
           outgoingEl,
           [
             { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
-            { transform: `translate3d(${-sign * 58}%, 0, 0) scale(0.92)`, opacity: 0 },
+            { transform: `translate3d(${-sign * 54}%, 0, 0) scale(0.93)`, opacity: 0 },
           ],
-          { duration: 420, easing: MORPH_EASE, fill: 'both' }
+          { duration: 400, easing: MORPH_EASE, fill: 'both' }
         );
       }
-
       if (z3TrackEl) {
         runAnim(
           z3TrackEl,
           [
-            { transform: `translate3d(${sign * 34}px, 0, 0)`, opacity: 0.72 },
-            { transform: `translate3d(${-sign * 12}px, 0, 0)`, opacity: 1, offset: 0.65 },
+            { transform: `translate3d(${sign * 28}px, 0, 0)`, opacity: 0.8 },
+            { transform: `translate3d(${-sign * 10}px, 0, 0)`, opacity: 1, offset: 0.65 },
             { transform: 'translate3d(0, 0, 0)', opacity: 1 },
           ],
-          { duration: 460, easing: WAVE_EASE, fill: 'both' }
+          { duration: 420, easing: WAVE_EASE, fill: 'both' }
         );
       }
-
       z5Shards.forEach((sh, idx) => {
         if (!sh) return;
-        const yArc = idx % 2 === 0 ? -16 : 14;
+        const yArc = idx % 2 === 0 ? -14 : 12;
         runAnim(
           sh,
           [
-            { transform: `translate3d(${sign * 130}px, 0, 0) scale(0.9)`, opacity: 0 },
-            { transform: `translate3d(0px, ${yArc}px, 0) scale(1.05)`, opacity: 0.72, offset: 0.45 },
-            { transform: `translate3d(${-sign * 140}px, 0, 0) scale(0.92)`, opacity: 0 },
+            { transform: `translate3d(${sign * 115}px, 0, 0) scale(0.92)`, opacity: 0 },
+            { transform: `translate3d(0px, ${yArc}px, 0) scale(1.04)`, opacity: 0.65, offset: 0.45 },
+            { transform: `translate3d(${-sign * 125}px, 0, 0) scale(0.92)`, opacity: 0 },
           ],
-          { duration: 480, delay: idx * 30, easing: WAVE_EASE, fill: 'both' }
+          { duration: 440, delay: idx * 24, easing: WAVE_EASE, fill: 'both' }
         );
       });
-    }, 90);
+    }, 60);
 
     schedule(() => {
       if (incomingEl) {
         runAnim(
           incomingEl,
           [
-            { transform: `translate3d(${sign * 58}%, 0, 0) scale(0.94)`, opacity: 0 },
+            { transform: `translate3d(${sign * 54}%, 0, 0) scale(0.95)`, opacity: 0 },
             { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
           ],
-          { duration: 420, easing: MORPH_EASE, fill: 'both' }
+          { duration: 400, easing: MORPH_EASE, fill: 'both' }
         );
       }
-    }, 130);
+    }, 90);
 
+    // Midline swap (220ms) — sharpens right panel immediately back to crisp opacity:1; filter:none
     schedule(() => {
+      onSwapContent?.();
+      cancelHandle(aRightDip);
+      if (rightPanelEl) {
+        runAnim(
+          rightPanelEl,
+          [
+            { filter: 'blur(4px)', opacity: 0.55, transform: 'translate3d(0, 4px, 0)' },
+            { filter: 'blur(0px)', opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration: 220, easing: MORPH_EASE, fill: 'both' }
+        );
+      }
       cancelHandle(aTitleOut);
       if (leftTitleEl) {
         runAnim(
@@ -657,45 +911,26 @@ export function createMotionDirector({ store, stageEl }) {
             { clipPath: 'inset(0 100% 0 0)', opacity: 1 },
             { clipPath: 'inset(0 0 0 0)', opacity: 1 },
           ],
-          { duration: 250, easing: WAVE_EASE, fill: 'both' }
+          { duration: 240, easing: WAVE_EASE, fill: 'both' }
         );
       }
-    }, 420);
-
-    schedule(() => {
-      onSwapContent?.();
-      cancelHandle(aRightBlur);
-      if (rightPanelEl) {
-        runAnim(
-          rightPanelEl,
-          [
-            { filter: 'blur(8px)', opacity: 0.28, transform: 'translate3d(0, 6px, 0)' },
-            { filter: 'blur(0px)', opacity: 1, transform: 'translate3d(0, 0, 0)' },
-          ],
-          { duration: 300, easing: MORPH_EASE, fill: 'both' }
-        );
-      }
-    }, 440);
-
-    schedule(() => {
-      aMetaOut.forEach(cancelHandle);
       leftMetaEls.forEach((el, idx) => {
         if (!el) return;
         runAnim(
           el,
           [
-            { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
+            { opacity: 0.4, transform: 'translate3d(0, 6px, 0)' },
             { opacity: 1, transform: 'translate3d(0, 0, 0)' },
           ],
-          { duration: 240, delay: idx * 50, easing: MORPH_EASE, fill: 'both' }
+          { duration: 220, delay: idx * 35, easing: MORPH_EASE, fill: 'both' }
         );
       });
-    }, 470);
+    }, 220);
 
     schedule(() => {
       Array.from(transientHandles).forEach(cancelHandle);
       clearInlineStyles();
-    }, 760);
+    }, 720);
 
     return {
       cancel() {
@@ -710,7 +945,7 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Play / stop a scene
+     Scene Lifecycle (deck / scroll)
      ------------------------------------------------------------------------ */
   function setBlockFlags(el, on, loop) {
     if (on) {
@@ -729,11 +964,7 @@ export function createMotionDirector({ store, stageEl }) {
     const mode = effectiveMode();
     const loop = mode === 'full';
     setBlockFlags(sec, true, loop);
-    const isDeck = store.getState().mode === 'deck';
-    sec.querySelectorAll('[data-m]').forEach((b) => {
-      if (isDeck) setBlockFlags(b, true, loop);
-      else blockIO?.observe(b);
-    });
+    sec.querySelectorAll('[data-m]').forEach((b) => setBlockFlags(b, true, loop));
     const entry = entryFor(sec);
     entry.ctx?._dispose();
     entry.ctx = createCtx(sec);
@@ -741,45 +972,46 @@ export function createMotionDirector({ store, stageEl }) {
       entry.hooks.forEach((h) => { try { h.onPlay?.(entry.ctx); } catch (err) { console.error(err); } });
     }
     entry.cycles.forEach((c) => c._onScenePlay());
-    entry.guides.forEach((g) => g._onScenePlay());
-    sec.dispatchEvent(new CustomEvent('scene:enter', { bubbles: true }));
+
+    // In deck mode, automatically play the scene's beat 0->1
+    const beat = beats.get(sec);
+    if (beat && store.getState().mode === 'deck') {
+      if (beat.steps > 1) {
+        beat.step = 0;
+        beat.onStepInstant?.(0);
+      }
+      if (mode === 'off') {
+        setBeatProgress(beat, 1, { show: false });
+      } else {
+        setBeatProgress(beat, 0, { show: false });
+        entry.ctx.tween({
+          from: 0,
+          to: 1,
+          duration: beat.duration,
+          ease: easeOutCubic,
+          onUpdate: (v) => setBeatProgress(beat, v, { show: false }),
+        });
+      }
+    }
   }
 
   function stopScene(sec) {
     if (!playing.has(sec)) return;
     playing.delete(sec);
     setBlockFlags(sec, false);
-    sec.querySelectorAll('[data-m]').forEach((b) => {
-      setBlockFlags(b, false);
-      blockIO?.unobserve(b);
-    });
+    sec.querySelectorAll('[data-m]').forEach((b) => setBlockFlags(b, false));
     const entry = entryFor(sec);
     entry.hooks.forEach((h) => { try { h.onStop?.(); } catch (err) { console.error(err); } });
     entry.ctx?._dispose();
     entry.ctx = null;
     entry.cycles.forEach((c) => c._onSceneStop());
-    entry.guides.forEach((g) => g._onSceneStop());
-    sec.dispatchEvent(new CustomEvent('scene:leave', { bubbles: true }));
-  }
-
-  function restartAll() {
-    Array.from(playing).forEach((sec) => { stopScene(sec); });
-    syncPlaying();
-    nudgeScroll({ immediate: effectiveMode() === 'off' });
-  }
-
-  /* ------------------------------------------------------------------------
-     Deck / scroll gating
-     ------------------------------------------------------------------------ */
-  function sceneEls() {
-    return Array.from(stageEl.querySelectorAll('.scene'));
   }
 
   function disconnectIO() {
     sceneIO?.disconnect();
-    blockIO?.disconnect();
+    mobileBeatIO?.disconnect();
     sceneIO = null;
-    blockIO = null;
+    mobileBeatIO = null;
   }
 
   function setupScrollIO() {
@@ -789,22 +1021,41 @@ export function createMotionDirector({ store, stageEl }) {
         if (en.isIntersecting) playScene(en.target);
         else stopScene(en.target);
       });
-    }, { threshold: 0, rootMargin: '0px 0px 0px 0px' });
-
-    blockIO = new IntersectionObserver((entries) => {
-      const loop = effectiveMode() === 'full';
-      entries.forEach((en) => {
-        const sec = en.target.closest('.scene');
-        if (!sec || !playing.has(sec)) return;
-        setBlockFlags(en.target, en.isIntersecting, loop);
-      });
-    }, { threshold: 0, rootMargin: '0px 0px 0px 0px' });
-
+    }, { threshold: 0 });
     sceneEls().forEach((s) => sceneIO.observe(s));
+
+    // Mobile non-locking beat playback observer
+    mobileBeatIO = new IntersectionObserver((entries) => {
+      if (window.innerWidth > 860 || effectiveMode() === 'off' || store.getState().mode !== 'scroll') return;
+      entries.forEach((en) => {
+        const beat = beats.get(en.target);
+        if (!beat) return;
+        if (en.isIntersecting) {
+          if (beat.progress < 0.5) {
+            tween({
+              from: beat.progress,
+              to: 1,
+              duration: beat.duration,
+              ease: easeOutCubic,
+              onUpdate: (v) => setBeatProgress(beat, v, { show: false }),
+            });
+          }
+        } else if (en.boundingClientRect.top > window.innerHeight + 60) {
+          // Reset cleanly when scrolled back above this section so re-entry replays
+          setBeatProgress(beat, 0, { show: false });
+        }
+      });
+    }, { threshold: 0.16 });
+    sceneEls().forEach((s) => mobileBeatIO.observe(s));
+  }
+
+  function sceneEls() {
+    return Array.from(stageEl.querySelectorAll('.scene'));
   }
 
   function syncPlaying() {
     const state = store.getState();
+    releaseLock();
     if (state.mode === 'deck') {
       disconnectIO();
       const active = stageEl.querySelector(`.scene[data-chapter="${state.activeChapter}"]`);
@@ -813,15 +1064,20 @@ export function createMotionDirector({ store, stageEl }) {
     } else {
       sceneEls().forEach((s) => stopScene(s));
       setupScrollIO();
-      nudgeScroll({ immediate: true });
+      if (effectiveMode(state) === 'off') {
+        beatList.forEach((b) => setBeatProgress(b, 1, { show: false }));
+      } else {
+        const idx = Math.max(0, beatList.findIndex((b) => b.id === state.activeChapter));
+        syncStatesAroundIdx(idx, { targetProgress: 1 });
+      }
     }
   }
 
   /* ------------------------------------------------------------------------
-     Pause / resume propagation
+     Pause / Resume & Chapter Curtain (Deck Mode)
      ------------------------------------------------------------------------ */
   function propagatePause() {
-    const paused = isPaused();
+    const paused = Boolean(store.getState().motionPaused) || document.hidden;
     if (paused) {
       cancelChapterCurtain();
       pausedAt = performance.now();
@@ -829,10 +1085,8 @@ export function createMotionDirector({ store, stageEl }) {
     } else if (pausedAt) {
       const delta = Math.max(0, performance.now() - pausedAt);
       pausedAt = 0;
-      activeTweens.forEach((tw) => {
-        if (tw.start !== null) tw.start += delta;
-      });
-      if (activeTweens.size > 0 || isPinnedActive()) wakeLoop();
+      activeTweens.forEach((tw) => { if (tw.start !== null) tw.start += delta; });
+      if (activeTweens.size > 0) wakeLoop();
     }
     registry.forEach((entry) => {
       if (paused) entry.ctx?._pause();
@@ -841,9 +1095,6 @@ export function createMotionDirector({ store, stageEl }) {
     });
   }
 
-  /* ------------------------------------------------------------------------
-     Chapter curtain (deck only, 380ms WAAPI double-layer SVG wave wipe)
-     ------------------------------------------------------------------------ */
   function sectionOf(id) {
     const ch = CHAPTERS.find((c) => c.id === id);
     return ch ? (ch.actTitle || ch.sectionTitle) : '';
@@ -872,13 +1123,6 @@ export function createMotionDirector({ store, stageEl }) {
     return curtainEl;
   }
 
-  function trackCurtainAnim(anim) {
-    if (!anim) return anim;
-    curtainAnims.add(anim);
-    anim.addEventListener?.('cancel', () => curtainAnims.delete(anim), { once: true });
-    return anim;
-  }
-
   function cancelChapterCurtain() {
     clearTimeout(curtainTimer);
     curtainTimer = null;
@@ -893,10 +1137,6 @@ export function createMotionDirector({ store, stageEl }) {
       curtainEl.removeAttribute('data-show');
       curtainEl.style.transform = '';
       curtainEl.style.opacity = '';
-      const wave1 = curtainEl.querySelector('.chapter-curtain__wave--primary');
-      const wave2 = curtainEl.querySelector('.chapter-curtain__wave--secondary');
-      if (wave1) wave1.style.transform = '';
-      if (wave2) wave2.style.transform = '';
     }
   }
 
@@ -913,75 +1153,38 @@ export function createMotionDirector({ store, stageEl }) {
       return false;
     }
     const parts = nextSec.split(/\s*·\s*/);
-    const actNum = parts[0] || nextSec;
-    const actLabel = parts[1] || '';
-
     cancelChapterCurtain();
 
     const el = ensureCurtain();
     const numEl = el.querySelector('.chapter-curtain__num');
     const labelEl = el.querySelector('.chapter-curtain__label');
     const ruleEl = el.querySelector('.chapter-curtain__rule');
-    const wave1 = el.querySelector('.chapter-curtain__wave--primary');
-    const wave2 = el.querySelector('.chapter-curtain__wave--secondary');
-
-    numEl.textContent = actNum;
-    labelEl.textContent = actLabel;
+    numEl.textContent = parts[0] || nextSec;
+    labelEl.textContent = parts[1] || '';
     el.setAttribute('data-show', '');
 
     if (typeof el.animate === 'function') {
-      trackCurtainAnim(el.animate(
-        [
-          { transform: 'translate3d(0, -114%, 0)', opacity: 1, offset: 0 },
-          { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.63 },
-          { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.72 },
-          { transform: 'translate3d(0, -8%, 0)', opacity: 0, offset: 1 },
-        ],
-        { duration: 600, easing: WAVE_EASE, fill: 'both' }
-      ));
-      if (wave1) {
-        trackCurtainAnim(wave1.animate(
-          [
-            { transform: 'translate3d(-3.5%, 0, 0) scaleY(1.38)' },
-            { transform: 'translate3d(0%, 0, 0) scaleY(0.4)' },
-          ],
-          { duration: 380, easing: WAVE_EASE, fill: 'both' }
-        ));
-      }
-      if (wave2) {
-        trackCurtainAnim(wave2.animate(
-          [
-            { transform: 'translate3d(3.5%, 0, 0) scaleY(1.28)' },
-            { transform: 'translate3d(0%, 0, 0) scaleY(0.35)' },
-          ],
-          { duration: 380, easing: WAVE_EASE, fill: 'both' }
-        ));
-      }
-      trackCurtainAnim(numEl.animate(
-        [{ opacity: 0, transform: 'translate3d(0, 20px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
-        { duration: 320, delay: 40, easing: MORPH_EASE, fill: 'both' }
-      ));
-      trackCurtainAnim(labelEl.animate(
-        [{ opacity: 0, transform: 'translate3d(0, 16px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
-        { duration: 320, delay: 90, easing: MORPH_EASE, fill: 'both' }
-      ));
-      trackCurtainAnim(ruleEl.animate(
-        [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-        { duration: 340, delay: 120, easing: MORPH_EASE, fill: 'both' }
-      ));
+      curtainAnims.add(el.animate([
+        { transform: 'translate3d(0, -114%, 0)', opacity: 1, offset: 0 },
+        { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.63 },
+        { transform: 'translate3d(0, 0%, 0)', opacity: 1, offset: 0.72 },
+        { transform: 'translate3d(0, -8%, 0)', opacity: 0, offset: 1 },
+      ], { duration: 560, easing: WAVE_EASE, fill: 'both' }));
+      curtainAnims.add(numEl.animate([{ opacity: 0, transform: 'translate3d(0, 18px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 40, easing: MORPH_EASE, fill: 'both' }));
+      curtainAnims.add(labelEl.animate([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 80, easing: MORPH_EASE, fill: 'both' }));
+      curtainAnims.add(ruleEl.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 320, delay: 100, easing: MORPH_EASE, fill: 'both' }));
     }
-
     curtainTimer = setTimeout(() => {
       curtainTimer = null;
       Array.from(curtainAnims).forEach((a) => { try { a.cancel(); } catch {} });
       curtainAnims.clear();
       el.removeAttribute('data-show');
-    }, 610);
+    }, 580);
     return true;
   }
 
   /* ------------------------------------------------------------------------
-     Public: register scene hooks
+     Public API: register / cycle / riseLines / togglePause
      ------------------------------------------------------------------------ */
   function register(sec, hooks) {
     entryFor(sec).hooks.push(hooks);
@@ -990,217 +1193,34 @@ export function createMotionDirector({ store, stageEl }) {
     }
   }
 
-  /* ------------------------------------------------------------------------
-     Public: AutoCycle
-     ------------------------------------------------------------------------ */
   function cycle(sec, opts) {
-    const o = {
-      interval: 3600,
-      stepDelay: null,
-      startDelay: 1600,
-      hoverPause: true,
-      interactive: false,
-      roots: [],
-      enabled: () => true,
-      ...opts,
-    };
-    const durFor = (idx) => (typeof o.stepDelay === 'function' ? o.stepDelay(idx) : o.interval);
+    const o = { interval: 3800, startDelay: 1400, roots: [], enabled: () => true, ...opts };
     let timer = null;
-    let preTimer = null;
-    let resumeTimer = null;
-    let manual = false;
     let scenePlaying = false;
-
-    function canRun() {
-      return scenePlaying && !manual && !isPaused() && effectiveMode() === 'full' && o.enabled();
-    }
-    function markRoots(stateStr, durMs = durFor(Number(o.get()) || 0)) {
-      o.roots.forEach((r) => {
-        if (!r) return;
-        r.style.setProperty('--cycle-dur', `${durMs}ms`);
-        if (stateStr === 'run') {
-          r.removeAttribute('data-cycle');
-          void r.offsetWidth;
-        }
-        r.setAttribute('data-cycle', stateStr);
-      });
-    }
-    function clear() {
-      clearTimeout(timer);
-      clearTimeout(preTimer);
-      timer = null;
-      preTimer = null;
-    }
-    function schedule(delay, barDur) {
+    const canRun = () => scenePlaying && !Boolean(store.getState().motionPaused) && !document.hidden && effectiveMode() === 'full' && o.enabled();
+    const clear = () => { clearTimeout(timer); timer = null; };
+    const schedule = (delay) => {
       clear();
-      const dur = barDur ?? durFor(Number(o.get()) || 0);
-      if (!canRun()) {
-        markRoots(manual ? 'manual' : 'idle', dur);
-        return;
-      }
-      if (delay > dur) {
-        markRoots('idle', dur);
-        preTimer = setTimeout(() => { if (canRun()) markRoots('run', dur); }, delay - dur);
-      } else {
-        markRoots('run', dur);
-      }
+      if (!canRun()) return;
       timer = setTimeout(() => {
         timer = null;
         if (!canRun()) return;
         const next = ((Number(o.get()) || 0) + 1) % o.count;
         o.set(next);
-        const nextDur = durFor(next);
-        schedule(nextDur, nextDur);
+        schedule(o.interval);
       }, delay);
-    }
-    function takeOver() {
-      if (!o.interactive || !scenePlaying) return;
-      manual = true;
-      clear();
-      markRoots('manual');
-      clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(release, RESUME_IDLE_MS);
-    }
-    function release() {
-      manual = false;
-      const dur = durFor(Number(o.get()) || 0);
-      schedule(dur, dur);
-    }
-
-    if (o.interactive) {
-      const onPointerEnter = (e) => { if (o.hoverPause && e.pointerType === 'mouse') takeOver(); };
-      const onAny = () => takeOver();
-      o.roots.forEach((r) => {
-        if (!r) return;
-        r.addEventListener('pointerenter', onPointerEnter);
-        r.addEventListener('pointermove', (e) => { if (o.hoverPause && e.pointerType === 'mouse' && manual) takeOver(); }, { passive: true });
-        r.addEventListener('pointerdown', onAny);
-        r.addEventListener('click', onAny);
-        r.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) takeOver(); });
-        r.addEventListener('input', onAny);
-        r.addEventListener('keydown', onAny);
-      });
-    }
-
+    };
     const ctrl = {
-      _onScenePlay() {
-        scenePlaying = true;
-        manual = false;
-        clearTimeout(resumeTimer);
-        const dur = durFor(Number(o.get()) || 0);
-        schedule(o.startDelay + dur, dur);
-      },
-      _onSceneStop() {
-        scenePlaying = false;
-        manual = false;
-        clear();
-        clearTimeout(resumeTimer);
-        markRoots('idle');
-      },
-      _onPauseChange(paused) {
-        if (!scenePlaying) return;
-        if (paused) { clear(); markRoots(manual ? 'manual' : 'idle'); }
-        else if (!manual) {
-          const dur = durFor(Number(o.get()) || 0);
-          schedule(dur, dur);
-        }
-      },
-      refresh() {
-        if (!scenePlaying) return;
-        const dur = durFor(Number(o.get()) || 0);
-        schedule(o.startDelay + dur, dur);
-      },
-      takeOver,
-      release,
+      _onScenePlay() { scenePlaying = true; schedule(o.startDelay + o.interval); },
+      _onSceneStop() { scenePlaying = false; clear(); },
+      _onPauseChange(paused) { if (!scenePlaying) return; if (paused) clear(); else schedule(o.interval); },
       get running() { return Boolean(timer); },
     };
     entryFor(sec).cycles.push(ctrl);
-    markRoots('idle');
     if (started && playing.has(sec)) ctrl._onScenePlay();
     return ctrl;
   }
 
-  /* ------------------------------------------------------------------------
-     Public: Guide (kept for optional use)
-     ------------------------------------------------------------------------ */
-  function guide(sec, opts) {
-    const o = { gesture: 'tap', delay: GUIDE_DELAY_MS, ...opts };
-    const storeKey = `hm-guide:${o.key}`;
-    const host = o.host;
-    if (!host) return null;
-
-    host.classList.add('hm-cta-guide');
-    host.dataset.gesture = o.gesture;
-
-    let ringEl = host.querySelector('.hm-pulse-ring');
-    if (!ringEl) {
-      ringEl = document.createElement('span');
-      ringEl.className = 'hm-pulse-ring';
-      ringEl.setAttribute('aria-hidden', 'true');
-      ringEl.innerHTML = '<span class="hm-pulse-ring__inner"></span>';
-      host.appendChild(ringEl);
-    }
-
-    let hintEl = host.querySelector('.hm-cta-guide__hint');
-    if (!hintEl && o.text) {
-      hintEl = document.createElement('span');
-      hintEl.className = 'hm-cta-guide__hint';
-      hintEl.setAttribute('aria-hidden', 'true');
-      host.appendChild(hintEl);
-    }
-    if (hintEl && o.text) hintEl.textContent = o.text;
-
-    let showTimer = null;
-    let seen = false;
-    try { seen = sessionStorage.getItem(storeKey) === '1'; } catch {}
-    host.setAttribute('data-guide-dismissed', seen || effectiveMode() === 'off' ? 'true' : 'false');
-
-    function hide() {
-      clearTimeout(showTimer);
-      showTimer = null;
-      host.removeAttribute('data-guide-active');
-    }
-    function dismiss() {
-      if (!seen) {
-        seen = true;
-        try { sessionStorage.setItem(storeKey, '1'); } catch {}
-      }
-      host.setAttribute('data-guide-dismissed', 'true');
-      hide();
-    }
-
-    const listenTarget = o.triggerEl || host;
-    const onInteract = () => dismiss();
-    ['pointerdown', 'input', 'click', 'keydown'].forEach((evt) => {
-      listenTarget.addEventListener(evt, onInteract, { passive: true });
-    });
-
-    const ctrl = {
-      _onScenePlay() {
-        if (seen || effectiveMode() === 'off') {
-          host.setAttribute('data-guide-dismissed', 'true');
-          hide();
-          return;
-        }
-        hide();
-        showTimer = setTimeout(() => {
-          if (!seen && effectiveMode() !== 'off') {
-            host.setAttribute('data-guide-active', 'true');
-          }
-        }, o.delay);
-      },
-      _onSceneStop() { hide(); },
-      dismiss,
-      el: host,
-    };
-    entryFor(sec).guides.push(ctrl);
-    if (started && playing.has(sec)) ctrl._onScenePlay();
-    return ctrl;
-  }
-
-  /* ------------------------------------------------------------------------
-     Utility exposed to scenes
-     ------------------------------------------------------------------------ */
   function riseLines(el, { baseDelay = 0, step = 90 } = {}) {
     if (!el) return;
     const kids = Array.from(el.children).length ? Array.from(el.children) : [el];
@@ -1216,15 +1236,6 @@ export function createMotionDirector({ store, stageEl }) {
     });
   }
 
-  function svgEl(tag, attrs = {}) {
-    const n = document.createElementNS(SVG_NS, tag);
-    Object.entries(attrs).forEach(([k, v]) => { if (v !== null && v !== undefined) n.setAttribute(k, String(v)); });
-    return n;
-  }
-
-  /* ------------------------------------------------------------------------
-     Global controls & event wiring
-     ------------------------------------------------------------------------ */
   function togglePause() {
     cancelChapterCurtain();
     store.setState({ motionPaused: !store.getState().motionPaused });
@@ -1232,26 +1243,64 @@ export function createMotionDirector({ store, stageEl }) {
 
   function bind() {
     document.querySelectorAll('[data-action="motion"]').forEach((b) => b.addEventListener('click', togglePause));
+
+    // Bidirectional wheel interception (desktop scroll mode only)
+    window.addEventListener('wheel', (e) => {
+      if (!isBeatLockActive() || isPaused() || scrollbarDragging) return;
+      if (e.target.closest?.('.drawer-panel, [data-allow-scroll]')) return;
+      if (Math.abs(e.deltaY) < 4) return;
+      e.preventDefault();
+      triggerScrollDirection(e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+
+    // Keyboard interception for bidirectional scroll & instant Esc unlock
     window.addEventListener('keydown', (e) => {
       const tag = e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
+      if (e.key === 'Escape') {
+        releaseLock();
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if ((e.key === 'p' || e.key === 'P') && !store.getState().p07ActiveLab) {
         e.preventDefault();
         togglePause();
+        return;
+      }
+      if (!isBeatLockActive() || isPaused()) return;
+      if (e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A')) {
+        e.preventDefault();
+        triggerScrollDirection(1);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        triggerScrollDirection(-1);
       }
     });
-    window.addEventListener('scroll', () => {
-      if (isPinnedActive()) nudgeScroll();
-    }, { passive: true });
-    window.addEventListener('resize', () => {
-      if (isPinnedActive()) {
-        nudgeScroll({ immediate: false });
+
+    // Native scrollbar drag escape hatch
+    window.addEventListener('pointerdown', (e) => {
+      if (e.clientX >= window.innerWidth - 18) {
+        scrollbarDragging = true;
+        releaseLock();
       }
-      registry.forEach((entry) => {
-        entry.cycles.forEach((c) => c.refresh?.());
-      });
     }, { passive: true });
+    window.addEventListener('pointerup', () => {
+      if (!scrollbarDragging) return;
+      scrollbarDragging = false;
+      if (isBeatLockActive()) {
+        const idx = findCurrentSceneIdx();
+        syncStatesAroundIdx(idx, { targetProgress: 1 });
+        store.setState({ activeChapter: beatList[idx].id });
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      if (store.getState().mode === 'scroll' && window.innerWidth <= 860) {
+        releaseLock();
+        beatList.forEach((b) => setBeatProgress(b, 1, { show: false }));
+      }
+    }, { passive: true });
+
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) cancelChapterCurtain();
       applyHtmlFlags();
@@ -1260,17 +1309,15 @@ export function createMotionDirector({ store, stageEl }) {
 
     store.subscribe((next, prev) => {
       const modeChanged = effectiveMode(next) !== effectiveMode(prev);
-      if (next.drawerOpen && !prev.drawerOpen) cancelChapterCurtain();
-      if (modeChanged || next.motionPaused !== prev.motionPaused || next.drawerOpen !== prev.drawerOpen) {
+      if (next.drawerOpen && !prev.drawerOpen) {
+        cancelChapterCurtain();
+        releaseLock();
+      }
+      if (modeChanged || next.motionPaused !== prev.motionPaused) {
         applyHtmlFlags(next);
         propagatePause();
       }
-      if (modeChanged) {
-        cancelChapterCurtain();
-        restartAll();
-        return;
-      }
-      if (next.mode !== prev.mode) {
+      if (modeChanged || next.mode !== prev.mode) {
         cancelChapterCurtain();
         syncPlaying();
         return;
@@ -1281,10 +1328,7 @@ export function createMotionDirector({ store, stageEl }) {
         deferredPlayTimer = null;
         if (curtained) {
           sceneEls().forEach((s) => { if (s.dataset.chapter !== next.activeChapter) stopScene(s); });
-          deferredPlayTimer = setTimeout(() => {
-            deferredPlayTimer = null;
-            syncPlaying();
-          }, 340);
+          deferredPlayTimer = setTimeout(() => { deferredPlayTimer = null; syncPlaying(); }, 340);
         } else {
           syncPlaying();
         }
@@ -1297,25 +1341,28 @@ export function createMotionDirector({ store, stageEl }) {
     applyHtmlFlags();
     bind();
     syncPlaying();
-    if (isPinnedActive()) nudgeScroll({ immediate: true });
   }
 
   return {
     start,
     register,
+    registerBeat,
+    jumpToChapter,
+    skipCurrentScene,
+    releaseLock,
     cycle,
-    guide,
-    scrollDrive,
     tween,
-    nudgeScroll,
-    isPinnedActive,
     riseLines,
-    svgEl,
     waveCurtain,
     stageMorph,
     cancelChapterCurtain,
     togglePause,
     get mode() { return effectiveMode(); },
+    get phase() { return phase; },
+    getBeatInfo: (id) => {
+      const b = beatList.find((x) => x.id === id);
+      return b ? { id: b.id, progress: b.progress, step: b.step, steps: b.steps } : null;
+    },
     get rafRunning() { return rafId !== 0 || activeTweens.size > 0; },
     isPlaying: (sec) => playing.has(sec),
   };

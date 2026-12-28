@@ -77,7 +77,7 @@ function bootstrap() {
     }
   });
 
-  const nav = createNavigationEngine({ store, stageEl });
+  const nav = createNavigationEngine({ store, stageEl, motion });
   nav.start();
   motion.start();
 }

@@ -1,16 +1,22 @@
 /**
- * scenes-b.js — V6.0.0 Living Scrolltide & Deck Scenes P06–P09
+ * scenes-b.js — V7.0.0 Bidirectional Fixed-Speed Architectural Beats P06–P09
  * - Zero direct rAF / Zero setInterval inside scenes.
- * - P06: Desktop scroll pinned sticky stage (`180svh`) self-drawing closed loop
- *        with 60fps dot gliding along loop path & syncing stakeholder roles.
- * - P07: Clean 3-tier rising architectural gallery (NO busy mini-charts, NO lone
- *        floating verb glyphs) + single restrained ghost pill opening #p07-lab-dialog.
- * - P08: #0B4650 47-dot whitelist poster + always-visible policy line + verbatim promise.
- * - P09: FULL-LEGIBILITY 3-column governance matrix (ZERO column/row opacity dimming!).
+ * - Echoes P05 `02 CLASSROOM` benchmark: oversized low-opacity watermarks,
+ *   delicate 1px hairlines, crisp spacing, zero cluttered boxes.
+ * - P06 (1000ms): Faint `01—04` watermark + horizontal loop rail + self-drawing
+ *        return arc & dot + stakeholder lights.
+ * - P07 (950ms): Faint `01/02/03` tier numerals + stepped gallery rise +
+ *        connecting polyline + single ghost pill opening #p07-lab-dialog.
+ * - P08 (1050ms): Faint `47` watermark + radial 47-dot bloom + principles +
+ *        verbatim promise amber band sweep.
+ * - P09 (950ms): FULL-LEGIBILITY 3-column governance matrix (ZERO dimming!) +
+ *        6 row wipes + 4 vermilion guardrail SVG lock frames.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const seg = (p, a, b) => clamp01((p - a) / Math.max(0.001, b - a));
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 function h(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -65,34 +71,37 @@ function renderTextWithArea(text) {
 function makeHeader(ch) {
   const headline = ch.headline || ch.title;
   const summary = ch.shortSummary ?? ch.subtitle;
-  return h('header', { className: 'scene-header fx-reveal', style: '--stagger:0' }, [
-    h('p', { className: 'scene-kicker m-up', style: '--m-delay:0ms' }, [
+  return h('header', { className: 'scene-header' }, [
+    h('p', { className: 'scene-kicker' }, [
       h('span', { text: ch.kicker }),
       ch.kickerSub ? h('span', { className: 'scene-kicker__sep', 'aria-hidden': 'true', text: '/' }) : null,
       ch.kickerSub ? h('span', { className: 'scene-kicker__sub', text: ch.kickerSub }) : null,
     ]),
-    h('h2', { className: 'scene-title m-up', style: '--m-delay:70ms' }, [renderTextWithArea(headline)]),
-    summary ? h('p', { className: 'scene-subtitle m-up', style: '--m-delay:140ms' }, [renderTextWithArea(summary)]) : null,
+    h('h2', { className: 'scene-title' }, [renderTextWithArea(headline)]),
+    summary ? h('p', { className: 'scene-subtitle' }, [renderTextWithArea(summary)]) : null,
   ]);
 }
 
+function applyLift(el, t, dy = 16) {
+  if (!el) return;
+  const e = easeOut(clamp01(t));
+  el.style.opacity = e.toFixed(3);
+  el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
+}
+
 /* ==========================================================================
-   P06 · Sticky Scroll-Driven Closed Loop (180svh)
+   P06 · Closed Loop (1000ms) — Faint `01—04` Watermark + Self-Drawing Arc
    ========================================================================== */
-export function mountP06(sec, ch, store, motion) {
-  sec.classList.add('scene--pinned');
+export function mountP06(sec, ch, _store, motion) {
   const b = ch.blocks;
-  const pin = h('div', { className: 'scene-pin' });
+  const watermark = h('span', { className: 'scene-watermark', 'aria-hidden': 'true', text: '01—04' });
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch));
+  const header = makeHeader(ch);
+  inner.appendChild(header);
 
   const body = h('div', { className: 'scene-body' });
 
-  const track = h('div', {
-    className: 'p06-track-line fx-reveal',
-    style: '--stagger:1',
-  });
-
+  const track = h('div', { className: 'p06-track-line p06-track-v7' });
   const colEls = b.steps.map((st, idx) => {
     const col = h('article', {
       className: 'p06-col p06-col--v6',
@@ -102,7 +111,6 @@ export function mountP06(sec, ch, store, motion) {
       h('h3', { className: 'p06-col__title', text: st.title }),
       h('p', { className: 'p06-col__body', text: st.body }),
       h('div', { className: 'p06-col__foot', text: st.bottomLine }),
-      h('span', { className: `m-cycle-bar${st.tone === 'amber' ? ' m-cycle-bar--amber' : ''}`, 'aria-hidden': 'true' }),
     ]);
     track.appendChild(col);
     return col;
@@ -110,67 +118,30 @@ export function mountP06(sec, ch, store, motion) {
   body.appendChild(track);
 
   const closedPathD = 'M125,12 L875,12 C875,48 125,48 125,12 Z';
-  const loopTrack = s('path', {
-    d: closedPathD,
-    fill: 'none',
-    stroke: 'var(--svg-stroke)',
-    'stroke-width': '1',
-    'stroke-opacity': '0.45',
-  });
+  const loopTrack = s('path', { d: closedPathD, fill: 'none', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.42' });
   const loopPath = s('path', {
-    className: 'p06-loop-path p06-scrub-path',
-    pathLength: '1',
-    'stroke-dasharray': '1 1',
-    'stroke-dashoffset': '0',
-    d: closedPathD,
-    fill: 'none',
-    stroke: 'var(--accent-cyan)',
-    'stroke-width': '1.6',
+    className: 'p06-loop-path p06-scrub-path', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
+    d: closedPathD, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.6',
   });
   const returnDash = s('path', {
-    className: 'm-dash-flow',
-    d: 'M875,12 C875,48 125,48 125,12',
-    fill: 'none',
-    stroke: 'var(--accent-amber)',
-    'stroke-width': '1.1',
-    'stroke-opacity': '0.6',
-    'stroke-dasharray': '5 6',
+    d: 'M875,12 C875,48 125,48 125,12', fill: 'none', stroke: 'var(--accent-amber)',
+    'stroke-width': '1.1', 'stroke-opacity': '0.6', 'stroke-dasharray': '5 6',
   });
-  const loopDot = s('circle', {
-    className: 'p06-loop-dot',
-    cx: '0',
-    cy: '0',
-    r: '5',
-    fill: 'var(--accent-cyan-text)',
-    opacity: '1',
-  });
-  const loopLbl = s('text', {
-    x: '500', y: '51', 'text-anchor': 'middle',
-    fill: 'var(--svg-muted)', 'font-size': '11.5', 'font-weight': '600',
-  });
+  const loopDot = s('circle', { className: 'p06-loop-dot', cx: '0', cy: '0', r: '5', fill: 'var(--accent-cyan-text)' });
+  const loopLbl = s('text', { x: '500', y: '51', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '11.5', 'font-weight': '600' });
   loopLbl.textContent = '↺ 每学期闭环迭代 · 持续回流';
 
-  const loopSvg = s('svg', {
-    className: 'p06-loop-svg',
-    viewBox: '0 0 1000 58',
-    preserveAspectRatio: 'xMidYMid meet',
-    'aria-hidden': 'true',
-  }, [loopTrack, loopPath, returnDash, loopDot, loopLbl]);
-
+  const loopSvg = s('svg', { className: 'p06-loop-svg', viewBox: '0 0 1000 58', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }, [
+    loopTrack, loopPath, returnDash, loopDot, loopLbl,
+  ]);
   [125, 375, 625, 875].forEach((x, idx) => {
-    loopSvg.appendChild(s('circle', {
-      cx: String(x), cy: '12', r: '3.2',
-      fill: idx === 3 ? 'var(--accent-amber)' : 'var(--accent-cyan)',
-    }));
+    loopSvg.appendChild(s('circle', { cx: String(x), cy: '12', r: '3.2', fill: idx === 3 ? 'var(--accent-amber)' : 'var(--accent-cyan)' }));
   });
   body.appendChild(h('div', { className: 'p06-loop-wrap' }, [loopSvg]));
 
-  const rolesWrap = h('div', { className: 'p06-roles fx-reveal', style: '--stagger:2' });
+  const rolesWrap = h('div', { className: 'p06-roles' });
   const roleCards = b.roles.map((r) => {
-    const card = h('div', {
-      className: 'p06-role-card',
-      dataset: { stepHit: 'false' },
-    }, [
+    const card = h('div', { className: 'p06-role-card', dataset: { stepHit: 'false' } }, [
       h('span', { className: 'p06-role-lead' }, [
         h('span', { className: 'p06-role-light', 'aria-hidden': 'true' }),
         h('span', {}, [h('strong', { text: `${r.role}：` }), r.desc]),
@@ -183,12 +154,9 @@ export function mountP06(sec, ch, store, motion) {
   body.appendChild(rolesWrap);
 
   inner.appendChild(body);
-  pin.appendChild(inner);
-  sec.appendChild(pin);
+  sec.append(watermark, inner);
 
-  let activeStep = 0;
   let totalPathLen = 0;
-
   function ensureLen() {
     if (!totalPathLen && typeof loopPath.getTotalLength === 'function') {
       try { totalPathLen = loopPath.getTotalLength(); } catch { totalPathLen = 0; }
@@ -196,75 +164,38 @@ export function mountP06(sec, ch, store, motion) {
     return totalPathLen;
   }
 
-  function syncStep(stepIdx) {
-    activeStep = ((stepIdx % b.steps.length) + b.steps.length) % b.steps.length;
-    const stepNum = activeStep + 1;
-    colEls.forEach((col, i) => col.setAttribute('data-active', String(i === activeStep)));
-    roleCards.forEach(({ card, stepIds }) => {
-      card.setAttribute('data-step-hit', String(stepIds.includes(stepNum)));
-    });
-  }
+  motion?.registerBeat(sec, {
+    duration: 1000,
+    render(p) {
+      watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
+      applyLift(header, seg(p, 0, 0.3), 14);
+      colEls.forEach((col, i) => {
+        applyLift(col, seg(p, 0.1 + i * 0.12, 0.44 + i * 0.12), 16);
+        const isHit = p >= 0.18 + i * 0.16 && (p < 0.34 + i * 0.16 || (i === 3 && p >= 0.72));
+        col.setAttribute('data-active', String(isHit));
+      });
 
-  function applyLoopProgress(rawP) {
-    const p = clamp01(rawP);
-    loopPath.style.strokeDashoffset = (1 - Math.max(0.06, p)).toFixed(4);
-    const len = ensureLen();
-    if (len > 0) {
-      const pt = loopPath.getPointAtLength(len * p);
-      loopDot.style.transform = `translate3d(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px, 0)`;
-    }
-    const stepIdx = Math.min(b.steps.length - 1, Math.floor(p * b.steps.length));
-    syncStep(stepIdx);
-  }
-
-  syncStep(0);
-  loopPath.style.strokeDashoffset = '0';
-
-  motion?.scrollDrive(sec, applyLoopProgress, { alpha: 0.14, initial: 0 });
-
-  motion?.register(sec, {
-    onPlay(ctx) {
-      if (store.getState().mode === 'scroll' && window.innerWidth > 860) {
-        motion.nudgeScroll();
-        return;
+      const arcP = easeOut(seg(p, 0.32, 0.96));
+      loopPath.style.strokeDashoffset = (1 - arcP).toFixed(4);
+      const len = ensureLen();
+      if (len > 0) {
+        const pt = loopPath.getPointAtLength(len * arcP);
+        loopDot.style.transform = `translate3d(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px, 0)`;
+        loopDot.style.opacity = seg(p, 0.3, 0.44).toFixed(3);
       }
-      if (store.getState().mode === 'scroll') {
-        loopPath.style.strokeDashoffset = '0';
-        syncStep(0);
-        return;
-      }
-      syncStep(0);
-      if (ctx.mode !== 'full') return;
-      loopPath.style.strokeDashoffset = '0';
-      ctx.flow(loopDot, loopPath, {
-        duration: 10000,
-        delay: 200,
-        iterations: Infinity,
-        samples: 64,
-        fade: false,
-        easing: 'linear',
+      returnDash.style.opacity = seg(p, 0.62, 0.92).toFixed(3);
+
+      roleCards.forEach(({ card, stepIds }, i) => {
+        applyLift(card, seg(p, 0.45 + i * 0.1, 0.8 + i * 0.1), 12);
+        const activeStep = Math.min(4, Math.max(1, Math.ceil(p * 4)));
+        card.setAttribute('data-step-hit', String(p > 0.25 && stepIds.includes(activeStep)));
       });
     },
-    onStop() {
-      syncStep(0);
-    },
-  });
-
-  motion?.cycle(sec, {
-    count: b.steps.length,
-    get: () => activeStep,
-    set: (i) => syncStep(i),
-    interval: 2600,
-    startDelay: 600,
-    roots: [track, rolesWrap],
-    hoverPause: false,
-    interactive: false,
-    enabled: () => store.getState().mode === 'deck',
   });
 }
 
 /* ==========================================================================
-   P07 · Clean 3-Tier Rising Architectural Gallery + Single Ghost Pill Lab
+   P07 · 3-Tier Architectural Gallery (950ms) + Ghost Pill Micro-Lab Dialog
    ========================================================================== */
 const PRIMARY_TARGETS = {
   sprout: [0, 1, 0, 1, 1, 1, 0, 1, 0],
@@ -290,39 +221,26 @@ export function mountP07(sec, ch, store, motion) {
   const b = ch.blocks;
   const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch));
+  const header = makeHeader(ch);
+  inner.appendChild(header);
 
   const body = h('div', { className: 'scene-body p07-body-wrap' });
 
-  // Clean subtle rising horizon line connecting the 3 tiers
-  const riseSvg = s('svg', {
-    className: 'p07-rise-svg',
-    viewBox: '0 0 1000 28',
-    preserveAspectRatio: 'none',
-    'aria-hidden': 'true',
-  }, [
-    s('path', {
-      className: 'm-draw',
-      pathLength: '1',
-      style: '--m-delay:220ms',
-      d: 'M156,23 L500,14 L844,5',
-      fill: 'none',
-      stroke: 'var(--line-cyan)',
-      'stroke-width': '1.25',
-    }),
-  ]);
-  const riseWrap = h('div', { className: 'p07-rise-wrap', 'aria-hidden': 'true' }, [
-    riseSvg,
-    h('span', { className: 'p07-rise-dot m-settle', style: 'left:15.6%;top:82%;--m-delay:320ms' }),
-    h('span', { className: 'p07-rise-dot m-settle', style: 'left:50%;top:50%;--m-delay:460ms' }),
-    h('span', { className: 'p07-rise-dot is-amber m-settle', style: 'left:84.4%;top:18%;--m-delay:600ms' }),
-  ]);
-  body.appendChild(riseWrap);
+  const risePath = s('path', {
+    pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
+    d: 'M156,23 L500,14 L844,5', fill: 'none', stroke: 'var(--line-cyan)', 'stroke-width': '1.25',
+  });
+  const riseSvg = s('svg', { className: 'p07-rise-svg', viewBox: '0 0 1000 28', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [risePath]);
+  const riseDots = [
+    h('span', { className: 'p07-rise-dot', style: 'left:15.6%;top:82%' }),
+    h('span', { className: 'p07-rise-dot', style: 'left:50%;top:50%' }),
+    h('span', { className: 'p07-rise-dot is-amber', style: 'left:84.4%;top:18%' }),
+  ];
+  body.appendChild(h('div', { className: 'p07-rise-wrap', 'aria-hidden': 'true' }, [riseSvg, ...riseDots]));
 
-  // Clean 3-tier architectural gallery (ZERO mini-demo clutter, ZERO lone giant verbs)
-  const pedestals = h('div', { className: 'p07-pedestals p07-gallery fx-reveal', style: '--stagger:1', dataset: { m: '' } });
-
-  b.stages.forEach((st, idx) => {
+  const pedestals = h('div', { className: 'p07-pedestals p07-gallery' });
+  const cardEls = [];
+  b.stages.forEach((st) => {
     const poolEl = st.topicPool
       ? h('div', { className: 'p07-topic-pool p07-topic-pool--clean' }, [
           h('p', { className: 'p07-topic-pool__title', text: st.topicPool.title }),
@@ -331,10 +249,10 @@ export function mountP07(sec, ch, store, motion) {
       : null;
 
     const ped = h('article', {
-      className: `p07-ped p07-card-v6 p07-ped--${st.id} m-up`,
-      style: `--m-delay:${160 + idx * 100}ms`,
+      className: `p07-ped p07-card-v6 p07-card-v7 p07-ped--${st.id}`,
       dataset: { tone: st.tone },
     }, [
+      h('span', { className: 'p07-tier-watermark num-tabular', 'aria-hidden': 'true', text: st.num }),
       h('div', { className: 'p07-card-v6__head' }, [
         h('div', { className: 'p07-card-v6__meta' }, [
           h('span', { className: 'p07-card-v6__num num-tabular', text: st.num }),
@@ -351,23 +269,36 @@ export function mountP07(sec, ch, store, motion) {
       ]),
     ]);
     pedestals.appendChild(ped);
+    cardEls.push(ped);
   });
-
   body.appendChild(pedestals);
 
-  // Restrained single ghost hairline pill button
   const ctaBtn = h('button', {
-    type: 'button',
-    className: 'btn-ghost p07-lab-trigger',
-    'aria-haspopup': 'dialog',
-    'aria-controls': 'p07-lab-dialog',
-    text: inter.ctaLabel,
-    onClick: () => openLab('primary'),
+    type: 'button', className: 'btn-ghost p07-lab-trigger',
+    'aria-haspopup': 'dialog', 'aria-controls': 'p07-lab-dialog',
+    text: inter.ctaLabel, onClick: () => openLab('primary'),
   });
-  body.appendChild(h('div', { className: 'p07-cta-area fx-reveal m-up', style: '--stagger:2;--m-delay:380ms' }, [ctaBtn]));
+  const ctaArea = h('div', { className: 'p07-cta-area' }, [ctaBtn]);
+  body.appendChild(ctaArea);
 
   inner.appendChild(body);
   sec.appendChild(inner);
+
+  motion?.registerBeat(sec, {
+    duration: 950,
+    render(p) {
+      applyLift(header, seg(p, 0, 0.32), 14);
+      cardEls.forEach((card, i) => applyLift(card, seg(p, 0.1 + i * 0.14, 0.56 + i * 0.14), 26));
+      const lineP = easeOut(seg(p, 0.35, 0.85));
+      risePath.style.strokeDashoffset = (1 - lineP).toFixed(4);
+      riseDots.forEach((d, i) => {
+        const dp = easeOut(seg(p, 0.38 + i * 0.16, 0.62 + i * 0.16));
+        d.style.opacity = dp.toFixed(3);
+        d.style.transform = `scale(${(0.4 + 0.6 * dp).toFixed(3)})`;
+      });
+      applyLift(ctaArea, seg(p, 0.62, 0.98), 10);
+    },
+  });
 
   // Accessible Lab Dialog Wiring (#p07-lab-dialog)
   const labDialog = document.getElementById('p07-lab-dialog');
@@ -380,26 +311,17 @@ export function mountP07(sec, ch, store, motion) {
   let lastLabTrigger = null;
 
   function renderPrimaryLab(container) {
-    const seg = h('div', { className: 'seg-group' });
+    const segGrp = h('div', { className: 'seg-group' });
     inter.primary.presets.forEach((pr) => {
-      seg.appendChild(h('button', {
-        type: 'button',
-        className: 'seg-btn',
-        dataset: { preset: pr.id },
-        text: pr.label,
-        onClick: () => {
-          store.setState({ p07PrimaryPattern: [...pr.pattern] });
-          updatePrimary();
-        },
+      segGrp.appendChild(h('button', {
+        type: 'button', className: 'seg-btn', dataset: { preset: pr.id }, text: pr.label,
+        onClick: () => { store.setState({ p07PrimaryPattern: [...pr.pattern] }); updatePrimary(); },
       }));
     });
-
     const matrix = h('div', { className: 'lab-matrix', role: 'group', 'aria-label': '3x3像素输入矩阵' });
     const leds = Array.from({ length: 9 }, (_, i) => {
       const btn = h('button', {
-        type: 'button',
-        className: 'lab-led',
-        'aria-label': `像素 ${i + 1}`,
+        type: 'button', className: 'lab-led', 'aria-label': `像素 ${i + 1}`,
         onClick: () => {
           const next = [...store.getState().p07PrimaryPattern];
           next[i] = next[i] ? 0 : 1;
@@ -410,25 +332,14 @@ export function mountP07(sec, ch, store, motion) {
       matrix.appendChild(btn);
       return btn;
     });
-
-    const names = ['禾苗', '齿轮', '笑脸'];
-    const bars = names.map((nm) => {
+    const bars = ['禾苗', '齿轮', '笑脸'].map((nm) => {
       const fill = h('div', { className: 'lab-bar-fill' });
       const pct = h('span', { className: 'num-tabular', style: 'text-align:right;font-weight:700' });
-      const row = h('div', { className: 'lab-bar-row' }, [
-        h('span', { text: nm }),
-        h('div', { className: 'lab-bar-track' }, [fill]),
-        pct,
-      ]);
-      return { row, fill, pct };
+      return { row: h('div', { className: 'lab-bar-row' }, [h('span', { text: nm }), h('div', { className: 'lab-bar-track' }, [fill]), pct]), fill, pct };
     });
-
     const stepsTxt = h('span', { className: 'num-tabular', style: 'font-size:13px;color:var(--ink-muted)' });
     const trainBtn = h('button', {
-      type: 'button',
-      className: 'btn-primary',
-      style: 'min-height:40px;padding:0 18px;font-size:13.5px',
-      text: '训练一步 (+1)',
+      type: 'button', className: 'btn-primary', style: 'min-height:40px;padding:0 18px;font-size:13.5px', text: '训练一步 (+1)',
       onClick: () => {
         const st = store.getState();
         const keys = ['sprout', 'gear', 'smile'];
@@ -441,75 +352,46 @@ export function mountP07(sec, ch, store, motion) {
       },
     });
     const resetBtn = h('button', {
-      type: 'button',
-      className: 'btn-ghost',
-      text: '重置',
-      onClick: () => {
-        store.setState({ p07PrimaryPattern: [...PRIMARY_TARGETS.sprout], p07PrimaryWeights: [0.35, 0.35, 0.35], p07PrimarySteps: 0 });
-        updatePrimary();
-      },
+      type: 'button', className: 'btn-ghost', text: '重置',
+      onClick: () => { store.setState({ p07PrimaryPattern: [...PRIMARY_TARGETS.sprout], p07PrimaryWeights: [0.35, 0.35, 0.35], p07PrimarySteps: 0 }); updatePrimary(); },
     });
-
     container.append(
       h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '点击 3×3 方格切换像素或选择预设样本，点击“训练一步”观察特征权重与识别匹配度变化。' }),
-      seg,
-      h('div', { className: 'lab-perc-layout' }, [
-        matrix,
-        h('div', { className: 'lab-bars' }, bars.map((x) => x.row)),
-      ]),
+      segGrp,
+      h('div', { className: 'lab-perc-layout' }, [matrix, h('div', { className: 'lab-bars' }, bars.map((x) => x.row))]),
       h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' }, [trainBtn, resetBtn, stepsTxt])
     );
-
     function updatePrimary() {
       const st = store.getState();
       leds.forEach((led, i) => led.setAttribute('data-on', String(Boolean(st.p07PrimaryPattern[i]))));
       const probs = computeProbs(st.p07PrimaryPattern, st.p07PrimaryWeights);
       const maxP = Math.max(...probs);
-      bars.forEach((br, i) => {
-        br.fill.style.transform = `scaleX(${(probs[i] / 100).toFixed(3)})`;
-        br.pct.textContent = `${probs[i]}%`;
-        br.row.classList.toggle('is-top', probs[i] === maxP);
-      });
+      bars.forEach((br, i) => { br.fill.style.transform = `scaleX(${(probs[i] / 100).toFixed(3)})`; br.pct.textContent = `${probs[i]}%`; br.row.classList.toggle('is-top', probs[i] === maxP); });
       stepsTxt.textContent = `已训练 ${st.p07PrimarySteps} 步`;
-      seg.querySelectorAll('button').forEach((btn) => {
-        const match = PRIMARY_TARGETS[btn.dataset.preset].every((v, i) => v === st.p07PrimaryPattern[i]);
-        btn.setAttribute('data-active', String(match));
-      });
+      segGrp.querySelectorAll('button').forEach((btn) => btn.setAttribute('data-active', String(PRIMARY_TARGETS[btn.dataset.preset].every((v, i) => v === st.p07PrimaryPattern[i]))));
     }
     updatePrimary();
   }
 
   function renderMiddleLab(container) {
-    const seg = h('div', { className: 'seg-group' });
+    const segGrp = h('div', { className: 'seg-group' });
     const btns = inter.middle.prompts.map((pr, idx) => {
-      const btn = h('button', {
-        type: 'button',
-        className: idx === 2 ? 'seg-btn seg-btn--amber' : 'seg-btn',
-        text: pr.label,
-        onClick: () => { store.setState({ p07MiddlePrompt: idx }); updateMid(); },
-      });
-      seg.appendChild(btn);
+      const btn = h('button', { type: 'button', className: idx === 2 ? 'seg-btn seg-btn--amber' : 'seg-btn', text: pr.label, onClick: () => { store.setState({ p07MiddlePrompt: idx }); updateMid(); } });
+      segGrp.appendChild(btn);
       return btn;
     });
-
     const pointer = h('div', { className: 'lab-spectrum-pointer', style: 'left:16%' });
     const badge = h('span', { className: 'meta-tag' });
     const qText = h('p', { style: 'margin:0;font-size:14.5px;font-weight:600;color:var(--ink-primary)' });
     const sText = h('p', { style: 'margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-secondary)' });
     const card = h('div', { className: 'lab-prompt-card' }, [qText, sText]);
-
     container.append(
       h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '切换不同类型提问，识别 AI 输出的可信度边界与人工核验锚点。' }),
-      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap' }, [seg, badge]),
+      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap' }, [segGrp, badge]),
       h('div', { className: 'lab-spectrum-rail' }, [pointer]),
-      h('div', { style: 'display:flex;justify-content:space-between;font-size:12px;color:var(--ink-muted)' }, [
-        h('span', { text: '可靠辅助区' }),
-        h('span', { text: '需人工调试区' }),
-        h('span', { text: '幻觉越界区' }),
-      ]),
+      h('div', { style: 'display:flex;justify-content:space-between;font-size:12px;color:var(--ink-muted)' }, [h('span', { text: '可靠辅助区' }), h('span', { text: '需人工调试区' }), h('span', { text: '幻觉越界区' })]),
       card
     );
-
     function updateMid() {
       const idx = store.getState().p07MiddlePrompt;
       const mp = inter.middle.prompts[idx] || inter.middle.prompts[0];
@@ -525,36 +407,20 @@ export function mountP07(sec, ch, store, motion) {
   }
 
   function renderHighLab(container) {
-    const seg = h('div', { className: 'seg-group' });
+    const segGrp = h('div', { className: 'seg-group' });
     const btns = inter.high.scenarios.map((sc, idx) => {
-      const btn = h('button', {
-        type: 'button',
-        className: 'seg-btn seg-btn--amber',
-        text: sc.label,
-        onClick: () => { store.setState({ p07HighScenario: idx }); updateHigh(); },
-      });
-      seg.appendChild(btn);
+      const btn = h('button', { type: 'button', className: 'seg-btn seg-btn--amber', text: sc.label, onClick: () => { store.setState({ p07HighScenario: idx }); updateHigh(); } });
+      segGrp.appendChild(btn);
       return btn;
     });
-
     const pipe = h('div', { className: 'lab-pipe-grid' });
     const nodeTexts = [0, 1, 2].map((i) => {
       const t = h('span');
-      pipe.appendChild(h('div', { className: 'lab-pipe-node' }, [
-        h('strong', { text: ['01 传感采集', '02 算法与处理', '03 社区响应'][i] }),
-        t,
-      ]));
+      pipe.appendChild(h('div', { className: 'lab-pipe-node' }, [h('strong', { text: ['01 传感采集', '02 算法与处理', '03 社区响应'][i] }), t]));
       return t;
     });
     const cap = h('p', { style: 'margin:0;font-size:13px;color:var(--ink-muted)' });
-
-    container.append(
-      h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '选择真实社区场景，拆解“采集 → 算法 → 响应”的项目化工程链路。' }),
-      seg,
-      pipe,
-      cap
-    );
-
+    container.append(h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '选择真实社区场景，拆解“采集 → 算法 → 响应”的项目化工程链路。' }), segGrp, pipe, cap);
     function updateHigh() {
       const idx = store.getState().p07HighScenario;
       const sc = inter.high.scenarios[idx] || inter.high.scenarios[0];
@@ -569,36 +435,26 @@ export function mountP07(sec, ch, store, motion) {
     if (!labDialog || !labBody || !labTitle) return;
     const st = b.stages.find((x) => x.id === stageId) || b.stages[0];
     const targetId = st.id;
-
     if (labKicker) labKicker.textContent = `微实验体验 · ${st.grade}`;
     labTitle.textContent = `AI 课堂微实验 · ${st.stage}`;
-
     labTabBtns.forEach((tab) => {
-      const isSelected = tab.dataset.labTab === targetId;
-      tab.setAttribute('aria-selected', String(isSelected));
-      tab.setAttribute('tabindex', isSelected ? '0' : '-1');
-      if (isSelected) {
-        labBody.setAttribute('aria-labelledby', tab.id);
-        if (focusTab) tab.focus({ preventScroll: true });
-      }
+      const sel = tab.dataset.labTab === targetId;
+      tab.setAttribute('aria-selected', String(sel));
+      tab.setAttribute('tabindex', sel ? '0' : '-1');
+      if (sel) { labBody.setAttribute('aria-labelledby', tab.id); if (focusTab) tab.focus({ preventScroll: true }); }
     });
-
     labBody.innerHTML = '';
     if (targetId === 'primary') renderPrimaryLab(labBody);
     else if (targetId === 'middle') renderMiddleLab(labBody);
     else renderHighLab(labBody);
-
     store.setState({ p07ActiveLab: targetId });
   }
-
   function openLab(stageId = 'primary') {
     if (!labDialog || !labBody || !labTitle) return;
     lastLabTrigger = ctaBtn;
     switchLab(stageId);
-    const activeTab = labTabBtns.find((t) => t.dataset.labTab === stageId);
-    (activeTab || labClose)?.focus({ preventScroll: true });
+    (labTabBtns.find((t) => t.dataset.labTab === stageId) || labClose)?.focus({ preventScroll: true });
   }
-
   function closeLab() {
     if (!store.getState().p07ActiveLab) return;
     store.setState({ p07ActiveLab: null });
@@ -610,11 +466,7 @@ export function mountP07(sec, ch, store, motion) {
     labDialog.dataset.bound = 'true';
     labClose?.addEventListener('click', closeLab);
     labDialog.addEventListener('click', (e) => { if (e.target === labDialog) closeLab(); });
-
-    labTabBtns.forEach((tab) => {
-      tab.addEventListener('click', () => switchLab(tab.dataset.labTab));
-    });
-
+    labTabBtns.forEach((tab) => tab.addEventListener('click', () => switchLab(tab.dataset.labTab)));
     labTabsEl?.addEventListener('keydown', (e) => {
       if (!labTabBtns.length) return;
       const curIdx = Math.max(0, labTabBtns.findIndex((t) => t.getAttribute('aria-selected') === 'true'));
@@ -623,198 +475,138 @@ export function mountP07(sec, ch, store, motion) {
       else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + labTabBtns.length) % labTabBtns.length;
       else if (e.key === 'Home') nextIdx = 0;
       else if (e.key === 'End') nextIdx = labTabBtns.length - 1;
-      if (nextIdx >= 0) {
-        e.preventDefault();
-        switchLab(labTabBtns[nextIdx].dataset.labTab, { focusTab: true });
-      }
+      if (nextIdx >= 0) { e.preventDefault(); switchLab(labTabBtns[nextIdx].dataset.labTab, { focusTab: true }); }
     });
-
     labDialog.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeLab();
-        return;
-      }
+      if (e.key === 'Escape') { e.preventDefault(); closeLab(); return; }
       if (e.key === 'Tab') {
-        const items = Array.from(
-          labDialog.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')
-        ).filter((el) => el.offsetParent !== null);
+        const items = Array.from(labDialog.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
         if (!items.length) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     });
   }
 }
 
 /* ==========================================================================
-   P08 · Whitelist Poster + Readable Principles + Verbatim Promise
+   P08 · Whitelist Poster (1050ms) — Giant `47` Watermark + Radial Dot Bloom
    ========================================================================== */
 export function mountP08(sec, ch, _store, motion) {
   const b = ch.blocks;
+  const watermark = h('span', { className: 'scene-watermark', 'aria-hidden': 'true', text: '47' });
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch));
+  const header = makeHeader(ch);
+  inner.appendChild(header);
 
   const body = h('div', { className: 'scene-body' });
-  const grid = h('div', { className: 'p08-grid fx-reveal', style: '--stagger:1', dataset: { m: '' } });
+  const grid = h('div', { className: 'p08-grid' });
 
   const emblem = s('svg', { className: 'p08-emblem', viewBox: '0 0 80 80', 'aria-hidden': 'true' });
   const ga = 2.399963229728653;
+  const dotNodes = [];
+  const mainRings = [];
   for (let i = 0; i < 47; i++) {
     const r = 4 + Math.sqrt((i + 1) / 47) * 31;
     const ang = i * ga;
     const cx = 40 + Math.cos(ang) * r;
     const cy = 40 + Math.sin(ang) * r;
-    const isMain = i === 4 || i === 12 || i === 21; // 2 main + #22 extension
-    const delayMs = Math.round(160 + Math.hypot(cx - 12, cy - 12) * 8);
+    const isMain = i === 4 || i === 12 || i === 21;
     if (isMain) {
-      emblem.appendChild(s('circle', {
-        className: 'p08-dot-ring m-ripple',
-        style: `--m-delay:${(i % 3) * 850}ms`,
-        cx: cx.toFixed(1), cy: cy.toFixed(1), r: '4.5',
-        fill: 'none', stroke: '#F0A960', 'stroke-width': '1',
-      }));
+      const ring = s('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: '5.5', fill: 'none', stroke: '#F0A960', 'stroke-width': '1' });
+      emblem.appendChild(ring);
+      mainRings.push(ring);
     }
-    emblem.appendChild(s('circle', {
-      className: 'm-settle',
-      style: `--m-delay:${delayMs}ms`,
-      cx: cx.toFixed(1), cy: cy.toFixed(1), r: isMain ? '2.9' : '1.45',
-      fill: isMain ? '#F0A960' : '#7EE2EC', opacity: isMain ? '1' : '0.68',
-    }));
+    const dot = s('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isMain ? '2.9' : '1.45', fill: isMain ? '#F0A960' : '#7EE2EC', opacity: '0' });
+    emblem.appendChild(dot);
+    dotNodes.push({ dot, distNorm: r / 35, isMain });
   }
 
-  const poster = h('div', { className: 'p08-poster m-up', style: '--m-delay:120ms' }, [
+  const poster = h('div', { className: 'p08-poster' }, [
     h('div', { className: 'p08-poster__hero' }, [
       emblem,
       h('div', {}, [
-        h('div', {}, [
-          h('span', { className: 'p08-kpi-num' }, [
-            h('span', { className: 'm-mask' }, [
-              h('span', { className: 'm-rise', style: '--m-delay:140ms', text: b.count }),
-            ]),
-          ]),
-          h('span', { className: 'p08-kpi-unit', text: b.unit }),
-        ]),
+        h('div', {}, [h('span', { className: 'p08-kpi-num', text: b.count }), h('span', { className: 'p08-kpi-unit', text: b.unit })]),
         h('p', { className: 'p08-kpi-label', text: b.baselineLabel }),
       ]),
     ]),
     h('div', { className: 'p08-comp-list' }, [
-      ...b.flagships.map((f, idx) => h('div', { className: 'p08-comp-item m-up', style: `--m-delay:${260 + idx * 70}ms` }, [
-        h('span', { className: 'p08-comp-tag', text: f.tag }),
-        h('span', { text: f.name }),
-      ])),
-      h('div', { className: 'p08-comp-item p08-comp-item--ext m-up', style: '--m-delay:400ms' }, [
+      ...b.flagships.map((f) => h('div', { className: 'p08-comp-item' }, [h('span', { className: 'p08-comp-tag', text: f.tag }), h('span', { text: f.name })])),
+      h('div', { className: 'p08-comp-item p08-comp-item--ext' }, [
         h('span', { className: 'p08-comp-tag', text: b.extension.tag }),
-        h('div', {}, [
-          h('span', { text: b.extension.name }),
-          h('span', { className: 'p08-comp-note', text: b.extension.note }),
-        ]),
+        h('div', {}, [h('span', { text: b.extension.name }), h('span', { className: 'p08-comp-note', text: b.extension.note })]),
       ]),
     ]),
     h('p', { className: 'p08-policy', text: b.policyLine }),
   ]);
 
-  const indexList = h('div', { className: 'p08-index-list', dataset: { lead: 'focus' } });
-  const pRows = b.principles.map((p, idx) => {
-    const row = h('div', {
-      className: 'p08-row m-up',
-      style: `--m-delay:${220 + idx * 80}ms`,
-      dataset: { active: String(idx === 0) },
-    }, [
-      h('span', { className: 'p08-row__num', text: p.num }),
-      h('div', {}, [
-        h('div', { className: 'p08-row__label', text: p.label }),
-        h('p', { className: 'p08-row__desc', text: p.desc }),
-      ]),
-      h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
-    ]);
-    indexList.appendChild(row);
-    return row;
-  });
-
-  const indexCol = h('div', { className: 'p08-index' }, [
-    h('h3', { className: 'p08-index-title', text: b.principlesTitle }),
-    indexList,
-  ]);
+  const pRows = b.principles.map((p) => h('div', { className: 'p08-row', dataset: { active: 'false' } }, [
+    h('span', { className: 'p08-row__num', text: p.num }),
+    h('div', {}, [h('div', { className: 'p08-row__label', text: p.label }), h('p', { className: 'p08-row__desc', text: p.desc })]),
+  ]));
+  const indexCol = h('div', { className: 'p08-index' }, [h('h3', { className: 'p08-index-title', text: b.principlesTitle }), h('div', { className: 'p08-index-list' }, pRows)]);
 
   grid.append(poster, indexCol);
   body.appendChild(grid);
 
-  const redlinePanel = h('div', { className: 'p08-redline-panel' },
-    b.redlineWarnings.map((w) => h('span', { text: `· ${w}` }))
-  );
-
-  body.appendChild(h('div', { className: 'p08-promise fx-reveal m-up', style: '--stagger:2;--m-delay:380ms' }, [
+  const promiseHl = h('span', { className: 'p08-promise__hl p08-hl-v7', 'aria-hidden': 'true' });
+  const promiseBox = h('div', { className: 'p08-promise' }, [
     h('div', { className: 'p08-promise__top' }, [
       h('span', { className: 'p08-promise__text' }, [
         h('strong', { text: ch.footerNote.label }),
-        h('span', { className: 'p08-promise__hl-wrap' }, [
-          h('span', { className: 'p08-promise__hl', 'aria-hidden': 'true' }),
-          h('span', { className: 'p08-promise__verbatim', text: ch.footerNote.body }),
-        ]),
+        h('span', { className: 'p08-promise__hl-wrap' }, [promiseHl, h('span', { className: 'p08-promise__verbatim', text: ch.footerNote.body })]),
       ]),
     ]),
-    redlinePanel,
-  ]));
-
+    h('div', { className: 'p08-redline-panel' }, b.redlineWarnings.map((w) => h('span', { text: `· ${w}` }))),
+  ]);
+  body.appendChild(promiseBox);
   inner.appendChild(body);
-  sec.appendChild(inner);
+  sec.append(watermark, inner);
 
-  let activePrinciple = 0;
-  function sync(idx) {
-    activePrinciple = ((idx % pRows.length) + pRows.length) % pRows.length;
-    pRows.forEach((r, i) => r.setAttribute('data-active', String(i === activePrinciple)));
-  }
-  sync(0);
+  motion?.registerBeat(sec, {
+    duration: 1050,
+    render(p) {
+      watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
+      applyLift(header, seg(p, 0, 0.3), 14);
+      applyLift(poster, seg(p, 0.08, 0.45), 18);
 
-  motion?.register(sec, {
-    onPlay() { sync(0); },
-    onStop() { sync(0); },
-  });
-  motion?.cycle(sec, {
-    count: b.principles.length,
-    get: () => activePrinciple,
-    set: (i) => sync(i),
-    interval: 3800,
-    startDelay: 1600,
-    roots: [indexList],
-    hoverPause: false,
-    interactive: false,
+      dotNodes.forEach(({ dot, distNorm, isMain }) => {
+        const start = 0.1 + distNorm * 0.42;
+        const dp = easeOut(seg(p, start, start + 0.18));
+        dot.setAttribute('opacity', (isMain ? dp : dp * 0.72).toFixed(3));
+      });
+      const ringP = easeOut(seg(p, 0.45, 0.78));
+      mainRings.forEach((rg) => {
+        rg.setAttribute('opacity', (ringP * 0.85).toFixed(3));
+        rg.setAttribute('r', (4 + ringP * 2.2).toFixed(2));
+      });
+
+      pRows.forEach((r, i) => applyLift(r, seg(p, 0.32 + i * 0.14, 0.64 + i * 0.14), 14));
+      applyLift(promiseBox, seg(p, 0.55, 0.85), 12);
+      promiseHl.style.transform = `scaleX(${easeOut(seg(p, 0.68, 1.0)).toFixed(4)})`;
+    },
   });
 }
 
 /* ==========================================================================
-   P09 · FULL-LEGIBILITY Governance Matrix (ZERO Column/Row Dimming!)
+   P09 · FULL-LEGIBILITY Governance Matrix (950ms) + Guardrail SVG Lock Frames
    ========================================================================== */
 export function mountP09(sec, ch, _store, motion) {
   const b = ch.blocks;
+  const watermark = h('span', { className: 'scene-watermark', 'aria-hidden': 'true', text: 'RULES' });
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch));
+  const header = makeHeader(ch);
+  inner.appendChild(header);
 
   const body = h('div', { className: 'scene-body' });
 
   const thEls = b.headers.map((hd, idx) => h('th', {
-    scope: 'col',
-    className: idx === 1 ? 'p09-th-street' : idx === 2 ? 'p09-th-company' : '',
-    dataset: { active: 'false' },
-  }, [
-    h('span', { text: hd }),
-    idx > 0 ? h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }) : null,
-  ]));
-
-  const table = h('table', { className: 'p09-table p09-table--v6' }, [
-    h('thead', {}, [h('tr', {}, thEls)]),
-  ]);
+    scope: 'col', className: idx === 1 ? 'p09-th-street' : idx === 2 ? 'p09-th-company' : '',
+  }, [h('span', { text: hd })]));
   const tbody = h('tbody');
-  const trEls = b.duties.map((d, idx) => {
-    const tr = h('tr', { className: 'm-up', style: `--m-delay:${140 + idx * 55}ms` }, [
+  const trEls = b.duties.map((d) => {
+    const tr = h('tr', {}, [
       h('td', { className: 'p09-col-topic', text: d.topic }),
       h('td', { className: 'p09-col-street' }, [renderTextWithArea(d.street)]),
       h('td', { className: 'p09-col-company' }, [renderTextWithArea(d.company)]),
@@ -822,89 +614,54 @@ export function mountP09(sec, ch, _store, motion) {
     tbody.appendChild(tr);
     return tr;
   });
-  table.appendChild(tbody);
-  const tableWrap = h('div', { className: 'p09-table-wrap fx-reveal', style: '--stagger:1', dataset: { m: '' } }, [table]);
+  const tableWrap = h('div', { className: 'p09-table-wrap' }, [
+    h('table', { className: 'p09-table p09-table--v6' }, [h('thead', {}, [h('tr', {}, thEls)]), tbody]),
+  ]);
   body.appendChild(tableWrap);
 
-  const grGrid = h('div', { className: 'p09-guardrails__grid' });
-  const grCards = b.guardrails.map((g, idx) => {
+  const grFrameRects = [];
+  const grCards = b.guardrails.map((g) => {
     const frameRect = s('rect', {
-      className: 'p09-gr-frame',
-      pathLength: '1',
-      x: '1', y: '1', width: '98', height: '98', rx: '4',
-      fill: 'none', stroke: 'var(--alert-red)', 'stroke-width': '1.4',
-      'vector-effect': 'non-scaling-stroke',
+      className: 'p09-gr-frame-v7', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
+      x: '1', y: '1', width: '98', height: '98', rx: '4', fill: 'none', stroke: 'var(--alert-red)', 'stroke-width': '1.4', 'vector-effect': 'non-scaling-stroke',
     });
-    const frameSvg = s('svg', {
-      className: 'p09-gr-svg',
-      viewBox: '0 0 100 100',
-      preserveAspectRatio: 'none',
-      'aria-hidden': 'true',
-    }, [frameRect]);
-
-    const card = h('div', {
-      className: 'p09-gr-card p09-gr-card--v6 m-up',
-      style: `--m-delay:${320 + idx * 65}ms`,
-      dataset: { active: 'false' },
-    }, [
-      frameSvg,
-      h('div', { className: 'p09-gr-head' }, [
-        h('strong', { text: `底线 ${g.num}` }),
-        h('span', { className: 'p09-gr-title', text: g.title }),
-      ]),
+    grFrameRects.push(frameRect);
+    return h('div', { className: 'p09-gr-card p09-gr-card--v6' }, [
+      s('svg', { className: 'p09-gr-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [frameRect]),
+      h('div', { className: 'p09-gr-head' }, [h('strong', { text: `底线 ${g.num}` }), h('span', { className: 'p09-gr-title', text: g.title })]),
       h('span', { className: 'p09-gr-text', text: g.text }),
-      h('span', { className: 'm-cycle-bar p09-gr-bar', 'aria-hidden': 'true' }),
     ]);
-    grGrid.appendChild(card);
-    return card;
   });
-
-  const grWrap = h('div', { className: 'p09-guardrails fx-reveal', style: '--stagger:2', dataset: { m: '' } }, [
+  const grWrap = h('div', { className: 'p09-guardrails' }, [
     h('p', { className: 'p09-guardrails__title', text: b.guardrailsTitle }),
-    grGrid,
+    h('div', { className: 'p09-guardrails__grid' }, grCards),
   ]);
   body.appendChild(grWrap);
 
   inner.appendChild(body);
-  sec.appendChild(inner);
+  sec.append(watermark, inner);
 
-  const totalSteps = 2 + b.guardrails.length;
-  let activeSeq = 0;
+  motion?.registerBeat(sec, {
+    duration: 950,
+    render(p) {
+      watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
+      applyLift(header, seg(p, 0, 0.28), 14);
+      applyLift(tableWrap, seg(p, 0.06, 0.34), 12);
 
-  function sync(seqIdx) {
-    activeSeq = ((seqIdx % totalSteps) + totalSteps) % totalSteps;
-    const isStreet = activeSeq === 0;
-    const isCompany = activeSeq === 1;
-    const grIdx = activeSeq >= 2 ? activeSeq - 2 : -1;
-    const activeG = grIdx >= 0 ? b.guardrails[grIdx] : null;
+      // Keep ALL 18 cells readable at full opacity: 1 when settled!
+      trEls.forEach((tr, i) => {
+        const rp = easeOut(seg(p, 0.14 + i * 0.065, 0.42 + i * 0.065));
+        tr.style.opacity = rp.toFixed(3);
+        tr.style.transform = `translate3d(${((1 - rp) * -14).toFixed(2)}px, 0, 0)`;
+      });
 
-    if (thEls[1]) thEls[1].setAttribute('data-active', String(isStreet));
-    if (thEls[2]) thEls[2].setAttribute('data-active', String(isCompany));
-
-    grCards.forEach((card, i) => card.setAttribute('data-active', String(i === grIdx)));
-
-    // Keep BOTH columns and ALL rows at crisp opacity: 1 at all times!
-    trEls.forEach((tr, i) => {
-      const isAlerted = Boolean(activeG && activeG.dutyIndices.includes(i));
-      tr.classList.toggle('is-alerted', isAlerted);
-    });
-  }
-
-  sync(0);
-
-  motion?.register(sec, {
-    onPlay() { sync(0); },
-    onStop() { sync(0); },
-  });
-
-  motion?.cycle(sec, {
-    count: totalSteps,
-    get: () => activeSeq,
-    set: (i) => sync(i),
-    interval: 3000,
-    startDelay: 1400,
-    roots: [tableWrap, grWrap],
-    hoverPause: false,
-    interactive: false,
+      applyLift(grWrap, seg(p, 0.42, 0.68), 12);
+      grCards.forEach((c, i) => applyLift(c, seg(p, 0.48 + i * 0.09, 0.78 + i * 0.09), 8));
+      grFrameRects.forEach((rect, i) => {
+        const fp = easeOut(seg(p, 0.50 + i * 0.08, 0.74 + i * 0.08));
+        rect.style.strokeDasharray = fp >= 0.99 ? 'none' : '1 1';
+        rect.style.strokeDashoffset = (1 - fp).toFixed(4);
+      });
+    },
   });
 }

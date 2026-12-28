@@ -12,7 +12,7 @@
 
 import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js';
 
-export function createNavigationEngine({ store, stageEl }) {
+export function createNavigationEngine({ store, stageEl, motion }) {
   const html = document.documentElement;
   const progressBar = document.querySelector('[data-progress-bar]');
   const whisperBar = document.querySelector('[data-whisper]');
@@ -152,10 +152,15 @@ export function createNavigationEngine({ store, stageEl }) {
         cleanupDeckStateForScroll();
         setupScrollObservers();
         revealAround(state.activeChapter);
-        const target = stageEl.querySelector(`[data-chapter="${state.activeChapter}"]`);
-        if (target) {
-          programmaticScrollUntil = Date.now() + 700;
-          queueMicrotask(() => target.scrollIntoView({ behavior: 'auto', block: 'start' }));
+        if (motion?.jumpToChapter) {
+          programmaticScrollUntil = Date.now() + 900;
+          queueMicrotask(() => motion.jumpToChapter(state.activeChapter));
+        } else {
+          const target = stageEl.querySelector(`[data-chapter="${state.activeChapter}"]`);
+          if (target) {
+            programmaticScrollUntil = Date.now() + 700;
+            queueMicrotask(() => target.scrollIntoView({ behavior: 'auto', block: 'start' }));
+          }
         }
         scheduleRevealSafetyNet();
       } else {
@@ -349,11 +354,15 @@ export function createNavigationEngine({ store, stageEl }) {
 
     if (state.mode === 'scroll') {
       revealAround(id);
-      const target = stageEl.querySelector(`[data-chapter="${id}"]`);
-      if (target) {
-        programmaticScrollUntil = Date.now() + 800;
-        const top = Math.max(0, target.offsetTop);
-        window.scrollTo({ top, behavior: state.reducedMotion ? 'auto' : 'smooth' });
+      if (motion?.jumpToChapter) {
+        programmaticScrollUntil = Date.now() + 1200;
+        motion.jumpToChapter(id);
+      } else {
+        const target = stageEl.querySelector(`[data-chapter="${id}"]`);
+        if (target) {
+          programmaticScrollUntil = Date.now() + 800;
+          window.scrollTo({ top: Math.max(0, target.offsetTop), behavior: 'auto' });
+        }
       }
       scheduleRevealSafetyNet();
     }

@@ -216,6 +216,64 @@ html[data-motion="calm"] [data-lead="focus"] > * {
   opacity: 1 !important;
 }
 
+/* Subtle V7.0.0 beat progress micro-bar (2px bottom edge during lock-and-play) */
+.beat-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent-cyan);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+  transition: opacity 220ms ease;
+}
+
+/* Oversized low-opacity architectural watermark echoing 02 CLASSROOM */
+.scene-watermark {
+  position: absolute;
+  right: clamp(20px, 5vw, 72px);
+  top: clamp(56px, 8vh, 96px);
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: clamp(64px, 11vw, 168px);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: var(--ink-primary);
+  opacity: 0.048;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  z-index: 0;
+}
+html[data-theme="light"] .scene-watermark {
+  opacity: 0.036;
+}
+@media (max-width: 860px) {
+  .scene-watermark {
+    font-size: clamp(44px, 14vw, 72px);
+    top: 18px;
+    right: 12px;
+    opacity: 0.034;
+  }
+}
+
+/* Suppress CSS reveal clash on elements driven directly by registerBeat */
+.scene[data-beat-ready="true"] .fx-reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+.scene[data-beat-ready="true"] .m-up,
+.scene[data-beat-ready="true"] .m-draw,
+.scene[data-beat-ready="true"] .m-settle,
+.scene[data-beat-ready="true"] .m-clip-x {
+  animation: none !important;
+}
+
 /* Subtle scrub hint pill used under P04 ring & P05 viewport */
 .scrub-hint {
   display: inline-flex;
