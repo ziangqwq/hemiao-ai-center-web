@@ -221,7 +221,7 @@ flowchart TD
 
 ```text
 hemiao-ai-center-web/
-├── index.html                  # 主入口外壳、内联 SVG Favicon、进度线、Whisper/Topbar、四篇目录与 P07 弹窗
+├── index.html                  # 主入口外壳（资源 `?v=9.1.0` 防缓存）、内联 SVG Favicon、进度线、极简 Whisper Dock、Topbar 与弹窗
 ├── .nojekyll                   # 禁用 GitHub Pages 默认 Jekyll 解析
 ├── .gitignore                  # Git 忽略规则
 ├── LICENSE                     # MIT License（Copyright 2026 ziangqwq）
