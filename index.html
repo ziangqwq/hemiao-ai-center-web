@@ -66,48 +66,44 @@
   <!-- 桌面全屏步进舞台：右侧 01–14 建筑发丝刻度导轨 -->
   <nav class="arch-rail" data-arch-rail aria-label="14 幕建筑刻度导轨"></nav>
 
-  <!-- 桌面端 Whisper Bar 极简控场细条 -->
+  <!-- 桌面端极简 Whisper Dock 浮标栏（仅保留进度翻幕 + 昼夜 + 全屏） -->
   <nav class="whisper-bar" data-whisper aria-label="汇报控场栏">
-    <button type="button" class="whisper-btn whisper-btn--icon" data-action="prev" aria-label="上一幕 (←)" title="上一幕 (←)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="15 18 9 12 15 6"></polyline>
-      </svg>
-    </button>
-
-    <span class="whisper-status" data-whisper-indicator aria-live="polite">01 / 14 · 封面</span>
-
-    <button type="button" class="whisper-btn whisper-btn--icon" data-action="next" aria-label="下一幕 (→)" title="下一幕 (→)">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="9 18 15 12 9 6"></polyline>
-      </svg>
-    </button>
+    <div class="whisper-nav">
+      <button type="button" class="whisper-btn whisper-btn--icon" data-action="prev" aria-label="上一幕 (↑)" title="上一幕 (↑)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <span class="whisper-status" data-whisper-indicator aria-live="polite">01 / 14 · 为什么建</span>
+      <button type="button" class="whisper-btn whisper-btn--icon" data-action="next" aria-label="下一幕 (↓)" title="下一幕 (↓)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
 
     <span class="whisper-sep" aria-hidden="true"></span>
 
-    <button type="button" class="whisper-btn whisper-btn--icon" data-action="motion" aria-pressed="false" aria-label="暂停自动演示 (P)" title="暂停自动演示 (P)">
-      <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
-        <line x1="9" y1="6" x2="9" y2="18"></line>
-        <line x1="15" y1="6" x2="15" y2="18"></line>
-      </svg>
-      <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="8 5 19 12 8 19 8 5"></polygon>
-      </svg>
-    </button>
-    <button type="button" class="whisper-btn" data-action="drawer" aria-label="章节目录 (G)" aria-expanded="false" aria-controls="chapter-drawer" title="章节目录 (G / M)">目录</button>
-    <button type="button" class="whisper-btn" data-action="mode" aria-label="切换浏览模式 (V)" title="切换全屏步进 / 自由长卷 (V)">
-      <span data-whisper-mode-label>自由长卷</span>
-    </button>
-    <button type="button" class="whisper-btn" data-action="theme" aria-label="切换昼夜主题 (T)" title="切换深黑曜石 / 青白瓷宣 (T)">
-      <span data-whisper-theme-label>宣纸昼</span>
-    </button>
-    <button type="button" class="whisper-btn whisper-btn--icon" data-action="fullscreen" aria-label="全屏沉浸 (F)" title="全屏沉浸 (F)">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polyline points="15 3 21 3 21 9"></polyline>
-        <polyline points="9 21 3 21 3 15"></polyline>
-        <line x1="21" y1="3" x2="14" y2="10"></line>
-        <line x1="3" y1="21" x2="10" y2="14"></line>
-      </svg>
-    </button>
+    <div class="whisper-utils">
+      <button type="button" class="whisper-btn whisper-btn--theme" data-action="theme" aria-label="切换昼夜主题 (T)" title="切换深黑曜石 / 青白瓷宣 (T)">
+        <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span data-whisper-theme-label>昼</span>
+      </button>
+      <button type="button" class="whisper-btn whisper-btn--icon" data-action="fullscreen" aria-label="全屏沉浸 (F)" title="全屏沉浸 (F)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+      </button>
+    </div>
   </nav>
 
   <!-- 6 篇章编辑级索引目录抽屉 -->

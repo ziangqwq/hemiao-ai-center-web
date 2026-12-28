@@ -91,6 +91,53 @@ function applyLift(el, t, dy = 12) {
   el.style.transform = `translate3d(0, ${((1 - e) * dy).toFixed(2)}px, 0)`;
 }
 
+function makeScrollCue(label, motion) {
+  const mouseSvg = s('svg', {
+    className: 'scroll-cue__mouse',
+    width: '16',
+    height: '22',
+    viewBox: '0 0 16 22',
+    fill: 'none',
+    'aria-hidden': 'true',
+  }, [
+    s('rect', { x: '1', y: '1', width: '14', height: '20', rx: '7', stroke: 'currentColor', 'stroke-width': '1.4' }),
+    s('rect', { className: 'scroll-cue__wheel', x: '6.8', y: '5', width: '2.4', height: '5', rx: '1.2', fill: 'currentColor' }),
+  ]);
+
+  const chev1 = s('svg', {
+    className: 'scroll-cue__chev scroll-cue__chev--1',
+    width: '12',
+    height: '7',
+    viewBox: '0 0 12 7',
+    fill: 'none',
+    'aria-hidden': 'true',
+  }, [
+    s('path', { d: 'M1.5 1.5L6 5.5L10.5 1.5', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+  ]);
+
+  const chev2 = s('svg', {
+    className: 'scroll-cue__chev scroll-cue__chev--2',
+    width: '12',
+    height: '7',
+    viewBox: '0 0 12 7',
+    fill: 'none',
+    'aria-hidden': 'true',
+  }, [
+    s('path', { d: 'M1.5 1.5L6 5.5L10.5 1.5', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+  ]);
+
+  return h('button', {
+    type: 'button',
+    className: 'scroll-cue',
+    'aria-label': `${label}，进入下一幕`,
+    onClick: () => motion?.stepBeat?.(1),
+  }, [
+    mouseSvg,
+    h('span', { className: 'scroll-cue__label', text: label }),
+    h('span', { className: 'scroll-cue__chevrons', 'aria-hidden': 'true' }, [chev1, chev2]),
+  ]);
+}
+
 /* ==========================================================================
    P01 · Cover (900ms) — Hero Push-In + Crosshair Coordinate Draw + 4 Beacons
    ========================================================================== */
@@ -111,22 +158,12 @@ export function mountP01(sec, ch, store, motion) {
   const ctxEl = h('p', { className: 'p01-context', text: b.contextLine });
   const titleEl = h('h1', { className: 'p01-title' }, b.titleLines.map((line) => h('span', { text: line })));
   const subEl = h('p', { className: 'p01-subtitle' }, b.subtitleLines.map((line) => h('span', { text: line })));
-  const ctaRow = h('div', { className: 'p01-cta-row' }, [
-    h('button', {
-      type: 'button',
-      className: 'btn-primary',
-      onClick: () => {
-        if (motion?.jumpToChapter) motion.jumpToChapter(inter.ctaTarget || 'p02');
-        else store.setState({ activeChapter: inter.ctaTarget || 'p02' });
-      },
-    }, [renderTextWithArea(inter.ctaLabel)]),
-  ]);
   const metaEl = h('div', { className: 'p01-meta' }, [
     h('p', { className: 'p01-operator', text: b.operatorLabel }),
     h('p', { className: 'p01-tagline' }, [renderTextWithArea(b.metaLine)]),
   ]);
 
-  const left = h('div', { className: 'p01-left' }, [markEl, ctxEl, titleEl, subEl, ctaRow, metaEl]);
+  const left = h('div', { className: 'p01-left' }, [markEl, ctxEl, titleEl, subEl, metaEl]);
 
   const right = h('div', { className: 'p01-right' });
   const imgDark = h('img', {
@@ -196,7 +233,8 @@ export function mountP01(sec, ch, store, motion) {
 
   right.append(media, captionBar);
   grid.append(left, right);
-  inner.append(grid);
+  const scrollCue = makeScrollCue('向下滑动 · 开启汇报', motion);
+  inner.append(grid, scrollCue);
   sec.append(watermark, inner);
 
   let activeIdx = 0;
@@ -224,8 +262,8 @@ export function mountP01(sec, ch, store, motion) {
       applyLift(ctxEl, seg(p, 0.04, 0.48), 8);
       applyLift(titleEl, seg(p, 0.08, 0.55), 12);
       applyLift(subEl, seg(p, 0.18, 0.65), 10);
-      applyLift(ctaRow, seg(p, 0.28, 0.72), 8);
-      applyLift(metaEl, seg(p, 0.36, 0.80), 8);
+      applyLift(metaEl, seg(p, 0.30, 0.78), 8);
+      scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.25, 0.9))).toFixed(3);
 
       const scale = lerp(1.045, 1.0, easeOut(seg(p, 0, 0.9)));
       imgDark.style.transform = `scale(${scale.toFixed(4)})`;
@@ -319,7 +357,8 @@ export function mountP02(sec, ch, _store, motion) {
     return col;
   });
   body.appendChild(colsWrap);
-  inner.appendChild(body);
+  const scrollCue = makeScrollCue('继续向下滑动', motion);
+  inner.append(body, scrollCue);
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
@@ -335,6 +374,7 @@ export function mountP02(sec, ch, _store, motion) {
       convHub.style.opacity = seg(p, 0.62, 0.92).toFixed(3);
 
       colEls.forEach((el, i) => applyLift(el, seg(p, 0.25 + i * 0.12, 0.68 + i * 0.12), 10));
+      scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.3, 0.9))).toFixed(3);
     },
   });
 }
@@ -444,7 +484,8 @@ export function mountP03(sec, ch, _store, motion) {
 
   chartWrap.appendChild(svg);
   body.appendChild(chartWrap);
-  inner.appendChild(body);
+  const scrollCue = makeScrollCue('继续向下滑动', motion);
+  inner.append(body, scrollCue);
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
@@ -488,6 +529,7 @@ export function mountP03(sec, ch, _store, motion) {
         txt.setAttribute('fill', k === activeKey ? 'var(--svg-ink)' : 'var(--svg-muted)');
       });
       bulletEls.forEach(({ el, anchor }) => el.classList.toggle('is-lit', activeKey === anchor));
+      scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.3, 0.9))).toFixed(3);
     },
   });
 }

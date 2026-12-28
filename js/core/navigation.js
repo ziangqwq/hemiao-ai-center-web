@@ -173,7 +173,7 @@ export function createNavigationEngine({ store, stageEl, motion }) {
       themeMeta.setAttribute('content', theme === 'dark' ? '#080A0D' : '#F3F8F9');
     }
     if (whisperThemeLabel) {
-      whisperThemeLabel.textContent = theme === 'dark' ? '宣纸昼' : '黑曜石';
+      whisperThemeLabel.textContent = theme === 'dark' ? '昼' : '夜';
     }
   }
 
@@ -251,7 +251,8 @@ export function createNavigationEngine({ store, stageEl, motion }) {
       t.el.setAttribute('data-current', String((chapter.actTitle || chapter.sectionTitle) === t.section));
     });
     if (whisperIndicator) {
-      whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${chapter.actShort || chapter.sectionTitle}`;
+      const actLabel = (chapter.actShort || chapter.sectionTitle || '').replace(/^第[一二三四]篇\s*·\s*/, '');
+      whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${actLabel}`;
     }
     if (topbarIndicator) {
       topbarIndicator.textContent = `P${numStr} / ${CHAPTERS.length}`;

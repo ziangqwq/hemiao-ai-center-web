@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V9.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V9.1.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,13 @@
 - **明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V9.1.0 极简开场与底部浮标升级亮点
+
+- **移除 P01 `开启汇报 →` 按钮**，前 3 页（P01–P03）新增醒目纯 CSS 零 `rAF` **下滑视觉指引胶囊（`.scroll-cue`）**（动态鼠标滚轮 + 错落双向下箭头，点击直达下一幕）。
+- **重构底部 Whisper Dock**：移除 `开始/暂停`、`目录`、`自由长卷` 三个按钮，仅保留 **`‹ 01 / 14 · 为什么建 › | ☀ 昼 ⛶`**（实测 `266×34px` 毛玻璃浮标，键盘 `G`/`M` 目录、`P` 暂停、`V` 长卷切换及右侧 `.arch-rail` 完整保留）。
 
 ---
 
@@ -59,5 +66,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v9.0.0）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v9.1.0）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)
