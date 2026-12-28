@@ -323,7 +323,7 @@ export function mountP07(sec, ch, store, motion) {
   // Subtle rising growth polyline spanning behind/above the 3 pedestals
   const riseSvg = s('svg', {
     className: 'p07-rise-svg',
-    viewBox: '0 0 900 46',
+    viewBox: '0 0 1000 32',
     preserveAspectRatio: 'none',
     'aria-hidden': 'true',
   }, [
@@ -331,18 +331,17 @@ export function mountP07(sec, ch, store, motion) {
       className: 'm-draw',
       pathLength: '1',
       style: '--m-delay:260ms',
-      d: 'M140,38 L450,24 L760,8',
+      d: 'M156,26 L500,17 L844,6',
       fill: 'none',
       stroke: 'var(--line-cyan)',
       'stroke-width': '1.35',
-      'vector-effect': 'non-scaling-stroke',
     }),
   ]);
   const riseWrap = h('div', { className: 'p07-rise-wrap', 'aria-hidden': 'true' }, [
     riseSvg,
-    h('span', { className: 'p07-rise-dot m-settle', style: 'left:15.55%;top:82.6%;--m-delay:380ms' }),
-    h('span', { className: 'p07-rise-dot m-settle', style: 'left:50%;top:52.2%;--m-delay:540ms' }),
-    h('span', { className: 'p07-rise-dot is-amber m-settle', style: 'left:84.44%;top:17.4%;--m-delay:700ms' }),
+    h('span', { className: 'p07-rise-dot m-settle', style: 'left:15.6%;top:81.25%;--m-delay:380ms' }),
+    h('span', { className: 'p07-rise-dot m-settle', style: 'left:50%;top:53.1%;--m-delay:540ms' }),
+    h('span', { className: 'p07-rise-dot is-amber m-settle', style: 'left:84.4%;top:18.75%;--m-delay:700ms' }),
   ]);
   body.appendChild(riseWrap);
 
