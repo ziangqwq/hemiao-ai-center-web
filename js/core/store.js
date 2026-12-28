@@ -1,6 +1,8 @@
 /**
- * store.js — V4.0.0 Streamlined 18-Group / 31-Key Reactive AppStore
- * Removed legacy V3 keys: p13Approved, p08Redline, p10Preview, p11ProbeAll, p11Flipped.
+ * store.js — V4.1.0 Reactive AppStore (19 groups / 31 keys)
+ * V4.1.0: + motionMode / motionPaused; − p08ShowRedline (red line is always on) /
+ *         − p10Expanded (accordion replaced by auto-cycling detail band → p10Focus).
+ * Guide "seen" flags live in sessionStorage (`hm-guide:*`), not in the store.
  */
 
 const VALID_MODES = new Set(['deck', 'scroll']);
@@ -17,6 +19,9 @@ export function createStore(initial = {}) {
     // 3. drawerOpen / reducedMotion
     drawerOpen: false,
     reducedMotion: Boolean(initial.reducedMotion),
+    // 3b. Living Motion: 'full' | 'calm' | 'off' and global pause (P key)
+    motionMode: 'full',
+    motionPaused: false,
     // 4. P01
     p01Hotspot: 'exhibit',
     // 5. P02
@@ -44,12 +49,11 @@ export function createStore(initial = {}) {
     p07HighScenario: 0,
     // 13. P08
     p08Principle: 0,
-    p08ShowRedline: false,
     // 14. P09
     p09Role: 'all',
     p09Guardrail: -1,
     // 15. P10
-    p10Expanded: -1,
+    p10Focus: 0,
     // 16. P11
     p11ShowProbe: false,
     p11RowProbe: [false, false, false, false],

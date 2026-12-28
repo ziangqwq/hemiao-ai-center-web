@@ -1,10 +1,11 @@
 /**
- * app.js — V4.0.0 Zero-Dependency Bootstrap (fx-engine.js removed)
+ * app.js — V4.1.0 Zero-Dependency Bootstrap (+ Living Motion Director)
  */
 
 import { CHAPTERS } from './data/chapters.js';
 import { createStore } from './core/store.js';
 import { createNavigationEngine } from './core/navigation.js';
+import { createMotionDirector, resolveMotionMode } from './core/motion.js';
 import { mountP01, mountP02, mountP03, mountP04, mountP05 } from './scenes/scenes-a.js';
 import { mountP06, mountP07, mountP08, mountP09 } from './scenes/scenes-b.js';
 import { mountP10, mountP11, mountP12, mountP13, mountP14 } from './scenes/scenes-c.js';
@@ -46,7 +47,7 @@ function resolveInitialConfig() {
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
-  return { mode, theme, activeChapter, reducedMotion };
+  return { mode, theme, activeChapter, reducedMotion, motionMode: resolveMotionMode() };
 }
 
 function bootstrap() {
@@ -60,6 +61,8 @@ function bootstrap() {
     mq.addEventListener?.('change', (e) => store.setState({ reducedMotion: e.matches }));
   }
 
+  const motion = createMotionDirector({ store, stageEl });
+
   CHAPTERS.forEach((chapter) => {
     const sec = document.createElement('section');
     sec.id = chapter.id;
@@ -70,12 +73,13 @@ function bootstrap() {
 
     const mounter = MOUNTERS[chapter.id];
     if (typeof mounter === 'function') {
-      mounter(sec, chapter, store);
+      mounter(sec, chapter, store, motion);
     }
   });
 
   const nav = createNavigationEngine({ store, stageEl });
   nav.start();
+  motion.start();
 }
 
 if (document.readyState === 'loading') {

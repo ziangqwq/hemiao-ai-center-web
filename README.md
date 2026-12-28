@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V4.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V4.1.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 Web 技术栈构建，以 **Apple Keynote 深黑曜石 × 矿石青品牌基因** 实现克制、建筑级、零“AI 科幻套路”的沉浸式路演与手机微信端自由滑屏双体验。
 
@@ -13,11 +13,18 @@
 - **桌面明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=deck&theme=light#p01
 - **手机 / 长卷自由滑屏模式**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=scroll&theme=dark#p01
 
-*(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light#p01..p14` 支持精准分享到任意章节、主题与浏览模式。)*
+*(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
 
 ---
 
-## V4.0.0 核心亮点
+## V4.1.0「Living Motion」核心亮点
+
+1. **14 / 14 幕自动演播 + 克制 Apple Keynote 美学**：新增零依赖动效导演引擎 [motion.js](./js/core/motion.js) 与 8 种标准动效原语（`rise/draw/flow/grow/morph/cascade/focus/settle`），杜绝“AI 科幻粒子/霓虹”装饰，全站零 `rAF` / 零 `setInterval` 循环，非当前幕动画隔离为 `0`。
+2. **自动播放循环 + 随时接管**：原需点击浏览的内容全部升级为 `AutoCycle` 自动演播与循环，用户悬停/点击/拖动/聚焦立即接管，静置 **8s** 自动恢复。
+3. **6 项保留交互 + 三级视觉指引**：P04 滑块演化、P05 立体拆解、P06 角色反选、P07 深入体验微实验弹窗（卡片内已内嵌自动运行迷你演示）、P11 防线/追问切换、P12 月份探针拖动，统一配备 L1 常驻青点、L2 首次幽灵手势示范（`sessionStorage` 去重）与 L3 空闲提醒。
+4. **3 项体验精修与路演控场**：P06 升级真闭环回流弧（移除播放按钮）、P08 政策红线常驻展示、P10 改为固定高度详情带（零版面跳动）；新增 `P` 键一键冻结/恢复全站动效、顶部 `1px` 进度线 6 篇章刻度点与跨篇章过场幕布。
+
+## V4.0.0 基础能力
 
 1. **彻底“去 AI 味”的克制高级美学**：移除全屏粒子星网、64px 监控网格、霓虹发光边框、光标聚光玻璃盒、彩虹渐变文字、礼花爆点与假数字滚轮；静息态 **`0` 个常驻 `rAF`**，全站纯事件驱动、首帧数字精准直出（`2030`、`47 项`）。
 2. **双主题 23 语义令牌系统（快捷键 `T`）**：主默认 **Apple Keynote Obsidian（`#080A0D`）** 配合矿石青（`#3BB8C3` / `#62D0DA`）、暖铜琥珀（`#E59445` / `#F0A960`）与独立朱砂警红（`#E06363`，仅限 P09/P11）；一键无缝切换至 1:1 贴合升级版 PPTX 的 **青白瓷宣昼（`#F3F8F9`）**。
@@ -42,6 +49,7 @@
 | `Home` / `End` | 跳转首幕 `P01` / 尾幕 `P14` |
 | `1` – `9` | 直达对应 `P01` – `P09` |
 | `G` 或 `M` | 打开 / 关闭 6 篇章全景目录抽屉 |
+| `P` | 暂停 / 恢复全站自动演示与循环动效 |
 | `V` | 切换 **全屏路演（`deck`）** / **长卷滑屏（`scroll`）** 模式 |
 | `T` | 切换 **深黑曜石（`dark`）** / **青白瓷宣昼（`light`）** 主题 |
 | `F` | 进入 / 退出浏览器全屏沉浸模式 |
@@ -58,25 +66,30 @@ hemiao-ai-center-web/
 ├── .gitignore                  # Git 忽略规则
 ├── LICENSE                     # MIT 开源许可证
 ├── README.md                   # 项目说明与快速上手
-├── WHITEPAPER.md               # 项目完整白皮书（v4.0.0，随每次迭代同步维护）
+├── WHITEPAPER.md               # 项目完整白皮书（v4.1.0，随每次迭代同步维护）
 ├── assets/
 │   ├── cover_hero_dark.jpg     # 暗调羽化挑高中庭封面图（dark 主题，1200×900）
 │   └── cover_hero_blended.jpg  # 瓷白融合挑高中庭封面图（light 主题，对齐 PPTX v3）
 ├── css/
 │   ├── tokens.css              # 23 双主题语义设计令牌、跨平台零 CDN 字体栈与动效变量
 │   ├── layout.css              # 静态天光舞台、纯 GPU 转场、Whisper Bar、Topbar、6 篇章目录与 Sheet
-│   └── scenes.css              # P01–P14 极简建筑感专属样式与移动端响应式规则
+│   ├── scenes.css              # P01–P14 极简建筑感专属样式与移动端响应式规则
+│   ├── motion.css              # Living Motion 8 种原语、三级指引、章节过场与降级规则
+│   ├── motion-a.css            # P01–P05 动效与微布局样式
+│   ├── motion-b.css            # P06–P09 动效与 P07 内嵌迷你演示样式
+│   └── motion-c.css            # P10–P14 动效与固定高度详情带样式
 └── js/
     ├── app.js                  # 启动编排、URL 参数解析与 14 幕挂载入口
     ├── data/
     │   └── chapters.js         # 深度冻结的 P01–P14 唯一真源数据（已对齐 PPTX v3）
     ├── core/
-    │   ├── store.js            # 精简 18 组 / 31 键响应式状态容器
-    │   └── navigation.js       # 双模式引擎、修复版 ScrollSpy/Reveal、inert 弹窗与闲置淡隐
+    │   ├── store.js            # 19 组 / 31 键响应式状态容器
+    │   ├── navigation.js       # 双模式引擎、ScrollSpy/Reveal、inert 弹窗与 6 篇章刻度点
+    │   └── motion.js           # 动效导演、AutoCycle、Guide、章节过场与 P 键暂停
     └── scenes/
-        ├── scenes-a.js         # P01–P05 交互场景实现
-        ├── scenes-b.js         # P06–P09 交互场景实现
-        └── scenes-c.js         # P10–P14 交互场景实现
+        ├── scenes-a.js         # P01–P05 交互与动效场景
+        ├── scenes-b.js         # P06–P09 交互与动效场景
+        └── scenes-c.js         # P10–P14 交互与动效场景
 ```
 
 ---

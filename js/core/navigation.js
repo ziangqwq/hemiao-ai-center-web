@@ -1,5 +1,7 @@
 /**
- * navigation.js — V4.0.0 Dual-Engine Controller (Deck ⇄ Scroll)
+ * navigation.js — V4.1.0 Dual-Engine Controller (Deck ⇄ Scroll)
+ * - V4.1.0: section ticks on the progress hairline; scene play/stop lifecycle
+ *   (scene:enter / scene:leave) is owned by js/core/motion.js
  * - Pure GPU visibility/opacity/translate3d transitions (zero blur)
  * - Fixed Scroll Reveal (threshold: 0.01 + adjacent pre-reveal + 300ms safety net)
  * - Mid-band ScrollSpy (-40% 0px -40% 0px, threshold: 0)
@@ -94,6 +96,26 @@ export function createNavigationEngine({ store, stageEl }) {
 
   function refreshSceneRefs() {
     sceneEls = Array.from(stageEl.querySelectorAll('.scene'));
+  }
+
+  /* V4.1.0: section ticks on the 1px progress hairline */
+  const progressTicks = [];
+  function buildProgressTicks() {
+    const track = document.querySelector('.progress-track');
+    if (!track) return;
+    track.querySelectorAll('.progress-tick').forEach((t) => t.remove());
+    progressTicks.length = 0;
+    let prevSection = '';
+    CHAPTERS.forEach((ch, i) => {
+      if (ch.sectionTitle !== prevSection && /^\d{2}/.test(ch.sectionTitle)) {
+        const tick = document.createElement('span');
+        tick.className = 'progress-tick';
+        tick.style.left = `${(((i + 1) / CHAPTERS.length) * 100).toFixed(3)}%`;
+        track.appendChild(tick);
+        progressTicks.push({ el: tick, start: i, section: ch.sectionTitle });
+      }
+      prevSection = ch.sectionTitle;
+    });
   }
 
   function syncURL(state) {
@@ -193,6 +215,10 @@ export function createNavigationEngine({ store, stageEl }) {
     if (progressBar) {
       progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
     }
+    progressTicks.forEach((t) => {
+      t.el.setAttribute('data-on', String(idx >= t.start));
+      t.el.setAttribute('data-current', String(chapter.sectionTitle === t.section));
+    });
     if (whisperIndicator) {
       whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${chapter.sectionTitle}`;
     }
@@ -532,6 +558,7 @@ export function createNavigationEngine({ store, stageEl }) {
 
   function start() {
     buildDrawer();
+    buildProgressTicks();
     refreshSceneRefs();
     bindControls();
 

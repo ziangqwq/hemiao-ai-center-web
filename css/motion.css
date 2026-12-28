@@ -1,0 +1,458 @@
+/* ==========================================================================
+   motion.css — V4.1.0 "Living Motion" shared motion system
+   --------------------------------------------------------------------------
+   Contract (read before authoring scene motion):
+   • Every scene <section> gets [data-play] while it is playing and
+     [data-loop] when continuous loops are allowed (motion = full).
+   • Optional [data-m] blocks inside a scene are additionally gated by their
+     own viewport entry in scroll mode; until then their animations are held
+     on frame 0 (hidden) — no "final frame → hidden" flash.
+   • Base styles ALWAYS describe the final frame. Keyframes animate FROM the
+     hidden state with `animation-fill-mode: both`. So motion=off, reduced
+     motion and print simply show the finished, fully readable page.
+   • Only transform / opacity / SVG stroke-dashoffset are animated.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  --m-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-ease-inout: cubic-bezier(0.37, 0, 0.63, 1);
+  --m-ease-settle: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --m-dur-enter: 720ms;
+  --m-dur-draw: 1400ms;
+  --m-dur-cycle: 3600ms;
+  --m-dur-loop-slow: 14s;
+  --m-stagger: 70ms;
+}
+
+/* ------------------------------------------------- global kill switches */
+html[data-motion="off"] .exhibition-stage *,
+html[data-motion="off"] .exhibition-stage *::before,
+html[data-motion="off"] .exhibition-stage *::after {
+  animation: none !important;
+}
+
+html[data-motion-paused] .exhibition-stage *,
+html[data-motion-paused] .exhibition-stage *::before,
+html[data-motion-paused] .exhibition-stage *::after,
+[data-m]:not([data-play]) *,
+[data-m]:not([data-play]) *::before,
+[data-m]:not([data-play]) *::after {
+  animation-play-state: paused !important;
+}
+
+/* ------------------------------------------------ entrance primitives */
+/* rise — mask reveal: wrap content in .m-mask > .m-rise */
+.m-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.m-mask--block { display: block; }
+.m-rise { display: inline-block; }
+[data-play] .m-rise {
+  animation: m-rise var(--m-dur-enter) var(--m-ease-out) var(--m-delay, 0ms) both;
+}
+
+/* up — fade + lift */
+[data-play] .m-up {
+  animation: m-up var(--m-dur-enter) var(--m-ease-out) var(--m-delay, 0ms) both;
+}
+/* fade */
+[data-play] .m-fade {
+  animation: m-fade 600ms ease var(--m-delay, 0ms) both;
+}
+/* left / right — horizontal push */
+[data-play] .m-left {
+  animation: m-left var(--m-dur-enter) var(--m-ease-out) var(--m-delay, 0ms) both;
+}
+[data-play] .m-right {
+  animation: m-right var(--m-dur-enter) var(--m-ease-out) var(--m-delay, 0ms) both;
+}
+/* settle — pop with a 4% overshoot */
+[data-play] .m-settle {
+  animation: m-settle 620ms var(--m-ease-settle) var(--m-delay, 0ms) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* grow — from a baseline */
+[data-play] .m-grow-x {
+  animation: m-grow-x 900ms var(--m-ease-out) var(--m-delay, 0ms) both;
+  transform-origin: left center;
+  transform-box: fill-box;
+}
+[data-play] .m-grow-y {
+  animation: m-grow-y 900ms var(--m-ease-out) var(--m-delay, 0ms) both;
+  transform-origin: center bottom;
+  transform-box: fill-box;
+}
+/* draw — SVG strokes. Give the element pathLength="1". */
+.m-draw {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+[data-play] .m-draw {
+  animation: m-draw var(--m-dur-draw) var(--m-ease-out) var(--m-delay, 0ms) both;
+}
+
+@keyframes m-rise   { from { transform: translate3d(0, 105%, 0); } to { transform: none; } }
+@keyframes m-up     { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
+@keyframes m-fade   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-left   { from { opacity: 0; transform: translate3d(-24px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes m-right  { from { opacity: 0; transform: translate3d(24px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes m-settle { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes m-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes m-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes m-draw   { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* --------------------------------------------------- loop primitives */
+[data-loop] .m-breathe {
+  animation: m-breathe 3.2s var(--m-ease-inout) var(--m-delay, 0ms) infinite;
+}
+[data-loop] .m-float {
+  animation: m-float 6s var(--m-ease-inout) var(--m-delay, 0ms) infinite;
+}
+[data-loop] .m-ripple {
+  animation: m-ripple 2.8s var(--m-ease-out) var(--m-delay, 0ms) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* dashed line that keeps flowing (give stroke-dasharray yourself) */
+[data-loop] .m-dash-flow {
+  animation: m-dash-flow 1.6s linear infinite;
+}
+
+@keyframes m-breathe   { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes m-float     { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -6px, 0); } }
+@keyframes m-ripple    { 0% { opacity: 0.7; transform: scale(0.6); } 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes m-dash-flow { to { stroke-dashoffset: -24; } }
+
+/* ------------------------------------------- AutoCycle countdown bar */
+/* Put <span class="m-cycle-bar"></span> inside a focusable item.
+   It fills while [data-cycle="run"] and the item is active. */
+.m-cycle-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--accent-cyan);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.m-cycle-bar--amber { background: var(--accent-amber); }
+.m-cycle-bar--vertical {
+  left: 0;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  height: auto;
+  transform: scaleY(0);
+  transform-origin: center top;
+}
+
+[data-cycle="run"] [data-active="true"] .m-cycle-bar,
+[data-cycle="run"] .is-active .m-cycle-bar,
+[data-cycle="run"][data-active="true"] .m-cycle-bar {
+  opacity: 1;
+  animation: m-cycle var(--cycle-dur, 3600ms) linear both;
+}
+[data-cycle="run"] [data-active="true"] .m-cycle-bar--vertical,
+[data-cycle="run"] .is-active .m-cycle-bar--vertical {
+  animation-name: m-cycle-y;
+}
+[data-cycle="manual"] [data-active="true"] .m-cycle-bar,
+[data-cycle="manual"] .is-active .m-cycle-bar {
+  opacity: 0.35;
+  transform: none;
+}
+@keyframes m-cycle   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-cycle-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* --------------------------------------------- L1 · affordance marks */
+/* A tiny cyan dot that says "this is interactive". */
+.m-aff-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 0 3px var(--accent-cyan-soft);
+  flex: none;
+  vertical-align: middle;
+}
+[data-loop] .m-aff-dot {
+  animation: m-breathe 2.4s var(--m-ease-inout) infinite;
+}
+/* Persistent hint label, e.g. "拖动查看" */
+.m-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+  letter-spacing: 0;
+}
+.m-hint svg { flex: none; color: var(--accent-cyan-text); }
+
+/* --------------------------------- L2 / L3 · ghost-hand guide overlay */
+.m-guide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 360ms ease, visibility 0s linear 360ms;
+}
+.m-guide[data-show] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 360ms ease, visibility 0s;
+}
+.m-guide[data-done] { display: none; }
+
+.m-guide__hand,
+.m-guide__ring {
+  position: absolute;
+  left: var(--gx);
+  top: var(--gy);
+}
+.m-guide__ring {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-cyan);
+  opacity: 0;
+}
+.m-guide__hand {
+  width: 30px;
+  height: 30px;
+  margin: -4px 0 0 -12px;
+  color: var(--ink-primary);
+  opacity: 0;
+}
+.m-guide__hand svg {
+  display: block;
+  fill: var(--bg-canvas);
+  fill-opacity: 0.55;
+}
+.m-guide__chip {
+  position: absolute;
+  left: var(--gx);
+  top: var(--gy);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface-hud);
+  border: 1px solid var(--line-cyan);
+  color: var(--ink-primary);
+  font-size: 12.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  letter-spacing: 0;
+  transform: translate(-50%, calc(-100% - 30px));
+}
+.m-guide--chip-bottom .m-guide__chip { transform: translate(-50%, 40px); }
+.m-guide--chip-left .m-guide__chip { transform: translate(calc(-100% - 28px), -50%); }
+.m-guide--chip-right .m-guide__chip { transform: translate(28px, -50%); }
+.m-guide__chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  flex: none;
+}
+
+.m-guide[data-show] .m-guide__chip {
+  animation: m-guide-chip 520ms var(--m-ease-out) both;
+}
+.m-guide--chip-bottom[data-show] .m-guide__chip { animation-name: m-guide-chip-b; }
+.m-guide--chip-left[data-show] .m-guide__chip,
+.m-guide--chip-right[data-show] .m-guide__chip { animation-name: m-fade; }
+.m-guide[data-show] .m-guide__chip-dot {
+  animation: m-breathe 1.8s var(--m-ease-inout) infinite;
+}
+.m-guide--tap[data-show] .m-guide__hand {
+  animation: m-guide-tap 2.2s var(--m-ease-inout) 200ms 3 both;
+}
+.m-guide--tap[data-show] .m-guide__ring {
+  animation: m-guide-tap-ring 2.2s var(--m-ease-out) 200ms 3 both;
+}
+.m-guide--drag[data-show] .m-guide__hand {
+  animation: m-guide-drag 2.8s var(--m-ease-inout) 200ms 3 both;
+}
+.m-guide--drag[data-show] .m-guide__ring {
+  animation: m-guide-drag-ring 2.8s var(--m-ease-inout) 200ms 3 both;
+}
+/* L3 idle nudge: the ring pulses twice more */
+.m-guide[data-nudge] .m-guide__ring {
+  animation: m-guide-nudge 1.4s var(--m-ease-out) 2 both !important;
+}
+
+@keyframes m-guide-chip   { from { opacity: 0; transform: translate(-50%, calc(-100% - 20px)); } to { opacity: 1; transform: translate(-50%, calc(-100% - 30px)); } }
+@keyframes m-guide-chip-b { from { opacity: 0; transform: translate(-50%, 30px); } to { opacity: 1; transform: translate(-50%, 40px); } }
+@keyframes m-guide-tap {
+  0%   { opacity: 0; transform: translate3d(14px, 18px, 0); }
+  20%  { opacity: 1; transform: translate3d(0, 0, 0); }
+  38%  { opacity: 1; transform: translate3d(0, 0, 0) scale(0.88); }
+  52%  { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  80%  { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0; transform: translate3d(10px, 14px, 0); }
+}
+@keyframes m-guide-tap-ring {
+  0%, 36% { opacity: 0; transform: scale(0.4); }
+  40%     { opacity: 0.9; transform: scale(0.6); }
+  80%     { opacity: 0; transform: scale(1.7); }
+  100%    { opacity: 0; transform: scale(1.7); }
+}
+@keyframes m-guide-drag {
+  0%   { opacity: 0; transform: translate3d(0, 14px, 0); }
+  14%  { opacity: 1; transform: translate3d(0, 0, 0); }
+  24%  { opacity: 1; transform: translate3d(0, 0, 0) scale(0.9); }
+  70%  { opacity: 1; transform: translate3d(var(--gdx), var(--gdy), 0) scale(0.9); }
+  80%  { opacity: 1; transform: translate3d(var(--gdx), var(--gdy), 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(var(--gdx), calc(var(--gdy) + 14px), 0); }
+}
+@keyframes m-guide-drag-ring {
+  0%, 20% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.5); }
+  26%     { opacity: 0.9; transform: translate3d(0, 0, 0) scale(0.8); }
+  70%     { opacity: 0.9; transform: translate3d(var(--gdx), var(--gdy), 0) scale(0.8); }
+  82%     { opacity: 0; transform: translate3d(var(--gdx), var(--gdy), 0) scale(1.6); }
+  100%    { opacity: 0; transform: translate3d(var(--gdx), var(--gdy), 0) scale(1.6); }
+}
+@keyframes m-guide-nudge {
+  0%   { opacity: 0.9; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(2); }
+}
+
+html[data-motion="off"] .m-guide__hand,
+html[data-motion="off"] .m-guide__ring { display: none; }
+html[data-motion="off"] .m-guide__chip { animation: none !important; }
+
+@media (max-width: 760px) {
+  .m-guide__chip {
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+    text-align: center;
+    left: clamp(22%, var(--gx), 78%);
+  }
+}
+
+/* ------------------------------------------------ chapter curtain */
+.chapter-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-canvas);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.chapter-curtain[data-show] {
+  visibility: visible;
+  animation: m-curtain 1250ms linear both;
+}
+.chapter-curtain__inner {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.chapter-curtain__num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(72px, 9vw, 132px);
+  line-height: 1;
+  color: var(--accent-cyan-text);
+  letter-spacing: 0.02em;
+}
+.chapter-curtain__label {
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 2.8vw, 40px);
+  line-height: 1.2;
+  color: var(--ink-primary);
+  letter-spacing: 0.06em;
+}
+.chapter-curtain__rule {
+  display: block;
+  width: 160px;
+  height: 1px;
+  background: var(--line-cyan);
+  transform-origin: center;
+}
+.chapter-curtain[data-show] .chapter-curtain__num {
+  animation: m-curtain-rise 700ms var(--m-ease-out) 40ms both;
+}
+.chapter-curtain[data-show] .chapter-curtain__label {
+  animation: m-curtain-rise 700ms var(--m-ease-out) 120ms both;
+}
+.chapter-curtain[data-show] .chapter-curtain__rule {
+  animation: m-grow-x-c 800ms var(--m-ease-out) 180ms both;
+}
+@keyframes m-curtain {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  48%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes m-curtain-rise { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: none; } }
+@keyframes m-grow-x-c { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ------------------------------------------ progress section ticks */
+.progress-tick {
+  position: absolute;
+  top: -1px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  transition: background-color 240ms ease, transform 240ms var(--m-ease-out);
+}
+.progress-tick[data-on="true"] { background: var(--accent-cyan); }
+.progress-tick[data-current="true"] { transform: scale(1.6); }
+
+/* ----------------------------------------- whisper bar motion toggle */
+.whisper-btn[data-action="motion"] .icon-play { display: none; }
+.whisper-btn[data-action="motion"][data-paused="true"] .icon-play { display: block; }
+.whisper-btn[data-action="motion"][data-paused="true"] .icon-pause { display: none; }
+.whisper-btn[data-action="motion"][data-paused="true"] { color: var(--accent-amber-text); }
+html[data-motion="off"] .whisper-btn[data-action="motion"] { display: none; }
+
+/* --------------------------------------------- reduced motion / print */
+@media (prefers-reduced-motion: reduce) {
+  .exhibition-stage *,
+  .exhibition-stage *::before,
+  .exhibition-stage *::after,
+  .chapter-curtain,
+  .chapter-curtain * {
+    animation: none !important;
+  }
+  .chapter-curtain { display: none; }
+  .m-guide__hand,
+  .m-guide__ring { display: none; }
+}
+
+@media print {
+  .exhibition-stage *,
+  .exhibition-stage *::before,
+  .exhibition-stage *::after {
+    animation: none !important;
+  }
+  .m-guide,
+  .chapter-curtain,
+  .m-cycle-bar { display: none !important; }
+}

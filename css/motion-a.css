@@ -1,0 +1,216 @@
+/* ==========================================================================
+   motion-a.css — V4.1.0 Living Motion styles for P01–P05
+   Base styles = complete final frame; keyframes strictly scoped to
+   [data-play] / [data-loop]. Only transform / opacity / stroke-dashoffset.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------- P01 */
+.scene--p01[data-play] .p01-hero-img {
+  animation: p01-push-in 2400ms var(--m-ease-out) both;
+}
+.scene--p01[data-loop] .p01-hero-img {
+  animation:
+    p01-push-in 2400ms var(--m-ease-out) both,
+    p01-breathe-zoom 14s var(--m-ease-inout) 2400ms infinite alternate;
+}
+@keyframes p01-push-in {
+  from { transform: scale(1.08); }
+  to   { transform: scale(1); }
+}
+@keyframes p01-breathe-zoom {
+  from { transform: scale(1); }
+  to   { transform: scale(1.035); }
+}
+
+.p01-leader-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.p01-leader-line {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+  opacity: 0.72;
+}
+.scene--p01[data-play] .p01-leader-line {
+  animation: m-draw 900ms var(--m-ease-out) 600ms both;
+}
+.scene--p01[data-play] .p01-leader-line.is-drawing {
+  animation: m-draw 620ms var(--m-ease-out) both;
+}
+
+.p01-reticle__pulse {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-cyan-text);
+  opacity: 0;
+  pointer-events: none;
+}
+.scene--p01[data-loop] .p01-reticle[data-active="true"] .p01-reticle__pulse {
+  animation: m-ripple 2.4s var(--m-ease-out) infinite;
+}
+
+.p01-caption,
+.p01-mob-tab {
+  position: relative;
+}
+.p01-caption .m-cycle-bar {
+  bottom: -1px;
+}
+.p01-cap-swap {
+  animation: p01-cap-swap 340ms var(--m-ease-out) both;
+}
+@keyframes p01-cap-swap {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+.p01-next-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin-top: clamp(10px, 2vh, 22px);
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-state) ease;
+}
+.p01-next-cue:hover { color: var(--accent-cyan-text); }
+.scene--p01[data-loop] .p01-next-cue svg {
+  animation: p01-cue-drop 2.4s var(--m-ease-inout) infinite;
+}
+@keyframes p01-cue-drop {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.6; }
+  50%      { transform: translate3d(0, 5px, 0); opacity: 1; }
+}
+html[data-mode="scroll"] .p01-next-cue { display: none; }
+
+/* ------------------------------------------------------------------- P02 */
+.p02-converge-wrap {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  pointer-events: none;
+}
+.p02-converge-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.p02-token.is-space {
+  display: inline-block;
+  transform-origin: center;
+}
+.p02-col {
+  position: relative;
+}
+.p02-col .m-cycle-bar {
+  bottom: 0;
+}
+
+/* ------------------------------------------------------------------- P03 */
+.p03-scan-line {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(118px, 0, 0);
+}
+.scene--p03[data-loop] .p03-chart-wrap[data-cycle="run"] .p03-scan-line,
+.scene--p03[data-loop] .p03-chart-wrap[data-cycle="idle"] .p03-scan-line {
+  animation: p03-scan 9s linear 1200ms infinite;
+}
+@keyframes p03-scan {
+  0%   { opacity: 0; transform: translate3d(118px, 0, 0); }
+  6%   { opacity: 0.85; transform: translate3d(118px, 0, 0); }
+  92%  { opacity: 0.85; transform: translate3d(865px, 0, 0); }
+  100% { opacity: 0; transform: translate3d(865px, 0, 0); }
+}
+.p03-probe-line {
+  transition: transform 380ms var(--m-ease-out), opacity 240ms ease;
+}
+
+/* ------------------------------------------------------------------- P04 */
+.p04-arc-circle {
+  transition: stroke-dashoffset 220ms linear, stroke 280ms ease;
+}
+.p04-scrub-host {
+  position: relative;
+  overflow: visible;
+}
+/* Float the P04 guide chip cleanly in open space above the segmented switch */
+.p04-scrub-host .m-guide__chip {
+  background: var(--surface-elevated);
+  transform: translate(-50%, calc(-100% - 76px));
+}
+.p04-scrub-host .m-guide[data-show] .m-guide__chip {
+  animation-name: p04-guide-chip;
+}
+@keyframes p04-guide-chip {
+  from { opacity: 0; transform: translate(-50%, calc(-100% - 66px)); }
+  to   { opacity: 1; transform: translate(-50%, calc(-100% - 76px)); }
+}
+.p04-row .p04-old,
+.p04-row .p04-new {
+  transition: opacity 320ms var(--m-ease-out), transform 340ms var(--m-ease-out), color 280ms ease;
+}
+.p04-row.is-upgraded .p04-old {
+  opacity: 0.42;
+  transform: translate3d(-4px, 0, 0);
+}
+.p04-row.is-upgraded .p04-new {
+  transform: translate3d(4px, 0, 0);
+}
+.p04-ring-pulse {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------- P05 */
+.p05-explode-host {
+  position: relative;
+  display: inline-flex;
+  overflow: visible;
+}
+.p05-explode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.iso-drop {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.scene--p05[data-play] .iso-drop {
+  animation: p05-drop 680ms var(--m-ease-settle) var(--m-delay, 0ms) both;
+}
+@keyframes p05-drop {
+  from { opacity: 0; transform: translate3d(0, -24px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+.p05-ruler-seg,
+.p05-mob-btn {
+  position: relative;
+}
+.p05-detail-swap {
+  animation: p05-det-swap 320ms var(--m-ease-out) both;
+}
+@keyframes p05-det-swap {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Mobile refinements */
+@media (max-width: 760px) {
+  .p01-leader-svg { display: none; }
+  .p01-next-cue { display: none; }
+  .p02-converge-wrap { height: 28px; }
+}
