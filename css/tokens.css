@@ -99,9 +99,9 @@ html[data-theme="dark"] {
   --p05-z4: #14100C;
   --p05-z5: #0E1114;
 
-  /* Architectural watermark opacity tokens (V9.2.0) */
-  --wm-opacity: 0.11;
-  --wm-opacity-p05: 0.13;
+  /* Architectural watermark opacity tokens (V9.3.0) */
+  --wm-opacity: 0.16;
+  --wm-opacity-p05: 0.18;
 }
 
 /* --------------------------------------------------------------------------
@@ -159,9 +159,9 @@ html[data-theme="light"] {
   --p05-z4: #F7F3EC;
   --p05-z5: #F1F3F5;
 
-  /* Architectural watermark opacity tokens (V9.2.0) */
-  --wm-opacity: 0.085;
-  --wm-opacity-p05: 0.10;
+  /* Architectural watermark opacity tokens (V9.3.0) */
+  --wm-opacity: 0.125;
+  --wm-opacity-p05: 0.145;
 }
 
 html {

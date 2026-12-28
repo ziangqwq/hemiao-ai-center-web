@@ -759,6 +759,7 @@ html[data-mode="scroll"] .whisper-bar {
   justify-content: center;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition: background-color var(--dur-state) ease, color var(--dur-state) ease;
 }
 

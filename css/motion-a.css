@@ -217,7 +217,7 @@
   line-height: 0.94;
   letter-spacing: 0.04em;
   color: var(--ink-primary);
-  opacity: var(--wm-opacity-p05, 0.13);
+  opacity: var(--wm-opacity-p05, 0.18);
   user-select: none;
   white-space: nowrap;
 }
@@ -352,7 +352,7 @@
   .p02-converge-wrap { height: 28px; }
 
   .p05-stage--bleed { padding: 18px 4vw; gap: 14px; }
-  .p05-watermark { font-size: 36px; right: 12px; top: 8px; opacity: 0.08; }
+  .p05-watermark { font-size: 36px; right: 12px; top: 8px; opacity: 0.12; }
   .p05-grid-v6 { grid-template-columns: 1fr; gap: 12px; }
   .p05-z6-title { font-size: 20px; }
   .p05-z6-area { font-size: 26px; }

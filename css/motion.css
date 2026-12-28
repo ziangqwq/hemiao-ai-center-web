@@ -343,7 +343,7 @@ html[data-motion="off"] .scroll-cue__chev {
   line-height: 0.9;
   letter-spacing: 0.04em;
   color: var(--ink-primary);
-  opacity: var(--wm-opacity, 0.11);
+  opacity: var(--wm-opacity, 0.16);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
@@ -354,7 +354,7 @@ html[data-motion="off"] .scroll-cue__chev {
     font-size: clamp(44px, 14vw, 72px);
     top: 18px;
     right: 12px;
-    opacity: 0.075;
+    opacity: 0.11;
   }
 }
 
