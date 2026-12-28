@@ -2,7 +2,7 @@
 
 > **文档元信息**
 > - **项目名称**：`hemiao-ai-center-web`（“禾苗智创”青少年AI成长中心交互式 HTML5 数字展厅）
-> - **当前版本**：`v3.0.0`
+> - **当前版本**：`v4.0.0`
 > - **发布状态**：已上线（GitHub Pages 静态托管）
 > - **最后更新**：`2026-12-28`
 > - **代码仓库**：https://github.com/ziangqwq/hemiao-ai-center-web
@@ -31,9 +31,10 @@
 
 | 版本 | 日期 | 阶段定位 | 核心变更与里程碑 |
 | :--- | :--- | :--- | :--- |
-| **`v1.0.0`** | `2026-12-28` | 架构规划基线 | 解析 14 页定稿 PPTX 与原始文稿，确定零外部 CDN、双模式展示、暖白青橙编辑风基线与 14 页交互可视化蓝图（设计阶段，未发布独立代码）。 |
-| **`v2.0.0`** | `2026-12-28` | Teamwork 初版落地与复盘 | 多智能体协同完成 14 页双引擎实现（固定 `1920×1080` 等比缩放舞台 + 移动端 `scroll`），通过 88 项自动化验收；**复盘痛点**：存在 16:9 黑边牢笼感、通篇平涂米白卡片视觉偏静态、缺乏灵动景深与即时物理反馈。 |
-| **`v3.0.0`** | `2026-12-28` | **全出血活体光场全面重构（当前版本）** | 1. **彻底去除黑边**：升级为 `100vw × 100dvh` 全出血舞台 + 3D 方向景深转场（`deck` ⇄ `scroll` 单 DOM 热切换）；<br>2. **双主题系统**：默认「深邃翡翠科创夜（`dark`）」+ 一键「朗润宣纸昼（`light`）」；<br>3. **活体引擎 `LivingCosmos`**：全屏极光柔光球随 14 幕平滑变色、引力星网鼠标连线、点击波纹、P14 上升星雨；<br>4. **物理微交互**：光标聚光边框（`--mx/--my`）、阻尼 3D 倾斜、磁吸按钮、数字滚轮、弹簧微粒爆点；<br>5. **P01–P14 交互重塑**：发光建筑灯箱、三力反应器、双轨光波交汇仪、11 社区星群演进、2.5D 立体分层拆解沙盘、神经导管闭环、三座霓虹微型 AI 实验室、47 项黄金螺旋星阵与红线扫描、双翼权责护盾联动、3D 成果展柜、风险翻转与楼层安全剖面、重叠甘特演播器、审议盖章爆点台、星穹生长收束；<br>6. **多轮 CDP 精修**：内联 SVG Favicon（消除 404）、`.scene-body` 光学居中、P14 孤字换行修复、P05 拆解态后高前低排布与摘要卡、P06 导管垂直光针 flush 对接、P10 `text-wrap: pretty`；<br>7. **文档与发布**：补齐 `.gitignore`、`LICENSE`（MIT）、`README.md` 与本白皮书，发布至 GitHub 公开仓库并启用 GitHub Pages。 |
+| **`v1.0.0`** | `2026-12-28` | 架构规划基线 | 解析 14 页定稿 PPTX 与原始文稿，确立零外部 CDN、双模式展示、暖白青橙编辑风基线与 14 页交互蓝图（设计阶段，未发布独立代码）。 |
+| **`v2.0.0`** | `2026-12-28` | Teamwork 初版落地与复盘 | 完成固定 `1920×1080` 等比缩放舞台 + 移动端 `scroll` 双引擎实现并通过 88 项自动化测试；复盘问题为 16:9 黑边感强、视觉偏静态。 |
+| **`v3.0.0`** | `2026-12-28` | 全出血光场重构与首次发布 | 去除黑边升级为 `100vw × 100dvh` 舞台并上线 GitHub Pages；复盘与实地诊断发现“AI 科幻粒子/霓虹边框/毛玻璃堆砌”审美问题、`animateOdometers` 截屏中间假数、`mobile_p01` 顶栏/图钉裁切及 `mobile_p07` 超长章节空白黑屏缺陷。 |
+| **`v4.0.0`** | `2026-12-28` | **Apple Keynote Obsidian 极简建筑感重构（当前版本）** | 1. **彻底“去 AI 味”**：移除全屏粒子 Canvas、`64px` 网格、光标聚光玻璃盒、单边 `3px` 装饰亮条、3D 倾斜/磁吸、彩虹流光字、礼花爆点、`64px` 背景水印与假数字滚轮，删除 `js/core/fx-engine.js`；<br>2. **双主题 23 语义令牌**：默认 `dark`（Apple Keynote Obsidian `#080A0D`）+ 投影备选 `light`（青白瓷宣昼 `#F3F8F9`，1:1 贴合升级版 PPTX v3，并将 `--ink-muted` 加深至 `#4E6266` 达标 WCAG AA）；<br>3. **6 组 PPTX v3 事实与措辞同步对齐**：补齐 P05 `2A·2B`、P07 高中段“AI+安全/应急”选题池、P08 赛项全称与第 22 项延伸赛项、P09 底线 4 精准表述、P11 `（非获奖数）` 与 5 项完整考核指标、P14 顶部导标与正式双栏落款；<br>4. **P01–P14 非套路化重构与渐进披露**：P01 无框羽化中庭实景 + 十字坐标准星；P05 交互式 100% 面积比例标尺；P07 错落上升三阶台 + 按需 `role="dialog"` 微实验抽屉；P09 一体三列治理表 + 独立朱砂警红底线；P10 开放三列 + 原位 `0fr → 1fr` 手风琴；P12 桌面三栏泳道甘特 ⇄ 移动 6+6 月份芯片与垂直时间轴；P13 非对称 `35/65` 庄重审议台；<br>5. **无障碍与移动端根治**：修复 `mobile_p01` Topbar（3 枚 `44×44px` 纯图标按钮 `gap: 8px` 零截断）与 `2×2` 图下标签条；修复 `mobile_p07`（`threshold: 0.01` + 启动/300ms 兜底揭示 + `-40%` 中带 ScrollSpy）；`progress-hairline` 改用纯 `scaleX`；打开任一 Modal/Sheet 对舞台、`Whisper Bar` 及 `.scroll-topbar` 施加 `inert`；静息态 `rAF = 0`。 |
 
 ### 未来版本记录模板
 
@@ -53,24 +54,24 @@
 - **载体规模与定位**：在街道既有“禾苗之夏”品牌（统筹 11 个社区）基础上，呼应教育部等五部门 2026 年 4 月《“人工智能+教育”行动计划》，建设一个**常态化、全学段、`1000㎡` 实体空间**的青少年 AI 素养培育载体。
 - **核心标语**：“让南湖新区的每一个孩子，在家门口接住AI时代”
 
-### 2.2 P01–P14 逐幕内容索引（严格遵循 14 页定稿 PPTX 对外口径）
+### 2.2 P01–P14 逐幕内容索引（已 100% 对齐升级版 PPTX v3 对外口径）
 
 | 编号 | 所属章节 | 页面标题 | 关键数据 / 结构要点 |
 | :--- | :--- | :--- | :--- |
-| **P01** | 封面 | “禾苗智创”青少年AI成长中心 | 禾苗之夏 · 阵地化升级；教育部“人工智能+教育”行动计划；委托运营管理：嘉兴码赛客科技培训有限公司；4 大空间锚点（观展 / 听课 / 动手 / 共享）。 |
+| **P01** | 封面 | “禾苗智创”青少年AI成长中心 | 禾苗之夏 · 阵地化升级；教育部“人工智能+教育”行动计划；委托运营管理：嘉兴码赛客科技培训有限公司；4 大空间锚点（观展 `150㎡` / 听课 `250㎡` / 动手 `200㎡` / 共享 `150㎡`）。 |
 | **P02** | 01 项目定位 | 不是新建“培训班”，而是 1000㎡ 社区AI实践阵地 | 国家要求（2030 年前 AI 教育基本普及）+ 街道品牌（做实“禾苗之夏”）+ 学校需求（打通成长闭环）汇聚 `1000㎡` 实体空间。 |
 | **P03** | 01 项目定位 | 为什么是现在：一个明确的“窗口期” | 国家课程要求（`2026.04` 五部门发文 → `2030` 基本普及）；浙江升学信号（收紧特长生比例、`2028` 全面停止招收，`2026–2027` 为成果可见度最后两年；**坚持不做“升学捷径”**）。 |
-| **P04** | 01 项目定位 | 不是另起炉灶，而是“禾苗之夏”的品牌升级 | 东栅街道统筹 `11` 个社区跑通公益服务体系；5 维对比升级：时间周期（暑期集中→全年常态）、空间形态（活动/短期课程→`1000㎡` 实体空间）、覆盖学段（普惠体验→小初高分层）、成果出口（参与即完成→白名单竞赛/社区 Demo Day）、品牌关系（既有底色→阵地升级）。 |
-| **P05** | 02 空间与课程 | 1000㎡ 空间布局：观展 · 听课 · 动手三层动线 | 借鉴重庆两江新区礼嘉街道模式，“沃土计划”（普惠科普）与“脱颖计划”（特长培养）双轨并行。6 大功能区合计 `1000㎡`：① AI体验展厅 `150㎡`、② 编程与AI教室（2间）`250㎡`、③ 具身智能与创客工坊 `200㎡`、④ 项目孵化与竞赛空间 `150㎡`、⑤ 公共交流与家长区 `150㎡`、⑥ 办公与教研区 `100㎡`。 |
+| **P04** | 01 项目定位 | 不是另起炉灶，而是“禾苗之夏”的品牌升级 | 东栅街道统筹 `11` 个社区跑通公益服务体系；5 维对比升级（时间周期 / 空间形态 / 覆盖学段 / 成果出口 / 品牌关系）。 |
+| **P05** | 02 空间与课程 | 1000㎡ 空间布局：观展 · 听课 · 动手三层动线 | 借鉴重庆两江新区礼嘉街道模式，“沃土计划”（普惠科普）与“脱颖计划”（特长培养）双轨并行。6 大功能区合计 `1000㎡`：① AI体验展厅 `150㎡`（人形机器人互动、AI 生成艺术墙、语音/图像识别体验）、② **编程与AI教室（2A·2B）** `250㎡`、③ 具身智能与创客工坊 `200㎡`、④ 项目孵化与竞赛空间 `150㎡`、⑤ 公共交流与家长区 `150㎡`、⑥ 办公与教研区 `100㎡`。逻辑 2 为 **`教室与工坊按学段分层`**。 |
 | **P06** | 02 空间与课程 | 运行闭环：讲座 — 推荐 — 培训 — 出口 | `01` 公益讲座进校（参照 CCF“星火计划”《开学AI第一课》，完全免费不推销）→ `02` 学校推荐机制（非强制、不设选拔考试）→ `03` 分层项目培训 → `04` 成果展示出口（每学期 Demo Day + 白名单竞赛）。三方角色：街道（平台提供与公益监管）、学校（推荐主体不增负担）、码赛客（专业服务承接）。 |
-| **P07** | 02 空间与课程 | 全学段课程体系：按成长规律分层进阶 | **小学段**（图形化编程 / AI体验创作 / 具身智能启蒙，“看见AI怎么被训练”）；**初中段**（Python×AI入门 / AIGC工具批判性使用 / AI伦理工作坊，“理解AI的边界”）；**高中段**（数据处理与算法实践 / 白名单竞赛项目化孵化，“用AI解决真实问题”）。 |
-| **P08** | 02 空间与课程 | 白名单竞赛：不是“保奖”，是有方向的练习 | 2025—2028 学年教育部白名单 `47` 项；重点对接全学段赛项：全国青少年人工智能创新挑战赛、世界机器人大会青少年设计与信息素养大赛；政策明确竞赛结果不得作为招生入学依据；三大定位：以赛促学、以赛验学、以赛聚人。 |
-| **P09** | 03 运营与合规 | 委托运营：街道定方向，专业机构做服务 | 6 项权责矩阵（品牌 / 公益讲座 / 学校推荐 / 项目培训 / 竞赛出口 / 实体场地）明确街道主导权与码赛客执行权；4 条写入委托协议的合规底线（科技类资质严禁学科类、讲座免费且不设现场转化、推荐自愿不绑升学、收费合规并保障公益占比）。 |
+| **P07** | 02 空间与课程 | 全学段课程体系：按成长规律分层进阶 | **小学段**（图形化编程 / AI体验创作 / 具身智能启蒙，“看见AI怎么被训练”）；**初中段**（Python×AI入门 / AIGC工具批判性使用 / AI伦理工作坊，“理解AI的边界”）；**高中段**（数据处理与算法实践 / 白名单竞赛项目化孵化 + **可选跨学科选题池 · AI + 安全/应急**：传感器简易预警装置、AI 安全科普内容生成、社区安全数据方案（对接第 22 项），“用AI解决真实问题”）。 |
+| **P08** | 02 空间与课程 | 白名单竞赛：不是“保奖”，是有方向的练习 | 2025—2028 学年教育部白名单 `47` 项；2 项主对接赛项：`全国青少年人工智能创新挑战赛（全学段）`、**`世界机器人大会青少年机器人设计与信息素养大赛`**；延伸赛项 **`[延] 全国青少年安全与应急科普创新大赛`**（白名单自然科学素养类第 22 项 · “AI+安全/应急”跨学科出口）；政策明确竞赛结果不得作为招生入学依据（**常驻展示，不可折叠隐藏**）；三大定位：以赛促学、以赛验学、以赛聚人。 |
+| **P09** | 03 运营与合规 | 委托运营：街道定方向，专业机构做服务 | 6 项权责矩阵（品牌 / 公益讲座 / 学校推荐 / 项目培训 / 竞赛出口 / 实体场地）；4 条写入委托协议的合规底线，底线 4 精确为：**`培训收费（如有）须符合非学科监管要求，公益普惠课程不低于约定占比`**。 |
 | **P10** | 04 成效与风控 | 街道得到什么：三个可交付的成果 | `01` 可持续的社区科创品牌（Demo Day 沉淀民生可视化素材）、`02` 校社协同的固定通道（常态协作）、`03` 窗口期可见的科创成果集（`2026–2027` 培育辨识度）。 |
-| **P11** | 04 成效与风控 | 风险与边界：前置防控的四道底线 | 风险一（竞赛误解为升学承诺）、风险二（公益讲座变味招生引流）、风险三（资质或质量不达标→年度 5 项考核指标：讲座场次/学校覆盖率/完课率/满意度/竞赛参与度，连续不达标可终止委托）、风险四（空间安全与青少年保护→消防/监控/安保/保险齐全，**12 周岁以下培训区不设 4 层及以上或地下室**）。 |
+| **P11** | 04 成效与风控 | 风险与边界：前置防控的四道底线 | 风险一（升学承诺误解）、风险二（讲座变味引流）、风险三：**`协议实行年度考核（公益讲座场次、学校覆盖率、课程完成率、家长满意度、竞赛参与度（非获奖数）），连续不达标可终止委托。`**、风险四（空间安全：消防/监控/安保/保险齐全，**12 周岁以下培训区不设 4 层及以上或地下室**）。 |
 | **P12** | 05 落地计划 | 时间表：先做“轻”的，再做“重”的 | 5 阶段重叠推进：启动期（第 1–2 月）、触达期（第 3–5 月）、推荐期（第 4–6 月）、展示期（第 6–8 月）、竞赛期（第 8–12 月）。原则：公益讲座先行，培训随后；首期先跑通最小闭环。 |
 | **P13** | 06 审议事项 | 提请街道审议的四项决策事项 | `01` 品牌授权、`02` 委托运营（**协议生效前置条件锁定**）、`03` 学校协调、`04` 监管框架。 |
-| **P14** | 封底 | THANKS · 汇报交流 | “禾苗之夏”让南湖新区的孩子暑假有地方去；“禾苗智创”让每一次好奇，都有家门口的落点。 |
+| **P14** | 汇报交流 | 封底结语 | 顶部导标 **`汇报完毕 · 敬请指导`**；结语：“禾苗之夏”让南湖新区的孩子暑假有地方去；“禾苗智创”让每一次好奇，都有家门口的落点。正式双栏落款：`汇报提交：南湖新区（东栅街道）` / `委托运营：嘉兴码赛客科技培训有限公司`。 |
 
 ### 2.3 对外口径红线清单（严禁在迭代中违背）
 
@@ -84,120 +85,121 @@
 
 全部视觉令牌集中定义于 [css/tokens.css](./css/tokens.css)，通过 `html[data-theme="dark" | "light"]` 实现一键零闪烁切换。
 
-### 3.1 双主题核心色彩令牌对照表
+### 3.1 V4.0.0 完整 23 语义令牌双主题表
 
-| 令牌名 | 深邃翡翠科创夜（`dark` 默认） | 朗润宣纸昼（`light` 投影备选） | 用途说明 |
-| :--- | :--- | :--- | :--- |
-| `--bg-base` | `#061316` | `#F6F2E9` | 全局底色画布 |
-| `--surface-glass` | `rgba(11, 31, 36, 0.62)` | `rgba(255, 255, 255, 0.78)` | 毛玻璃卡片底面 |
-| `--surface-dock` | `rgba(9, 24, 28, 0.72)` | `rgba(255, 252, 247, 0.84)` | 底部 Dock / 吸顶栏底面 |
-| `--ink-primary` | `#F2FBF9` | `#172324` | 主标题与核心正文（高对比度） |
-| `--ink-secondary` | `#B4D4CE` | `#3E5052` | 辅助正文与卡片描述 |
-| `--ink-muted` | `#84ACA5` | `#586A6C` | 标注、刻度与弱化说明 |
-| `--accent-cyan` | `#2EE6D6` | `#0A7B73` | 科技主色（约占视觉强调 70%） |
-| `--accent-amber` | `#FF8C42` | `#D9621F` | 暖橙聚焦色（窗口/出口/红线/审议） |
-| `--accent-emerald` | `#34D399` | `#0C8A61` | 合规通过 / 授权确认 |
-| `--accent-rose` | `#FB7185` | `#D92D55` | 风险禁区 / 幻觉越界 / 红线激光 |
-| `--svg-ink` / `--svg-muted` | `#EDF9F6` / `#98BCB6` | `#1B292A` / `#5A6E70` | 全站 SVG 文本动态主题绑定 |
-| `--svg-surface` | `#0C252A` | `#FFFFFF` | SVG 图表底面与节点内衬 |
+| 序号 | 语义令牌 | `dark`（Apple Keynote Obsidian · 默认） | `light`（青白瓷宣昼 · 1:1 PPTX v3） | 用途与对比度 |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `--bg-canvas` | `#080A0D` | `#F3F8F9` | 全局主画布纯净底色 |
+| 2 | `--bg-radial` | `radial-gradient(..., rgba(14,107,119,0.14), transparent 70%)` | `radial-gradient(..., rgba(14,107,119,0.06), transparent 70%)` | 顶部极微弱静态舞台天光（零 rAF） |
+| 3 | `--surface-elevated` | `#101419` | `#FFFFFF` | 抬升内容面 / 蓝图底座 / 表格 / 抽屉 |
+| 4 | `--surface-receded` | `#0C0F13` | `#EBF1F2` | 退后对比区（P04 旧态 / P12 偶行） |
+| 5 | `--surface-anchor` | `#0B4650` | `#0B4650` | 深墨青结构锚点（内部显式使用 `#F5F7F8` / `#FFFFFF` 文字） |
+| 6 | `--surface-hud` | `rgba(16, 20, 25, 0.84)`（fallback `#101419`） | `rgba(255, 255, 255, 0.90)`（fallback `#FFFFFF`） | Whisper Bar / Topbar（先实色降级后渐进模糊） |
+| 7 | `--ink-primary` | `#F5F7F8` | `#112226` | 主标题 / 核心正文（dark **18.6:1** / light **15.3:1**） |
+| 8 | `--ink-secondary` | `#B8C5CA` | `#374C50` | 常规正文 / 要点（dark **10.9:1** / light **8.48:1**） |
+| 9 | `--ink-muted` | `#84949A` | `#4E6266` | 注释 / 图例 / 表头（dark **5.88:1** / light **≥5.63:1**） |
+| 10 | `--ink-faint` | `#5B6B71` | `#7A8D91` | 纯装饰刻度 / 禁用态占位 |
+| 11 | `--accent-cyan` | `#3BB8C3` | `#0E6B77` | 矿石青主交互 / 图标 / 主轨迹 |
+| 12 | `--accent-cyan-text` | `#62D0DA` | `#0E6B77` | 小号青色标签 / 指标（dark **10.9:1** / light **≥5.4:1**） |
+| 13 | `--accent-cyan-soft` | `rgba(59, 184, 195, 0.11)` | `#E6F2F4` | 青色柔雾底 |
+| 14 | `--accent-amber` | `#E59445` | `#D97724` | 暖铜琥珀大图形 / 轨道 |
+| 15 | `--accent-amber-text` | `#F0A960` | `#B45309` | 小号琥珀文字（dark **9.8:1** / light **≥4.51:1**） |
+| 16 | `--accent-amber-soft` | `rgba(229, 148, 69, 0.12)` | `#FDF1E4` | 暖琥珀柔底（承诺口径 / 选题池 / 窗口高亮） |
+| 17 | `--alert-red` | `#E06363` | `#B83B3B` | **独立朱砂警示红（仅 P09/P11，Hue 0°）** |
+| 18 | `--alert-soft` | `rgba(224, 99, 99, 0.09)` | `#FBF0F0` | 浅警示底（仅 P09/P11） |
+| 19 | `--line-hairline` | `rgba(245, 247, 248, 0.09)` | `#D5E2E5` | `1px` 建筑级发丝分隔线 |
+| 20 | `--line-cyan` | `rgba(98, 208, 218, 0.28)` | `#9CC7CE` | 青色激活态发丝框线 |
+| 21 | `--line-amber` | `rgba(240, 169, 96, 0.30)` | `#F2CFA9` | 琥珀态发丝框线 |
+| 22 | `--line-alert` | `rgba(224, 99, 99, 0.28)` | `#E8C4C4` | 警示态发丝框线（仅 P09/P11） |
+| 23 | `--focus-ring` | `0 0 0 2px #080A0D, 0 0 0 4px #62D0DA` | `0 0 0 2px #F3F8F9, 0 0 0 4px #0E6B77` | `:focus-visible` 高对比双环焦点指示器 |
 
-### 3.2 字体、圆角与动效曲线
+### 3.2 跨平台零 CDN 字体栈、`㎡` 分离与编辑级动效参数
 
-- **零外部 CDN 系统字体栈**：
-  - 正文：`--font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`
-  - 等宽数据：`--font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace`（配合 `font-variant-numeric: tabular-nums`）
-- **核心缓动曲线**：
-  - `--ease-expo: cubic-bezier(0.16, 1, 0.3, 1)`（场景推入与错峰入场）
-  - `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)`（悬停、按钮、3D 抬升）
-  - `--ease-smooth: cubic-bezier(0.22, 1, 0.36, 1)`（淡出与常规状态过渡）
-- **无障碍与打印**：完整支持 `@media (prefers-reduced-motion: reduce)` 静态降级（不启动 rAF 循环、缩短过渡至 `0.01ms`）及 `@media print` 逐幕分页打印。
+- **字体栈**（严禁外部字体请求、严禁 `SimSun`、严禁 `monospace` 数字）：
+  - `--font-sans`: `"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, system-ui, sans-serif`
+  - `--font-serif`: `"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif`
+  - `--font-num`: `"DIN Alternate", "PingFang SC", "Noto Sans SC", system-ui, sans-serif`（配合 `tabular-nums`）
+- **`㎡` 分离渲染铁律**：全站面积数字拆分为双 `<span>`（`--font-num` 数字 + `--font-sans` `㎡` 单位微间距 `0.12em`），杜绝基线跳变。
+- **CJK 排印纪律**：中文严格 `letter-spacing: 0`，禁止 `uppercase`，标题 `text-wrap: balance`，长文 `text-wrap: pretty`。
+- **动效令牌**（仅允许 `transform` / `opacity` 纯 GPU 合成属性，零全屏 `filter: blur()` 转场）：
+  - 进场：`460ms cubic-bezier(0.16, 1, 0.3, 1)`
+  - 退场：`280ms cubic-bezier(0.4, 0, 1, 1)`（严格快于进场）
+  - 状态微交互：`160ms cubic-bezier(0.22, 1, 0.36, 1)`
+  - 错峰上限：最多 4 级 × `45ms`
+  - 减弱动效：`@media (prefers-reduced-motion: reduce)` 下全面降为 `0.01ms` 并锁显 `Whisper Bar`。
 
 ---
 
 ## 4. 前端技术架构与交互引擎规格
 
-### 4.1 架构原则与模块依赖
+### 4.1 精简零依赖模块依赖图
 
-采用 **100% 纯原生 HTML5 / CSS3 / Vanilla ES Modules**，零框架、零构建、零外部 CDN 请求。
+V4.0.0 整体移除了 `js/core/fx-engine.js` 与 `CHAPTER_MOODS`，架构更加纯净轻量：
 
 ```mermaid
 flowchart TD
-    HTML["index.html<br/>(主壳 + 内联 Favicon + HUD + 目录抽屉)"] --> APP["js/app.js<br/>(初始化与 14 幕挂载编排)"]
-    APP --> DATA["js/data/chapters.js<br/>(深度冻结 P01–P14 文案 + CHAPTER_MOODS)"]
-    APP --> STORE["js/core/store.js<br/>(集中式响应式 AppStore)"]
-    APP --> FX["js/core/fx-engine.js<br/>(LivingCosmos + PointerFX + 滚轮 + 爆点)"]
-    APP --> NAV["js/core/navigation.js<br/>(deck/scroll 双引擎 + URL 同步 + 键鼠/触控)"]
+    HTML["index.html<br/>(语义主壳 + 内联 Favicon + 1px 进度线 + Whisper/Topbar + 抽屉)"] --> APP["js/app.js<br/>(URL 解析与 14 幕挂载编排)"]
+    APP --> DATA["js/data/chapters.js<br/>(deepFreeze 唯一真源 + 6 篇章分组)"]
+    APP --> STORE["js/core/store.js<br/>(18 组 / 31 键响应式 AppStore)"]
+    APP --> NAV["js/core/navigation.js<br/>(deck/scroll 双引擎 + ScrollSpy + inert 管理 + 闲置淡隐)"]
     APP --> SA["js/scenes/scenes-a.js<br/>(P01–P05)"]
     APP --> SB["js/scenes/scenes-b.js<br/>(P06–P09)"]
     APP --> SC["js/scenes/scenes-c.js<br/>(P10–P14)"]
-    FX --> DATA
     NAV --> DATA
-    NAV --> FX
-    SB --> FX
-    SC --> FX
     SA --> STORE
     SB --> STORE
     SC --> STORE
 ```
 
-### 4.2 双引擎视图与 URL 同步规范
+### 4.2 双引擎视图、无障碍弹窗与微信 WebView 兼容机制
 
-- **判定规则**：`?mode=deck|scroll` 优先；缺省时视口宽度 `≤ 860px` 自动进入 `scroll`，`> 860px` 自动进入 `deck`。`?theme=dark|light` 优先，缺省为 `dark`。Hash `#p01`–`#p14` 决定初始激活章节。
-- **`deck` 全出血路演模式**：所有 `.scene` 为 `position: fixed; inset: 0; width: 100vw; height: 100dvh;`，非激活幕设置 `inert` 隔离键盘焦点；通过 `--nav-dir`（`1` / `-1`）驱动 3D `translate3d` + `scale` + `blur` 方向转场，`.scene-body` 采用光学居中分布（`flex: 0 1 auto;`）。
-- **`scroll` 自由滑屏模式**：解除 `fixed` 锁定转为纵向流式画卷，借助双 `IntersectionObserver` 分别驱动入场显隐（`is-revealed` + 数字滚轮）与 ScrollSpy 章节同步（更新吸顶栏页码与 URL Hash）。
-- **交互控制**：底部悬浮毛玻璃 Dock（`deck` 模式）、吸顶精简导航条（`scroll` 模式，全部触控目标 `≥ 44×44px`）、右侧 14 颗星轨导航、全屏 14 幕全景目录抽屉、顶部 `2.5px` 激光进度条。
+- **URL 与模式同步**：读取 `?mode=deck|scroll`（缺省 `≤ 860px` 取 `scroll`，否则 `deck`）、`?theme=dark|light`（缺省 `dark`）与 `#p01`–`#p14`，实时同步 `history.replaceState` 与 `meta[name="theme-color"]`（`#080A0D` / `#F3F8F9`）。
+- **`deck` 模式**：`100vh / 100svh / 100dvh` 渐进视口，`visibility + opacity + translate3d` 切换（严禁 `display: none`），顶部 `1px` `.progress-hairline` 使用纯 **`scaleX(...)`**；`Whisper Bar` 在 `3000ms` 无交互后淡至 `opacity: 0.40`，在 `:hover`、`:focus-within`、`html[data-drawer="open"]` 与 `prefers-reduced-motion` 下强制满显 `1`。
+- **`scroll` 模式防黑屏保障**：
+  1. `revealObserver` 采用 `{ threshold: 0.01, rootMargin: '0px 0px -4% 0px' }` 单向揭示；
+  2. 初始化与 `#pXX` 锚点直达时立即揭示目标幕及其前后相邻幕；
+  3. 挂载 **`300ms` 安全兜底定时器**与被动 `scroll` 复查，确保超长幕永不卡在 `opacity: 0`；
+  4. `spyObserver` 采用 `{ rootMargin: '-40% 0px -40% 0px', threshold: 0 }` 视口中带检测，稳定同步吸顶页码。
+- **移动 `scroll-topbar`**：严格 `3` 枚 `44×44px` 纯线性图标按钮（昼夜 / 模式 / 目录），`gap: 8px`，`390px` 屏幕右缘仍留 `12px` 充裕边距。
+- **统一弹窗 `inert` 管理**：打开 `#chapter-drawer`（6 篇章双栏目录）或 `#p07-lab-dialog`（按需挂载微实验 Sheet）时，同步对 `#exhibition-stage`、`.whisper-bar` 及 `.scroll-topbar` 施加 `inert`，内置 `Tab` / `Shift+Tab` 焦点环回、`Esc` 关闭及焦点精确归还。
 
-### 4.3 `AppStore` 集中状态字段字典（[js/core/store.js](./js/core/store.js)）
+### 4.3 `AppStore` 状态字段字典（18 组 / 31 键，[js/core/store.js](./js/core/store.js)）
 
-| 状态键 | 默认值 | 说明 |
+| 组别 | 状态键 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| 1–3 | `mode`, `theme`, `activeChapter`, `direction`, `drawerOpen`, `reducedMotion` | `'deck'`, `'dark'`, `'p01'`, `1`, `false`, OS | 全局视图、主题、章节与无障碍状态 |
+| 4 | `p01Hotspot` | `'exhibit'` | P01 封面坐标准星选中项 |
+| 5 | `p02Focus` | `'all'` | P02 光学透镜聚焦 |
+| 6 | `p03Anchor` | `'overview'` | P03 基轴年份标尺锚点 |
+| 7 | `p04Progress` | `0` | P04 11 社区星环演化进度（`0`–`100`） |
+| 8 | `p05Zone`, `p05Layer`, `p05Track`, `p05Exploded` | `0`, `'all'`, `'both'`, `false` | P05 空间分区、动线、双轨与立体拆解 |
+| 9 | `p06Role`, `p06ActiveStep` | `'all'`, `0` | P06 角色反选与闭环推演步 |
+| 10–12 | `p07ActiveLab`, `p07PrimaryPattern`, `p07PrimarySteps`, `p07PrimaryWeights`, `p07MiddlePrompt`, `p07HighScenario` | `null`, 禾苗, `0`, `[0.35×3]`, `0`, `0` | P07 无障碍微实验抽屉及三座实验状态 |
+| 13 | `p08Principle`, `p08ShowRedline` | `0`, `false` | P08 三大定位与底部红线折叠态 |
+| 14 | `p09Role`, `p09Guardrail` | `'all'`, `-1` | P09 视角过滤与朱砂底线联动 |
+| 15 | `p10Expanded` | `-1` | P10 列内原位手风琴展开索引 |
+| 16 | `p11ShowProbe`, `p11RowProbe` | `false`, `[false×4]` | P11 防线 ⇄ 追问全局与单行透视态 |
+| 17 | `p12Month` | `1` | P12 年度推进月度探针/移动筛选（`1`–`12`） |
+| 18 | `p13Focused` | `-1` | P13 静默审阅聚焦与依据溯源行索引 |
+
+### 4.4 P01–P14 逐幕交互设计详表
+
+| 幕 | 模块 | 交互设计与极简构图 |
 | :--- | :--- | :--- |
-| `mode` / `theme` | `'deck'` / `'dark'` | 当前视图模式（`deck` / `scroll`）与主题（`dark` / `light`） |
-| `activeChapter` / `direction` | `'p01'` / `1` | 当前激活幕 ID（`p01`–`p14`）与翻幕方向（`1` 向前 / `-1` 向后） |
-| `drawerOpen` / `reducedMotion` | `false` / OS 检测 | 目录抽屉开合状态与减弱动效偏好 |
-| `p01Hotspot` | `'exhibit'` | P01 封面选中锚点 ID（`exhibit` / `learn` / `make` / `share`） |
-| `p02Focus` | `'all'` | P02 能量束聚焦（`all` / `nation` / `street` / `student`） |
-| `p03Anchor` | `'overview'` | P03 时间标尺锚点（`overview` / `2026.04` / `2026-2027` / `2028` / `2030`） |
-| `p04Progress` | `0` | P04 品牌升级演进进度（`0`–`100`） |
-| `p05Zone` / `p05Layer` / `p05Track` / `p05Exploded` | `0` / `'all'` / `'both'` / `false` | P05 选中分区索引、三层动线过滤、双轨模式、立体分层拆解开关 |
-| `p06Role` / `p06ActiveStep` | `'all'` / `0` | P06 角色透视过滤与闭环推演当前步（`0`–`4`） |
-| `p07PrimaryPattern` / `p07PrimarySteps` / `p07PrimaryWeights` | 禾苗图案 / `0` / `[0.35,0.35,0.35]` | P07 小学 3×3 LED 像素格、训练步数与三类权重 |
-| `p07MiddlePrompt` / `p07HighScenario` | `0` / `0` | P07 初中幻觉谱提问索引、高中社区问题管线索引 |
-| `p08Principle` / `p08Redline` | `0` / `false` | P08 三大定位聚焦与政策红线扫描开关 |
-| `p09Role` / `p09Guardrail` | `'all'` / `-1` | P09 权责视角过滤与高亮合规底线索引 |
-| `p10Preview` | `-1` | P10 当前展开交付样貌预览的成果卡索引 |
-| `p11ProbeAll` / `p11Flipped` | `false` / `[false×4]` | P11 全局追问开关与四张风险卡独立翻转状态 |
-| `p12Month` | `1` | P12 交叉甘特当前高亮月份（`1`–`12`） |
-| `p13Approved` | `[false×4]` | P13 四项提请审议事项确认状态 |
-
-### 4.4 `LivingCosmos` 与 `PointerFX`（[js/core/fx-engine.js](./js/core/fx-engine.js)）
-
-- **`createLivingCosmos(canvas, store)`**：
-  - 读取 `CHAPTER_MOODS` 对三团有机极光柔光球的 RGB 与能量强度做帧间平滑插值（lerp）。
-  - 桌面端渲染 `74` 枚引力粒子（移动端自动降为 `34` 枚），`138px`（移动 `96px`）内绘制星座连线；鼠标周围 `175px` 产生磁吸牵引与亮点连线；点击画面产生最多 `5` 圈并行光波涟漪。
-  - 在 `p14` 自动激活 `rising: true` 模式，粒子携带纤细尾迹向上缓升模拟“禾苗微光星雨”。
-  - 自动监听 `visibilitychange` 与 `reducedMotion`，切后台即刻暂停 `rAF` 零空耗。
-- **`initPointerFX(store)`**：为 `.glow-card` 写入 `--mx`/`--my` 驱动光标径向聚光边框；为 `[data-tilt]` 施加阻尼 3D 透视倾斜；为 `[data-magnetic]` 施加轻柔磁吸位移。
-- **`animateOdometers(container, reducedMotion)`**：为 `[data-count-to]` KPI 数字提供 `easeOutExpo` 滚轮递增（`2030`、`47` 等）。
-- **`spawnSparkBurst(x, y, color, count)`**：在 P07 训练点击、P08 红线扫描与 P13 审议拍板时基于 Web Animations API 绽放微光粒子。
-
-### 4.5 P01–P14 逐幕交互设计详表
-
-| 幕 | 模块 | 核心交互组件与视觉亮点 |
-| :--- | :--- | :--- |
-| **P01** | `scenes-a.js` | 3D 悬浮建筑灯箱（`cover_illustration.png`）+ 周期性斜向玻璃扫光 + 4 枚同心雷达脉冲热点 + 联动预览卡直达 P05 对应区。 |
-| **P02** | `scenes-a.js` | 三条贝塞尔动态光珠能量导管（纯 SVG `animateMotion`）汇聚双环反向自转 `1000㎡` 核心反应器；点击三张柱卡锁定超频对应能量束。 |
-| **P03** | `scenes-a.js` | 双 KPI 棱镜 + `2026–2030` 上升青波×收束橙波面积交汇图 + 闪烁「黄金叠加窗口」+ 可点击垂直激光时间标尺。 |
-| **P04** | `scenes-a.js` | `0%–100%` 滑块与 `▶ 演示跃迁` 驱动 11 个东栅社区星点从 60° 暑期弧聚拢为 360° 全年光环与六边形核心，同步逐行点亮 5 维对照。 |
-| **P05** | `scenes-a.js` | `50m × 20m = 1000㎡` 2.5D 轴测发光玻璃沙盘（6 分区严格按画家算法排序），支持点击抬升、三层过滤、双轨飞珠路径、**后高前低零遮挡立体分层拆解**、面积占比圆环与 3 项空间摘要。 |
-| **P06** | `scenes-b.js` | 发光弧形神经导管 + 4 条垂直虚线光针 flush 对接 4 站卡片 + `▶ 推演学生成长闭环` 自动步进播放 + 三方角色透视滤镜。 |
-| **P07** | `scenes-b.js` | 三学段全量总览内嵌 3 座原生微型 AI 实验室：小学 `3×3` 霓虹 LED 感知机（可自由绘制与训练）、初中 AI 幻觉边界频谱仪（弹性指针）、高中 3 场景社区 AI 管线装配台。 |
-| **P08** | `scenes-b.js` | `47` 项黄金角螺旋 SVG 星阵（高亮 2 颗全学段代表赛项双环脉冲星点）+ 三大定位交互卡 + `◎ 政策红线核验` 激光扫描线与 4 项禁令警示带。 |
-| **P09** | `scenes-b.js` | 6 行双向权责翼板（左街道/中事项/右码赛客）+ 角色聚焦切换 + 4 枚可点击合规底线护盾高亮关联受约束行。 |
-| **P10** | `scenes-c.js` | 3 座带巨型数字水印与 `data-tilt` 磁吸的玻璃成果展柜 + 弹性展开交付样貌预览托盘（支持收起）。 |
-| **P11** | `scenes-c.js` | `2×2` 风险防线十字网格，支持全局或单卡切换「硬核机制防线 ⇄ 领导压力情景追问」；风险三内置 5 项年度考核徽章，风险四内嵌 `1F–3F 合规区 / 4F 及以上 & 地下室禁设` 发光楼层剖面 SVG。 |
-| **P12** | `scenes-c.js` | 12 个月交叉甘特矩阵 + `▶ 演播全年` 自动播放 + 滑块/点击月份；处于重叠月（第 4/5/6/8 月）时下方自动并列渲染全部并行阶段卡片。 |
-| **P13** | `scenes-c.js` | 审议完成度圆环 + `一键全部授权` / `重置推演` + 4 张可点击盖章拍板卡（含微粒爆点、第 2 条前置条件琥珀徽章、关联下游章节直达胶囊）+ 4/4 就绪横幅。 |
-| **P14** | `scenes-c.js` | 居中剧场式收束舞台，搭配上升青橙双色禾苗星雨，单行平衡渐变主结语与三大收尾快捷操作。 |
+| **P01** | `scenes-a.js` | 无框暗调羽化中庭实景（`dark`: `cover_hero_dark.jpg`；`light`: `cover_hero_blended.jpg`）+ 4 枚 `1px` 十字坐标准星（`44×44px` 热区，移动转 `2×2` 标签条）+ 单行字幕条直达 P05 + 单一主 CTA。 |
+| **P02** | `scenes-a.js` | 全幅 `#0B4650` 深墨青宣言条 + 开放三列（`1px` 竖隔），双向光学透镜聚焦联动宣言高亮词。 |
+| **P03** | `scenes-a.js` | 无框双对比柱（静态精准直出 `2030` / `2026–2027`）+ 轴线直联双曲线交汇图，点击年份反亮上方条款。 |
+| **P04** | `scenes-a.js` | 左 11 社区星环演化仪（`暑期弧 ⇄ 全年阵地` 分段开关 + 连续滑块）+ 右退进双态 5 维对照账本。 |
+| **P05** | `scenes-a.js` | 单行分段栏 + 纯矢量主题自适应 2.5D 等轴测蓝图（含 `2A·2B` 与后高前低拆解）+ 桌面交互式 **100% 面积比例标尺**（移动转 `2×3` `>=44px` 网格）+ 单一纯净详情面板。 |
+| **P06** | `scenes-b.js` | `1px` 直线箭头时间轨 + 开放四列 + `▶ 推演闭环` + 底部三方角色图例直接反选高亮步骤。 |
+| **P07** | `scenes-b.js` | 错落上升三阶开放建筑展台（高中补齐虚线柔橙选题池），每阶仅留 1 枚 `体验微实验 ↗` 打开按需 `role="dialog"` Sheet 抽屉（小学 `3×3` 感知机 / 初中幻觉频谱 / 高中社区管线）。 |
+| **P08** | `scenes-b.js` | 左 `#0B4650` 白名单海报（静态 `47` 项 + 紧凑黄金点阵徽标 + 2 主赛项 + 第 22 项延伸赛项 + 常驻政策声明）+ 右 `01/02/03` 无框索引 + 底暖琥珀承诺条与可折叠红线。 |
+| **P09** | `scenes-b.js` | 视角开关 + **一体式三列治理表**（`<=760px` 转为 6 组纵向键值对零横向滚动）+ 底部 4 栏独立朱砂红底线联动高亮受约束行。 |
+| **P10** | `scenes-c.js` | 开放三列架构展台（无外框无水印）+ 底部柔色交付价值块 + **列内原位 `0fr → 1fr` 手风琴**。 |
+| **P11** | `scenes-c.js` | `机制防线 ⇄ 情景追问` 切换 + 4 行左右对位风控台账（风险三含 `（非获奖数）` 与 5 项行内指标；风险四内嵌三格线性楼层安全剖面 SVG）。 |
+| **P12** | `scenes-c.js` | 桌面三栏解耦 `M1–M12` 泳道甘特（连续矩形条 + 并行半透竖带 + `1px` 月度探针）+ `演播全年`；移动 `<=760px` 自动切换为 6+6 月份芯片 + 纵向 5 阶段时间轴（零横向滚动）。 |
+| **P13** | `scenes-c.js` | 非对称 `35/65` 庄重审议分栏（无进度环、无打勾印章、无礼花），点击议题亮左侧 `2px` 竖线并浮现支撑章节依据跳转链接。 |
+| **P14** | `scenes-c.js` | 剧场留白收束（右上极淡静态同心圆弧 SVG），`汇报完毕 · 敬请指导` 导标、`--font-serif` 金句静态高亮 `家门口的落点`、`1px` 长线下方左愿景 + 右正式双栏落款 + 1 枚 `返回封面 ↺`。 |
 
 ---
 
@@ -205,25 +207,25 @@ flowchart TD
 
 ```text
 hemiao-ai-center-web/
-├── index.html                  # 主入口外壳、内联 SVG Favicon、顶部激光条、星轨、Dock、目录抽屉
+├── index.html                  # 主入口外壳、内联 SVG Favicon、1px 发丝进度线、Whisper Bar、Topbar、目录与 P07 抽屉
 ├── .nojekyll                   # 禁用 GitHub Pages 默认 Jekyll 解析
 ├── .gitignore                  # Git 忽略规则
 ├── LICENSE                     # MIT License（Copyright 2026 ziangqwq）
 ├── README.md                   # 项目简介、在线入口、快捷键与本地启动说明
-├── WHITEPAPER.md               # 本项目白皮书（单一权威文档，随每次迭代同步维护）
+├── WHITEPAPER.md               # 本项目白皮书（v4.0.0，单一权威文档）
 ├── assets/
-│   └── cover_illustration.png  # 封面建筑剖面插画（1152×864）
+│   ├── cover_hero_dark.jpg     # 暗调羽化挑高中庭封面图（dark 默认，1200×900，179KB）
+│   └── cover_hero_blended.jpg  # 瓷白融合挑高中庭封面图（light 备选，768KB，1:1 贴合 PPTX v3）
 ├── css/
-│   ├── tokens.css              # 双主题语义设计令牌、WCAG 对比度配色与减弱动效规则
-│   ├── layout.css              # 活体底景层、deck/scroll 双引擎、Dock/Topbar/星轨/目录样式
-│   └── scenes.css              # P01–P14 全部专属交互样式与移动端响应式规则
+│   ├── tokens.css              # 23 双主题语义设计令牌、跨平台零 CDN 字体栈、动效变量
+│   ├── layout.css              # 静态天光舞台、纯 GPU 转场、Whisper Bar、Topbar、6 篇章目录与 Sheet
+│   └── scenes.css              # P01–P14 极简建筑感专属样式与移动端响应式规则
 └── js/
-    ├── app.js                  # 启动入口：解析 URL 参数、挂载 14 幕、启动引擎
+    ├── app.js                  # 启动入口：解析 URL 参数、挂载 14 幕、启动导航引擎
     ├── data/
-    │   └── chapters.js         # 导出 SHARED_CHROME、CHAPTERS、CHAPTER_MAP、CHAPTER_MOODS（均 deepFreeze）
+    │   └── chapters.js         # 导出 SHARED_CHROME、CHAPTER_GROUPS、CHAPTERS、CHAPTER_MAP（均 deepFreeze）
     ├── core/
-    │   ├── store.js            # 导出 createStore
-    │   ├── fx-engine.js        # 导出 createLivingCosmos、initPointerFX、animateOdometers、spawnSparkBurst
+    │   ├── store.js            # 导出 createStore（18 组 / 31 键）
     │   └── navigation.js       # 导出 createNavigationEngine
     └── scenes/
         ├── scenes-a.js         # 导出 mountP01 – mountP05
@@ -231,24 +233,26 @@ hemiao-ai-center-web/
         └── scenes-c.js         # 导出 mountP10 – mountP14
 ```
 
+*(注：P05 延续纯矢量 2.5D SVG 建筑蓝图以实现双主题零白边切换与局部抬升交互，未引入白底静态位图。)*
+
 ---
 
 ## 6. 质量保障、自动化巡检与多视口验收基线
 
-### 6.1 强制检查项
+### 6.1 `v4.0.0` 实测验收结论（`2026-12-28`）
 
-1. **静态合规审计**：扫描全部 `.html` / `.css` / `.js`，确保零第三方库、零外部 CDN / `http(s)` 请求（SVG 命名空间 URI 除外）、零禁用词、零辅助讲稿浮层，且核心对外口径逐字匹配。
-2. **运行时健康度**：无头 Google Chrome CDP 全程监听 `Runtime.exceptionThrown`、`Runtime.consoleAPICalled(error)`、`Network.requestWillBeSent` 与 `Network.responseReceived(>=400)`，必须全部为 `0`。
-3. **多视口排版**：覆盖桌面端 `1920×1080`、`1440×900`、`1280×720`（`deck` 模式无黑边、无纵向溢出裁切、不与 Dock 重叠）与移动端 `390×844`（`scroll` 模式 `scrollWidth <= innerWidth`、零横向溢出）。
-4. **视觉截图复核**：逐页及关键交互态（P04 100%、P05 立体拆解、P07 交互实验、P09 护盾联动、P12 并行月、P13 全部授权、昼/夜主题）截图人工检视，排查孤字换行、重叠遮挡与对比度缺陷。
-
-### 6.2 `v3.0.0` 实测验收结论（`2026-12-28`）
-
-- **静态审计**：`PASS`（零外部 CDN/三方库、核心对外口径逐字一致）
-- **控制台错误 / 页面异常 / 外部请求 / 404**：`0 / 0 / 0 / 0`（已用内联 SVG Favicon 修复首轮 `/favicon.ico` 404）
-- **桌面 `1440×900` & `1280×720` 全 14 幕溢出**：`NONE`
-- **移动 `390×844` 横向溢出**：`scrollW: 390, innerW: 390, overflowX: false`
-- **已完成精修闭环**：光学居中平衡、P14 孤字 `点` 消除、P05 后高前低拆解零遮挡与底板对齐、P06 神经导管垂直光针 flush 衔接、P10 `text-wrap: pretty`。
+- **静态与口径合规**：`PASS`（零外部 CDN/三方库、零违禁词、零辅助讲稿浮层、全部 6 组 PPTX v3 同步项与 P08/P13 逐字红线 100% 匹配）
+- **运行时健康度**：`ERRORS: 0`、`FAILED_REQS: 0`、`EXTERNAL_REQS: 0`
+- **静息态性能**：`IDLE_RAF_CALLS_600MS: 0`（无常驻 rAF，真正 `~0%` CPU 闲置消耗）
+- **首帧精准数字**：`FIRST_FRAME_NUMBERS: {"p03":"2030","p08":"47"}`（彻底消除假数滚动中间态）
+- **桌面多视口排版**：`1440×900` 全 14 幕 `NONE`、`1280×720` 全 14 幕 `NONE`（零溢出、零被 `Whisper Bar` 遮挡）
+- **移动端 `390×844` 根治验证**：
+  - `scrollW: 390, innerW: 390, ovX: false`
+  - `topbarRightClipped: false, lastBtnRight: 378`（3 图标留足 `12px` 右边安全余量）
+  - `p07Revealed: true, p07Opacity: "1"`（彻底修复 `mobile_p07` 空白黑屏）
+  - `SCROLL_DRAWER_TOPBAR_INERT: true`（弹窗开启时同步锁定移动端吸顶栏焦点）
+  - `P07_LAB_DIALOG: {"open":true,"stageInert":true}` → `P07_LAB_CLOSED: {"hidden":true,"stageInert":false}`
+- **两轮视觉截图精修**：完成 32 张全量截图审阅并精修 P05 移动端提示文案、P12 交付物列宽（消除孤字 `案`）、P13 前置条件行宽（消除孤字 `件。`）与 P14 移动端诗意断行。
 
 ---
 
@@ -260,33 +264,32 @@ hemiao-ai-center-web/
 python3 -m http.server 8765 --directory /Users/ziang/.gemini/antigravity/scratch/hemiao-ai-center-web
 ```
 
-- 暗色全屏路演：`http://127.0.0.1:8765/?mode=deck&theme=dark#p01`
-- 明亮宣纸昼：`http://127.0.0.1:8765/?mode=deck&theme=light#p01`
+- 暗色全屏展厅：`http://127.0.0.1:8765/?mode=deck&theme=dark#p01`
+- 青白瓷宣昼主题：`http://127.0.0.1:8765/?mode=deck&theme=light#p01`
 - 手机长卷阅读：`http://127.0.0.1:8765/?mode=scroll&theme=dark#p01`
 
 ### 7.2 内容与视觉修改指引
 
-- **修改文字/数据**：编辑 [js/data/chapters.js](./js/data/chapters.js) 中对应章节对象（`CHAPTERS` 数组），保持与定稿口径一致。
-- **调整章节背景极光色相**：编辑 [js/data/chapters.js](./js/data/chapters.js) 底部的 `CHAPTER_MOODS` RGB 三元组。
-- **调整主题色板与对比度**：编辑 [css/tokens.css](./css/tokens.css) 对应 `dark` / `light` 作用域变量。
+- **修改文字/数据**：编辑 [js/data/chapters.js](./js/data/chapters.js) 中 `CHAPTERS` 对象，保持与升级版 PPTX v3 对外口径一致。
+- **调整双主题配色、字阶或动效曲线**：编辑 [css/tokens.css](./css/tokens.css) 中的 23 个语义令牌与动效时长变量。
 
 ### 7.3 GitHub Pages 部署与日常更新
 
-仓库已开启 GitHub Pages（源分支 `main`，目录 `/`），包含 `.nojekyll` 标记。日常更新仅需：
+仓库已开启 GitHub Pages（源分支 `main`，目录 `/`），包含 `.nojekyll` 标记。推送即自动发布：
 
 ```bash
 git add .
-git commit -m "docs/feat: describe change and sync whitepaper"
-git push origin main
+git commit -m "feat/docs: describe change and sync whitepaper"
+git -c http.postBuffer=524288000 -c http.version=HTTP/1.1 push origin main
 ```
 
-GitHub Pages 将在 30～60 秒内自动构建发布至 https://ziangqwq.github.io/hemiao-ai-center-web/ 。
+约 30～60 秒后自动生效于 https://ziangqwq.github.io/hemiao-ai-center-web/ 。
 
 ### 7.4 每次修改后的白皮书同步检查清单
 
-- [ ] 是否更新了顶部元信息的 `当前版本` 与 `最后更新`？
-- [ ] 是否在第 1 章 `版本演进与变更日志` 追加了本次变更记录？
-- [ ] 若修改了文案/指标/红线，是否同步更新第 2 章索引与口径清单？
-- [ ] 若修改了配色/字体/动效/主题，是否同步更新第 3 章设计令牌？
-- [ ] 若修改了状态键/交互组件/文件结构，是否同步更新第 4、5 章？
-- [ ] 若重新执行了巡检测试，是否同步更新第 6 章验收基线？
+- [ ] 更新顶部元信息的 `当前版本` 与 `最后更新`；
+- [ ] 在第 1 章 `版本演进与变更日志` 追加本次变更记录；
+- [ ] 若调整了文案/指标/红线，同步更新第 2 章索引与口径清单；
+- [ ] 若调整了配色/字体/动效/主题，同步更新第 3 章 23 语义令牌；
+- [ ] 若调整了状态键/交互组件/文件结构，同步更新第 4、5 章；
+- [ ] 若执行了新一轮巡检，同步更新第 6 章实测基线与验收结论。

@@ -1,92 +1,95 @@
 /**
- * navigation.js — V3.0 Dual-Engine Controller (Full-Bleed Deck ⇄ Fluid Scroll)
- * Syncs URL (?mode=&theme=#pXX), 3D directional transitions, wheel debounce,
- * touch swipe, keyboard shortcuts, Star Rail, Floating Dock & Drawer.
+ * navigation.js — V4.0.0 Dual-Engine Controller (Deck ⇄ Scroll)
+ * - Pure GPU visibility/opacity/translate3d transitions (zero blur)
+ * - Fixed Scroll Reveal (threshold: 0.01 + adjacent pre-reveal + 300ms safety net)
+ * - Mid-band ScrollSpy (-40% 0px -40% 0px, threshold: 0)
+ * - Whisper Bar 3s idle fade (forced 1 on hover/focus-within/drawer/reduced-motion)
+ * - Accessible modal inert manager (applies inert to stage, whisperBar AND scrollTopbar)
  */
 
-import { CHAPTERS, CHAPTER_MOODS } from '../data/chapters.js';
-import { animateOdometers } from './fx-engine.js';
+import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js';
 
-export function createNavigationEngine({ store, stageEl, onActivate }) {
+export function createNavigationEngine({ store, stageEl }) {
   const html = document.documentElement;
   const progressBar = document.querySelector('[data-progress-bar]');
-  const dockIndicator = document.querySelector('[data-dock-indicator]');
-  const dockTitleText = document.querySelector('[data-dock-title-text]');
-  const dockModeLabel = document.querySelector('[data-dock-mode-label]');
+  const whisperBar = document.querySelector('[data-whisper]');
+  const whisperIndicator = document.querySelector('[data-whisper-indicator]');
+  const whisperModeLabel = document.querySelector('[data-whisper-mode-label]');
+  const whisperThemeLabel = document.querySelector('[data-whisper-theme-label]');
+  const scrollTopbar = document.querySelector('[data-scroll-topbar]');
   const topbarIndicator = document.querySelector('[data-topbar-indicator]');
-  const topbarModeLabel = document.querySelector('[data-mode-label]');
   const prevBtns = document.querySelectorAll('[data-action="prev"]');
   const nextBtns = document.querySelectorAll('[data-action="next"]');
   const modeBtns = document.querySelectorAll('[data-action="mode"]');
   const themeBtns = document.querySelectorAll('[data-action="theme"]');
   const drawerBtns = document.querySelectorAll('[data-action="drawer"]');
   const fullscreenBtns = document.querySelectorAll('[data-action="fullscreen"]');
-  const starRail = document.querySelector('[data-star-rail]');
   const drawer = document.querySelector('[data-drawer]');
-  const drawerGrid = document.querySelector('[data-drawer-grid]');
+  const drawerGroups = document.querySelector('[data-drawer-groups]');
   const drawerClose = document.querySelector('[data-drawer-close]');
+  const labDialog = document.getElementById('p07-lab-dialog');
 
   const chapterIds = CHAPTERS.map((c) => c.id);
   let sceneEls = [];
-  let starBtns = [];
-  let drawerCards = [];
+  let drawerRows = new Map();
   let lastTriggerEl = null;
   let wheelCooldown = 0;
   let exitTimer = null;
+  let idleTimer = null;
+  let revealSafetyTimer = null;
+  let revealObserver = null;
   let spyObserver = null;
   let touchStartX = 0;
   let touchStartY = 0;
   let programmaticScrollUntil = 0;
 
-  function buildChrome() {
-    // Star rail
-    if (starRail) {
-      starRail.innerHTML = '';
-      starBtns = CHAPTERS.map((c) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'star-rail__btn';
-        btn.setAttribute('aria-label', `前往 P${String(c.index).padStart(2, '0')} ${c.sectionTitle}`);
-        const tip = document.createElement('span');
-        tip.className = 'star-rail__tip';
-        tip.textContent = `${String(c.index).padStart(2, '0')} · ${c.sectionTitle}`;
-        const dot = document.createElement('span');
-        dot.className = 'star-rail__dot';
-        btn.append(tip, dot);
-        btn.addEventListener('click', () => goTo(c.id));
-        starRail.appendChild(btn);
-        return btn;
-      });
-    }
+  /* ------------------------------------------------------------------------
+     Inert Background Management for Both #chapter-drawer and #p07-lab-dialog
+     ------------------------------------------------------------------------ */
+  function setBackgroundInert(isInert) {
+    [stageEl, whisperBar, scrollTopbar].forEach((el) => {
+      if (!el) return;
+      if (isInert) el.setAttribute('inert', '');
+      else el.removeAttribute('inert');
+    });
+  }
 
-    // Drawer grid
-    if (drawerGrid) {
-      drawerGrid.innerHTML = '';
-      drawerCards = CHAPTERS.map((c) => {
-        const mood = CHAPTER_MOODS[c.id];
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'drawer-card';
-        card.dataset.jump = c.id;
-        const meta = document.createElement('span');
-        meta.className = 'drawer-card__meta';
-        meta.textContent = `P${String(c.index).padStart(2, '0')}`;
-        const moodTag = document.createElement('span');
-        moodTag.className = 'drawer-card__mood';
-        moodTag.textContent = mood ? mood.label.split(' · ')[1] : c.sectionTitle;
-        meta.appendChild(moodTag);
+  function buildDrawer() {
+    if (!drawerGroups) return;
+    drawerGroups.innerHTML = '';
+    drawerRows.clear();
+
+    CHAPTER_GROUPS.forEach((grp) => {
+      const box = document.createElement('section');
+      const h = document.createElement('h3');
+      h.className = 'drawer-group-title';
+      h.textContent = grp.label;
+      box.appendChild(h);
+
+      grp.ids.forEach((id) => {
+        const ch = CHAPTER_MAP[id];
+        if (!ch) return;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'drawer-row';
+        row.dataset.jump = ch.id;
+        const num = document.createElement('span');
+        num.className = 'drawer-row__num';
+        num.textContent = String(ch.index).padStart(2, '0');
         const title = document.createElement('span');
-        title.className = 'drawer-card__title';
-        title.textContent = c.title;
-        card.append(meta, title);
-        card.addEventListener('click', () => {
+        title.className = 'drawer-row__title';
+        title.textContent = ch.title;
+        row.append(num, title);
+        row.addEventListener('click', () => {
           closeDrawer();
-          goTo(c.id);
+          goTo(ch.id);
         });
-        drawerGrid.appendChild(card);
-        return card;
+        box.appendChild(row);
+        drawerRows.set(ch.id, row);
       });
-    }
+
+      drawerGroups.appendChild(box);
+    });
   }
 
   function refreshSceneRefs() {
@@ -101,34 +104,50 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
     window.history.replaceState(null, '', url.toString());
   }
 
+  function updateThemeMeta(theme) {
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme === 'dark' ? '#080A0D' : '#F3F8F9');
+    }
+    if (whisperThemeLabel) {
+      whisperThemeLabel.textContent = theme === 'dark' ? '宣纸昼' : '黑曜石';
+    }
+  }
+
   function applyThemeAndMode(state, prev) {
     html.setAttribute('data-theme', state.theme);
     html.setAttribute('data-mode', state.mode);
+    updateThemeMeta(state.theme);
 
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) {
-      themeMeta.setAttribute('content', state.theme === 'dark' ? '#061316' : '#F6F2E9');
+    if (whisperModeLabel) {
+      whisperModeLabel.textContent = state.mode === 'deck' ? '长卷' : '路演';
     }
 
-    if (dockModeLabel) dockModeLabel.textContent = state.mode === 'deck' ? '长卷' : '路演';
-    if (topbarModeLabel) topbarModeLabel.textContent = state.mode === 'deck' ? '长卷' : '路演';
-
     if (prev && prev.mode !== state.mode) {
-      setupScrollObserver();
       if (state.mode === 'scroll') {
-        sceneEls.forEach((s) => {
-          s.removeAttribute('inert');
-          s.classList.add('is-revealed');
-        });
+        cleanupDeckStateForScroll();
+        setupScrollObservers();
+        revealAround(state.activeChapter);
         const target = stageEl.querySelector(`[data-chapter="${state.activeChapter}"]`);
         if (target) {
           programmaticScrollUntil = Date.now() + 700;
           requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto', block: 'start' }));
         }
+        scheduleRevealSafetyNet();
       } else {
+        disconnectScrollObservers();
         updateActiveDeckScene(state.activeChapter, prev.activeChapter);
       }
     }
+  }
+
+  function cleanupDeckStateForScroll() {
+    clearTimeout(exitTimer);
+    sceneEls.forEach((s) => {
+      s.removeAttribute('inert');
+      s.removeAttribute('data-state');
+      s.setAttribute('data-active', 'true');
+    });
   }
 
   function updateActiveDeckScene(nextId, prevId) {
@@ -145,7 +164,6 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
         s.setAttribute('data-active', 'true');
         s.removeAttribute('inert');
         s.classList.add('is-revealed');
-        animateOdometers(s, store.getState().reducedMotion);
       } else if (id === prevId && prevId !== nextId) {
         s.setAttribute('data-active', 'false');
         s.setAttribute('data-state', 'exit');
@@ -163,79 +181,102 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
           s.removeAttribute('data-state');
         }
       });
-    }, 620);
+    }, 340);
   }
 
   function updateHUD(state) {
     const idx = Math.max(0, chapterIds.indexOf(state.activeChapter));
     const chapter = CHAPTERS[idx] || CHAPTERS[0];
     const numStr = String(idx + 1).padStart(2, '0');
-    const pct = ((idx + 1) / CHAPTERS.length) * 100;
+    const ratio = (idx + 1) / CHAPTERS.length;
 
-    if (progressBar) progressBar.style.width = `${pct.toFixed(2)}%`;
-    if (dockIndicator) dockIndicator.textContent = `${numStr} / ${CHAPTERS.length}`;
-    if (topbarIndicator) topbarIndicator.textContent = `P${numStr} / ${CHAPTERS.length}`;
-    if (dockTitleText) {
-      const mood = CHAPTER_MOODS[chapter.id];
-      dockTitleText.textContent = mood ? mood.label : chapter.sectionTitle;
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (whisperIndicator) {
+      whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${chapter.sectionTitle}`;
+    }
+    if (topbarIndicator) {
+      topbarIndicator.textContent = `P${numStr} / ${CHAPTERS.length}`;
     }
 
     prevBtns.forEach((b) => { b.disabled = idx === 0; });
     nextBtns.forEach((b) => { b.disabled = idx === CHAPTERS.length - 1; });
 
-    starBtns.forEach((b, i) => {
-      if (i === idx) b.setAttribute('aria-current', 'page');
-      else b.removeAttribute('aria-current');
-    });
-
-    drawerCards.forEach((c, i) => {
-      if (i === idx) c.setAttribute('aria-current', 'page');
-      else c.removeAttribute('aria-current');
+    drawerRows.forEach((row, id) => {
+      if (id === state.activeChapter) row.setAttribute('aria-current', 'page');
+      else row.removeAttribute('aria-current');
     });
   }
 
-  function setupScrollObserver() {
-    if (spyObserver) {
-      spyObserver.disconnect();
-      spyObserver = null;
-    }
+  /* ------------------------------------------------------------------------
+     Scroll Mode Observers + 300ms Safety Guarantee (Fixes mobile_p07 blank!)
+     ------------------------------------------------------------------------ */
+  function revealAround(chapterId) {
+    const idx = chapterIds.indexOf(chapterId);
+    if (idx === -1) return;
+    [idx - 1, idx, idx + 1].forEach((i) => {
+      if (i >= 0 && i < sceneEls.length) {
+        sceneEls[i].classList.add('is-revealed');
+        revealObserver?.unobserve(sceneEls[i]);
+      }
+    });
+  }
+
+  function runRevealSafetyNet() {
+    const vh = window.innerHeight || 844;
+    sceneEls.forEach((sec) => {
+      if (sec.classList.contains('is-revealed')) return;
+      const r = sec.getBoundingClientRect();
+      if (r.top < vh * 1.15) {
+        sec.classList.add('is-revealed');
+        revealObserver?.unobserve(sec);
+      }
+    });
+  }
+
+  function scheduleRevealSafetyNet() {
+    clearTimeout(revealSafetyTimer);
+    revealSafetyTimer = setTimeout(runRevealSafetyNet, 300);
+  }
+
+  function disconnectScrollObservers() {
+    clearTimeout(revealSafetyTimer);
+    revealObserver?.disconnect();
+    spyObserver?.disconnect();
+    revealObserver = null;
+    spyObserver = null;
+  }
+
+  function setupScrollObservers() {
+    disconnectScrollObservers();
     if (store.getState().mode !== 'scroll') return;
 
-    const revealObserver = new IntersectionObserver(
+    revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            const el = entry.target;
-            if (!el.classList.contains('is-revealed')) {
-              el.classList.add('is-revealed');
-              animateOdometers(el, store.getState().reducedMotion);
+            entry.target.classList.add('is-revealed');
+            revealObserver?.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.01, rootMargin: '0px 0px -4% 0px' }
+    );
+
+    spyObserver = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < programmaticScrollUntil) return;
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.dataset.chapter;
+            if (id && id !== store.getState().activeChapter) {
+              store.setState({ activeChapter: id });
             }
           }
         });
       },
-      { threshold: 0.14 }
-    );
-
-    const ratios = new Map();
-    spyObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          ratios.set(entry.target.dataset.chapter, entry.intersectionRatio);
-        });
-        if (Date.now() < programmaticScrollUntil) return;
-        let bestId = null;
-        let bestRatio = 0;
-        ratios.forEach((r, id) => {
-          if (r > bestRatio) {
-            bestRatio = r;
-            bestId = id;
-          }
-        });
-        if (bestId && bestRatio > 0.18 && bestId !== store.getState().activeChapter) {
-          store.setState({ activeChapter: bestId });
-        }
-      },
-      { threshold: [0, 0.2, 0.45, 0.7] }
+      { rootMargin: '-40% 0px -40% 0px', threshold: 0 }
     );
 
     sceneEls.forEach((s) => {
@@ -244,6 +285,23 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Whisper Bar Idle Fade
+     ------------------------------------------------------------------------ */
+  function wakeWhisper() {
+    if (!whisperBar) return;
+    whisperBar.classList.remove('is-idle');
+    clearTimeout(idleTimer);
+    if (store.getState().mode === 'deck' && !store.getState().drawerOpen && !store.getState().reducedMotion) {
+      idleTimer = setTimeout(() => {
+        whisperBar.classList.add('is-idle');
+      }, 3000);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Navigation Actions
+     ------------------------------------------------------------------------ */
   function goTo(id) {
     const targetIdx = chapterIds.indexOf(id);
     if (targetIdx === -1) return;
@@ -252,13 +310,16 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
     const dir = targetIdx >= curIdx ? 1 : -1;
 
     store.setState({ activeChapter: id, direction: dir });
+    wakeWhisper();
 
     if (state.mode === 'scroll') {
+      revealAround(id);
       const target = stageEl.querySelector(`[data-chapter="${id}"]`);
       if (target) {
-        programmaticScrollUntil = Date.now() + 900;
+        programmaticScrollUntil = Date.now() + 800;
         target.scrollIntoView({ behavior: state.reducedMotion ? 'auto' : 'smooth', block: 'start' });
       }
+      scheduleRevealSafetyNet();
     }
   }
 
@@ -266,25 +327,6 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
     const idx = chapterIds.indexOf(store.getState().activeChapter);
     const nextIdx = Math.max(0, Math.min(chapterIds.length - 1, idx + delta));
     if (nextIdx !== idx) goTo(chapterIds[nextIdx]);
-  }
-
-  function openDrawer(triggerEl) {
-    if (!drawer) return;
-    lastTriggerEl = triggerEl || document.activeElement;
-    store.setState({ drawerOpen: true });
-    drawer.hidden = false;
-    drawerBtns.forEach((b) => b.setAttribute('aria-expanded', 'true'));
-    const activeCard = drawer.querySelector('.drawer-card[aria-current="page"]') || drawerClose;
-    activeCard?.focus({ preventScroll: true });
-  }
-
-  function closeDrawer() {
-    if (!drawer || drawer.hidden) return;
-    store.setState({ drawerOpen: false });
-    drawer.hidden = true;
-    drawerBtns.forEach((b) => b.setAttribute('aria-expanded', 'false'));
-    lastTriggerEl?.focus?.({ preventScroll: true });
-    lastTriggerEl = null;
   }
 
   function toggleMode() {
@@ -305,6 +347,38 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
     }
   }
 
+  function getFocusable(container) {
+    return Array.from(
+      container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+  }
+
+  function openDrawer(triggerEl) {
+    if (!drawer || store.getState().drawerOpen) return;
+    lastTriggerEl = triggerEl || document.activeElement;
+    store.setState({ drawerOpen: true });
+    html.setAttribute('data-drawer', 'open');
+    drawer.hidden = false;
+    setBackgroundInert(true);
+    drawerBtns.forEach((b) => b.setAttribute('aria-expanded', 'true'));
+    const activeRow = drawer.querySelector('.drawer-row[aria-current="page"]') || drawerClose;
+    activeRow?.focus({ preventScroll: true });
+  }
+
+  function closeDrawer() {
+    if (!drawer || drawer.hidden) return;
+    store.setState({ drawerOpen: false });
+    html.removeAttribute('data-drawer');
+    drawer.hidden = true;
+    if (!store.getState().p07ActiveLab) {
+      setBackgroundInert(false);
+    }
+    drawerBtns.forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    lastTriggerEl?.focus?.({ preventScroll: true });
+    lastTriggerEl = null;
+    wakeWhisper();
+  }
+
   function bindControls() {
     prevBtns.forEach((b) => b.addEventListener('click', () => step(-1)));
     nextBtns.forEach((b) => b.addEventListener('click', () => step(1)));
@@ -322,18 +396,37 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
       if (e.target === drawer) closeDrawer();
     });
 
-    // Keyboard shortcuts
+    // Focus trap inside drawer
+    drawer?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const items = getFocusable(drawer);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Global keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       const tag = e.target.tagName;
       const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable;
       if (e.key === 'Escape') {
         if (store.getState().drawerOpen) {
-          closeDrawer();
           e.preventDefault();
+          closeDrawer();
         }
         return;
       }
       if (isInput) return;
+
+      wakeWhisper();
+      if (store.getState().p07ActiveLab) return;
 
       if (e.key === 'g' || e.key === 'G' || e.key === 'm' || e.key === 'M') {
         e.preventDefault();
@@ -365,7 +458,7 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
         e.preventDefault();
         step(-1);
-      } else if (e.key === ' ' && tag !== 'BUTTON') {
+      } else if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') {
         e.preventDefault();
         step(e.shiftKey ? -1 : 1);
       } else if (e.key === 'Home') {
@@ -379,17 +472,25 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
       }
     });
 
-    // Wheel navigation in deck mode (debounced)
+    // Wake whisper bar on pointer movement (passive, no rAF)
+    window.addEventListener('pointermove', wakeWhisper, { passive: true });
+
+    // Scroll safety catch when user scrolls in scroll mode
+    window.addEventListener('scroll', () => {
+      if (store.getState().mode === 'scroll') runRevealSafetyNet();
+    }, { passive: true });
+
+    // Wheel nav in deck mode (520ms debounce)
     window.addEventListener(
       'wheel',
       (e) => {
-        if (store.getState().mode !== 'deck' || store.getState().drawerOpen) return;
+        if (store.getState().mode !== 'deck' || store.getState().drawerOpen || store.getState().p07ActiveLab) return;
         const innerScroll = e.target.closest?.('.drawer-panel, [data-allow-scroll]');
         if (innerScroll && innerScroll.scrollHeight > innerScroll.clientHeight) return;
         if (Math.abs(e.deltaY) < 28 && Math.abs(e.deltaX) < 28) return;
         const now = Date.now();
         if (now < wheelCooldown) return;
-        wheelCooldown = now + 560;
+        wheelCooldown = now + 520;
         const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
         step(delta > 0 ? 1 : -1);
       },
@@ -409,7 +510,7 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
     stageEl.addEventListener(
       'touchend',
       (e) => {
-        if (store.getState().mode !== 'deck' || e.changedTouches.length !== 1) return;
+        if (store.getState().mode !== 'deck' || store.getState().p07ActiveLab || e.changedTouches.length !== 1) return;
         if (e.target.closest?.('input[type="range"], button, .iso-svg')) return;
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
@@ -420,7 +521,7 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
       { passive: true }
     );
 
-    // Browser hashchange
+    // Hash change sync
     window.addEventListener('hashchange', () => {
       const h = window.location.hash.replace('#', '');
       if (chapterIds.includes(h) && h !== store.getState().activeChapter) {
@@ -430,7 +531,7 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
   }
 
   function start() {
-    buildChrome();
+    buildDrawer();
     refreshSceneRefs();
     bindControls();
 
@@ -441,32 +542,41 @@ export function createNavigationEngine({ store, stageEl, onActivate }) {
 
     if (init.mode === 'deck') {
       updateActiveDeckScene(init.activeChapter, init.activeChapter);
+      wakeWhisper();
     } else {
-      setupScrollObserver();
-      sceneEls.forEach((s) => {
-        s.removeAttribute('inert');
-        if (s.dataset.chapter === init.activeChapter) s.classList.add('is-revealed');
-      });
+      cleanupDeckStateForScroll();
+      setupScrollObservers();
+      revealAround(init.activeChapter);
       if (init.activeChapter !== 'p01') {
         const t = stageEl.querySelector(`[data-chapter="${init.activeChapter}"]`);
         t?.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
+      scheduleRevealSafetyNet();
     }
 
     store.subscribe((next, prev) => {
+      // Sync background inert whenever drawer or P07 lab sheet toggles
+      if (next.p07ActiveLab !== prev.p07ActiveLab || next.drawerOpen !== prev.drawerOpen) {
+        const anyModal = Boolean(next.drawerOpen || next.p07ActiveLab);
+        setBackgroundInert(anyModal);
+        if (labDialog) labDialog.hidden = !next.p07ActiveLab;
+      }
+
       applyThemeAndMode(next, prev);
       updateHUD(next);
+
       if (next.activeChapter !== prev.activeChapter) {
         if (next.mode === 'deck') {
           updateActiveDeckScene(next.activeChapter, prev.activeChapter);
+        } else {
+          revealAround(next.activeChapter);
         }
         syncURL(next);
-        onActivate?.(next.activeChapter, prev.activeChapter);
       } else if (next.mode !== prev.mode || next.theme !== prev.theme) {
         syncURL(next);
       }
     });
   }
 
-  return { start, goTo, step, toggleMode, toggleTheme, openDrawer, closeDrawer };
+  return { start, goTo, step, toggleMode, toggleTheme, openDrawer, closeDrawer, setBackgroundInert };
 }

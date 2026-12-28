@@ -1,13 +1,11 @@
 /**
- * scenes-c.js — V3.0 Luminous Interactive Scenes P10–P14
- * P10: Three Deliverable 3D Glass Showcases + Preview Tray
- * P11: 2x2 Risk Matrix (Flip Probe ⇄ Defense + Floor Safety SVG)
- * P12: Luminous 12-Month Overlap Gantt + Auto Playback
- * P13: Executive Decision Approval Console + Spark Burst + Downstream Links
- * P14: Closing Sprout Constellation Ceremony
+ * scenes-c.js — V4.0.0 Apple Keynote Obsidian Scenes P10–P14
+ * P10: Open 3-Column Outcome Showcase + In-Place Accordion (0fr -> 1fr)
+ * P11: 4-Row Horizontal Risk Ledger + Probe Toggle + Linear Floor Diagram
+ * P12: 3-Column Decoupled Swimlane Gantt (Desktop) ⇄ Vertical Timeline (Mobile)
+ * P13: Asymmetric 35/65 Silent Executive Decision Review
+ * P14: Keynote Theater Closing + Concentric Arcs + Formal 2-Column Credits
  */
-
-import { spawnSparkBurst } from '../core/fx-engine.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -44,342 +42,344 @@ function s(tag, attrs = {}, children = []) {
   return node;
 }
 
-function makeHeader(ch, stagger = 0) {
-  return h('header', { className: 'scene-header fx-reveal', style: `--stagger:${stagger}` }, [
-    h('p', { className: 'scene-kicker', text: ch.kicker }),
-    h('h2', { className: 'scene-title', text: ch.title }),
-    ch.subtitle ? h('p', { className: 'scene-subtitle', text: ch.subtitle }) : null,
-  ]);
+function renderTextWithArea(text) {
+  const parts = String(text).split(/(1000㎡|250㎡|200㎡|150㎡|100㎡)/g);
+  const frag = document.createDocumentFragment();
+  parts.forEach((p) => {
+    if (/^\d+㎡$/.test(p)) {
+      frag.appendChild(h('span', { className: 'area-pair' }, [
+        h('span', { className: 'num-tabular', text: p.replace('㎡', '') }),
+        h('span', { className: 'area-unit', text: '㎡' }),
+      ]));
+    } else if (p) {
+      frag.appendChild(document.createTextNode(p));
+    }
+  });
+  return frag;
 }
 
-function makeFooter(ch, stagger = 5) {
-  if (!ch.footerNote) return null;
-  return h('footer', {
-    className: 'scene-footer fx-reveal',
-    style: `--stagger:${stagger}`,
-    dataset: { tone: ch.footerNote.tone === 'orange' ? 'amber' : 'cyan' },
-  }, [
-    h('span', { className: 'scene-footer__label', text: ch.footerNote.label }),
-    h('span', { text: ch.footerNote.body }),
+function makeHeader(ch) {
+  return h('header', { className: 'scene-header fx-reveal', style: '--stagger:0' }, [
+    h('p', { className: 'scene-kicker', text: ch.kicker }),
+    h('h2', { className: 'scene-title' }, [renderTextWithArea(ch.title)]),
+    ch.subtitle ? h('p', { className: 'scene-subtitle' }, [renderTextWithArea(ch.subtitle)]) : null,
   ]);
 }
 
 /* ==========================================================================
-   P10 · Three Deliverable 3D Glass Showcases
+   P10 · Open 3-Column Outcome Showcase + In-Place Accordion
    ========================================================================== */
 export function mountP10(sec, ch, store) {
   const b = ch.blocks;
-  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
-  const grid = h('div', { className: 'p10-grid fx-reveal', style: '--stagger:1' });
+  const cols = h('div', { className: 'p10-cols fx-reveal', style: '--stagger:1' });
 
-  const cards = b.outcomes.map((o, idx) => {
-    const btn = h('button', {
+  const colRefs = b.outcomes.map((o, idx) => {
+    const toggleBtn = h('button', {
       type: 'button',
-      className: o.tone === 'orange' ? 'lux-pill lux-pill--amber' : 'lux-pill',
-      style: 'margin-top:auto;align-self:flex-start',
-      text: `${inter.previewBtnLabel} →`,
-      onClick: (e) => {
-        e.stopPropagation();
-        store.setState({ p10Preview: store.getState().p10Preview === idx ? -1 : idx });
-      },
+      className: o.tone === 'amber' ? 'btn-text btn-text--amber' : 'btn-text',
+      'aria-expanded': 'false',
+      text: '查看交付样貌 ▾',
+      onClick: () => store.setState({ p10Expanded: store.getState().p10Expanded === idx ? -1 : idx }),
     });
-    const card = h('article', {
-      className: o.tone === 'orange' ? 'glow-card glow-card--amber p10-card' : 'glow-card p10-card',
-      dataset: { tilt: '5', tone: o.tone, active: 'false' },
-    }, [
-      h('span', { className: 'p10-watermark', 'aria-hidden': 'true', text: o.num }),
-      h('span', { className: o.tone === 'orange' ? 'tag-badge tag-badge--amber' : 'tag-badge', style: 'align-self:flex-start', text: o.tag }),
-      h('h3', { className: 'p10-title', text: o.title }),
-      ...o.paragraphs.map((p) => h('p', { className: 'p10-p', text: p })),
-      btn,
+
+    const acc = h('div', { className: 'p10-accordion' }, [
+      h('div', { className: 'p10-accordion__inner' }, [
+        h('ul', { className: 'p10-preview-list' }, o.previewPoints.map((pt) => h('li', { text: pt }))),
+      ]),
     ]);
-    grid.appendChild(card);
-    return { card, btn };
+
+    const col = h('article', { className: 'p10-col', dataset: { tone: o.tone, expanded: 'false' } }, [
+      h('div', { className: 'p10-col__meta' }, [
+        h('span', { className: 'p10-col__num', text: o.num }),
+        h('span', { className: o.tone === 'amber' ? 'meta-tag meta-tag--amber' : 'meta-tag', text: o.tag }),
+      ]),
+      h('h3', { className: 'p10-col__title', text: o.title }),
+      h('p', { className: 'p10-col__action', text: o.action }),
+      h('div', { className: 'p10-value' }, [
+        h('strong', { text: '交付价值' }),
+        h('span', { text: o.value }),
+      ]),
+      toggleBtn,
+      acc,
+    ]);
+    cols.appendChild(col);
+    return { col, toggleBtn };
   });
 
-  body.appendChild(grid);
-
-  // Interactive preview tray
-  const trayTitle = h('strong', { style: 'font-size:15px;color:var(--accent-cyan-ink)' });
-  const trayList = h('ul', { className: 'p10-preview-points' });
-  const trayClose = h('button', {
-    type: 'button',
-    className: 'lux-pill',
-    text: inter.closeBtnLabel,
-    onClick: () => store.setState({ p10Preview: -1 }),
-  });
-  const tray = h('div', { className: 'glow-card p10-preview-tray', hidden: true }, [
-    h('div', { className: 'p10-preview-head' }, [trayTitle, trayClose]),
-    trayList,
-  ]);
-  body.appendChild(tray);
-
+  body.appendChild(cols);
   inner.appendChild(body);
   sec.appendChild(inner);
 
   function sync(state) {
-    const idx = state.p10Preview;
-    cards.forEach(({ card, btn }, i) => {
-      card.setAttribute('data-active', String(i === idx));
-      btn.textContent = i === idx ? `${inter.closeBtnLabel}` : `${inter.previewBtnLabel} →`;
+    colRefs.forEach(({ col, toggleBtn }, i) => {
+      const open = state.p10Expanded === i;
+      col.setAttribute('data-expanded', String(open));
+      toggleBtn.setAttribute('aria-expanded', String(open));
+      toggleBtn.textContent = open ? '收起交付样貌 ▴' : '查看交付样貌 ▾';
     });
-    if (idx >= 0 && b.outcomes[idx]) {
-      const o = b.outcomes[idx];
-      tray.hidden = false;
-      trayTitle.textContent = o.previewTitle;
-      trayList.innerHTML = '';
-      o.previewPoints.forEach((pt) => trayList.appendChild(h('li', { text: pt })));
-    } else {
-      tray.hidden = true;
-    }
   }
 
   sync(store.getState());
   store.subscribe((next, prev) => {
-    if (next.p10Preview !== prev.p10Preview) sync(next);
+    if (next.p10Expanded !== prev.p10Expanded) sync(next);
   });
 }
 
 /* ==========================================================================
-   P11 · 2x2 Risk Defense Matrix + Floor Safety SVG
+   P11 · 4-Row Horizontal Risk Ledger + Linear Floor Safety SVG
    ========================================================================== */
-function buildFloorSectionSvg() {
-  const svg = s('svg', { class: 'p11-floor-svg', viewBox: '0 0 320 72', role: 'img', 'aria-label': '12周岁以下培训区楼层安全红线剖面图' });
-  const floors = [
-    { x: 6, w: 68, lbl: '地下室', sub: '禁设', fill: 'rgba(251,113,133,0.18)', stroke: '#FB7185', txt: '#FDA4AF' },
-    { x: 80, w: 152, lbl: '1F — 3F 合规区', sub: '消防/监控/安保', fill: 'rgba(52,211,153,0.18)', stroke: '#34D399', txt: '#6EE7B7' },
-    { x: 238, w: 76, lbl: '4F 及以上', sub: '禁设', fill: 'rgba(251,113,133,0.18)', stroke: '#FB7185', txt: '#FDA4AF' },
+function buildFloorSvg() {
+  const svg = s('svg', { class: 'p11-floor-svg', viewBox: '0 0 360 44', role: 'img', 'aria-label': '12周岁以下培训区楼层安全红线剖面图' });
+  const cells = [
+    { x: 1, w: 96, txt: '地下室 · 禁设', fill: 'var(--alert-soft)', stroke: 'var(--alert-red)', col: 'var(--alert-red)' },
+    { x: 103, w: 154, txt: '1F — 3F · 合规区', fill: 'var(--accent-cyan-soft)', stroke: 'var(--accent-cyan)', col: 'var(--accent-cyan-text)' },
+    { x: 263, w: 96, txt: '4F 及以上 · 禁设', fill: 'var(--alert-soft)', stroke: 'var(--alert-red)', col: 'var(--alert-red)' },
   ];
-  floors.forEach((f) => {
-    svg.appendChild(s('rect', { x: String(f.x), y: '10', width: String(f.w), height: '50', rx: '8', fill: f.fill, stroke: f.stroke, 'stroke-width': '1.4' }));
-    const t1 = s('text', { x: String(f.x + f.w / 2), y: '32', 'text-anchor': 'middle', fill: 'var(--svg-ink)', 'font-size': '11', 'font-weight': '800' });
-    t1.textContent = f.lbl;
-    const t2 = s('text', { x: String(f.x + f.w / 2), y: '48', 'text-anchor': 'middle', fill: f.txt, 'font-size': '10', 'font-weight': '700' });
-    t2.textContent = f.sub;
-    svg.append(t1, t2);
+  cells.forEach((c) => {
+    svg.appendChild(s('rect', { x: String(c.x), y: '4', width: String(c.w), height: '36', rx: '4', fill: c.fill, stroke: c.stroke, 'stroke-width': '1' }));
+    const t = s('text', { x: String(c.x + c.w / 2), y: '26', 'text-anchor': 'middle', fill: c.col, 'font-size': '11.5', 'font-weight': '600' });
+    t.textContent = c.txt;
+    svg.appendChild(t);
   });
   return svg;
 }
 
 export function mountP11(sec, ch, store) {
   const b = ch.blocks;
-  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
 
   const defBtn = h('button', {
-    type: 'button', className: 'lux-pill', text: `◈ ${inter.defenseLabel}`,
-    onClick: () => store.setState({ p11ProbeAll: false, p11Flipped: [false, false, false, false] }),
+    type: 'button',
+    className: 'seg-btn',
+    text: '机制防线',
+    onClick: () => store.setState({ p11ShowProbe: false, p11RowProbe: [false, false, false, false] }),
   });
   const prbBtn = h('button', {
-    type: 'button', className: 'lux-pill lux-pill--amber', text: `⚡ ${inter.probeLabel}`,
-    onClick: () => store.setState({ p11ProbeAll: true, p11Flipped: [true, true, true, true] }),
+    type: 'button',
+    className: 'seg-btn seg-btn--amber',
+    text: '情景追问',
+    onClick: () => store.setState({ p11ShowProbe: true, p11RowProbe: [true, true, true, true] }),
   });
 
-  body.appendChild(h('div', { className: 'p11-toolbar fx-reveal', style: '--stagger:1' }, [
-    h('div', { className: 'p05-toolbar-group' }, [defBtn, prbBtn]),
-    h('span', { className: 'tag-badge tag-badge--muted', text: '点击任意卡片单独切换「防线 ⇄ 追问」' }),
+  body.appendChild(h('div', { className: 'p11-top fx-reveal', style: '--stagger:1' }, [
+    h('div', { className: 'seg-group' }, [defBtn, prbBtn]),
+    h('span', { style: 'font-size:12.5px;color:var(--ink-muted)', text: '点击任意行可单独切换「防线 ⇄ 追问」' }),
   ]));
 
-  const grid = h('div', { className: 'p11-grid fx-reveal', style: '--stagger:2' });
-  const cardRefs = b.risks.map((r, idx) => {
-    const modeTag = h('span', { className: 'tag-badge', text: '应对机制' });
-    const textEl = h('p', { className: 'p11-card__text', text: r.fix });
-    const extra = idx === 2
-      ? h('div', { className: 'p11-metrics' }, ['讲座场次', '学校覆盖率', '完课率', '满意度', '竞赛参与度'].map((m) => h('span', { className: 'tag-badge tag-badge--muted', text: m })))
-      : idx === 3
-        ? buildFloorSectionSvg()
+  const ledger = h('div', { className: 'p11-ledger fx-reveal', style: '--stagger:2' });
+  const rowRefs = b.risks.map((r, idx) => {
+    const fixText = h('p', { className: 'p11-fix-text' });
+    const extra = r.metrics
+      ? h('div', { className: 'p11-metrics' }, r.metrics.map((m) => h('span', { text: m })))
+      : r.hasFloorDiagram
+        ? buildFloorSvg()
         : null;
 
-    const card = h('button', {
+    const btn = h('button', {
       type: 'button',
-      className: 'glow-card p11-card',
-      style: 'text-align:left',
-      dataset: { tilt: '4', probe: 'false' },
+      className: 'p11-row',
+      dataset: { probe: 'false' },
       onClick: () => {
-        const nextF = [...store.getState().p11Flipped];
-        nextF[idx] = !nextF[idx];
-        store.setState({ p11Flipped: nextF, p11ProbeAll: nextF.every(Boolean) });
+        const nextRows = [...store.getState().p11RowProbe];
+        nextRows[idx] = !nextRows[idx];
+        store.setState({ p11RowProbe: nextRows, p11ShowProbe: nextRows.every(Boolean) });
       },
     }, [
-      h('div', { className: 'p11-card__top' }, [
-        h('h3', { className: 'p11-card__title', text: r.risk }),
-        modeTag,
-      ]),
-      textEl,
-      extra,
+      h('div', { className: 'p11-risk-cell', text: r.risk }),
+      h('div', { className: 'p11-fix-cell' }, [fixText, extra]),
     ]);
-    grid.appendChild(card);
-    return { card, modeTag, textEl, r };
+    ledger.appendChild(btn);
+    return { btn, fixText, r };
   });
 
-  body.appendChild(grid);
+  body.appendChild(ledger);
   inner.appendChild(body);
   sec.appendChild(inner);
 
   function sync(state) {
-    defBtn.setAttribute('data-active', String(!state.p11ProbeAll && !state.p11Flipped.some(Boolean)));
-    prbBtn.setAttribute('data-active', String(state.p11ProbeAll));
-    cardRefs.forEach(({ card, modeTag, textEl, r }, i) => {
-      const isProbe = Boolean(state.p11Flipped[i]);
-      card.setAttribute('data-probe', String(isProbe));
-      modeTag.textContent = isProbe ? '压力情景追问' : '硬核机制防线';
-      modeTag.className = isProbe ? 'tag-badge tag-badge--amber' : 'tag-badge';
-      textEl.textContent = isProbe ? `${inter.probeBannerPrefix}${r.probe}` : `应对：${r.fix}`;
+    const anyProbe = state.p11RowProbe.some(Boolean);
+    defBtn.setAttribute('data-active', String(!state.p11ShowProbe && !anyProbe));
+    prbBtn.setAttribute('data-active', String(state.p11ShowProbe));
+    rowRefs.forEach(({ btn, fixText, r }, i) => {
+      const isProbe = Boolean(state.p11RowProbe[i]);
+      btn.setAttribute('data-probe', String(isProbe));
+      fixText.textContent = '';
+      if (isProbe) {
+        fixText.append(h('strong', { style: 'color:var(--accent-amber-text)', text: '压力情景追问：' }), r.probe);
+      } else {
+        fixText.append(h('strong', { style: 'color:var(--accent-cyan-text)', text: '应对：' }), renderTextWithArea(r.fix));
+      }
     });
   }
 
   sync(store.getState());
   store.subscribe((next, prev) => {
-    if (next.p11Flipped !== prev.p11Flipped || next.p11ProbeAll !== prev.p11ProbeAll) sync(next);
+    if (next.p11ShowProbe !== prev.p11ShowProbe || next.p11RowProbe !== prev.p11RowProbe) sync(next);
   });
 }
 
 /* ==========================================================================
-   P12 · Luminous 12-Month Overlap Gantt + Auto Playback
+   P12 · 3-Column Swimlane Gantt (Desktop) ⇄ Vertical Timeline (Mobile)
    ========================================================================== */
 export function mountP12(sec, ch, store) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
 
-  // Toolbar
-  const phaseBtns = b.phases.map((ph) => h('button', {
-    type: 'button',
-    className: ph.tone === 'orange' ? 'lux-pill lux-pill--amber' : 'lux-pill',
-    text: ph.name,
-    onClick: () => store.setState({ p12Month: ph.startMonth }),
-  }));
-
   let gTimer = null;
-  const autoBtn = h('button', {
+  const playBtn = h('button', {
     type: 'button',
-    className: 'lux-btn lux-btn--primary',
+    className: 'btn-ghost',
     text: '▶ 演播全年',
     onClick: () => {
       if (gTimer) {
         clearInterval(gTimer);
         gTimer = null;
-        autoBtn.textContent = '▶ 演播全年';
+        playBtn.textContent = '▶ 演播全年';
+        playBtn.setAttribute('aria-pressed', 'false');
         return;
       }
-      autoBtn.textContent = '❚❚ 暂停';
+      playBtn.textContent = '暂停演播';
+      playBtn.setAttribute('aria-pressed', 'true');
+      let nextM = (store.getState().p12Month % 12) + 1;
+      store.setState({ p12Month: nextM });
+      if (store.getState().reducedMotion) return;
       gTimer = setInterval(() => {
-        const nextM = (store.getState().p12Month % 12) + 1;
+        nextM = (store.getState().p12Month % 12) + 1;
         store.setState({ p12Month: nextM });
       }, 950);
     },
   });
 
-  const slider = h('input', {
-    type: 'range', className: 'lux-range', min: '1', max: '12', value: '1',
-    'aria-label': ch.interactive.monthLabel,
-    onInput: (e) => store.setState({ p12Month: Number(e.target.value) }),
-  });
-  const monthBadge = h('span', { className: 'tag-badge tabular', text: '第 1 月' });
-
-  body.appendChild(h('div', { className: 'p12-toolbar fx-reveal', style: '--stagger:1' }, [
-    h('div', { className: 'p05-toolbar-group' }, [...phaseBtns, autoBtn]),
-    h('div', { className: 'p12-slider-wrap' }, [slider, monthBadge]),
+  body.appendChild(h('div', { className: 'p12-top p12-desktop-ctrl fx-reveal', style: '--stagger:1' }, [
+    h('span', { style: 'font-size:12.5px;color:var(--ink-muted)', text: '点击表头月份移动探针，并行重叠月自动同屏高亮' }),
+    playBtn,
   ]));
 
-  // Gantt matrix
-  const ganttCard = h('div', { className: 'glow-card p12-gantt-card fx-reveal', style: '--stagger:2' });
-  const hdrRow = h('div', { className: 'p12-months' }, [
-    h('span', { style: 'font-size:11.5px;font-weight:700;color:var(--ink-muted)', text: '阶段 / 月份' }),
-  ]);
-  const monthHdrs = [];
+  // Desktop 3-column decoupled swimlane Gantt
+  const mBtns = [];
+  const monthHdr = h('div', { className: 'p12-months-hdr' });
   for (let m = 1; m <= 12; m++) {
-    const mh = h('span', {
-      className: 'p12-month-hdr',
-      text: `${m}月`,
+    const mb = h('button', {
+      type: 'button',
+      className: 'p12-m-btn',
+      text: `M${m}`,
       onClick: () => store.setState({ p12Month: m }),
     });
-    hdrRow.appendChild(mh);
-    monthHdrs.push(mh);
+    monthHdr.appendChild(mb);
+    mBtns.push(mb);
   }
-  ganttCard.appendChild(hdrRow);
 
-  const cellMatrix = [];
-  b.phases.forEach((ph, rIdx) => {
-    const row = h('div', { className: 'p12-row' }, [
-      h('span', {
-        className: 'p12-phase-label',
-        onClick: () => store.setState({ p12Month: ph.startMonth }),
-      }, [
-        h('span', { className: ph.tone === 'orange' ? 'p12-phase-dot p12-phase-dot--orange' : 'p12-phase-dot' }),
-        h('span', { text: ph.name }),
+  const ganttWrap = h('div', { className: 'p12-gantt-wrap fx-reveal', style: '--stagger:2' }, [
+    h('div', { className: 'p12-head-row' }, [
+      h('div', { className: 'p12-cell-pad', text: '推进阶段' }),
+      h('div', { style: 'border-inline:1px solid rgba(255,255,255,0.16)' }, [
+        h('div', { className: 'p12-quarters' }, ['Q1', 'Q2 · 并行期', 'Q3', 'Q4'].map((q) => h('span', { text: q }))),
+        monthHdr,
       ]),
-    ]);
-    const rowCells = [];
-    for (let m = 1; m <= 12; m++) {
-      const inBar = m >= ph.startMonth && m <= ph.endMonth;
-      const cell = h('div', {
-        className: ['p12-cell', inBar ? 'is-bar' : '', inBar && ph.tone === 'orange' ? 'is-orange' : ''].filter(Boolean).join(' '),
-        title: `${ph.name} · 第 ${m} 月`,
-        onClick: () => store.setState({ p12Month: m }),
-      });
-      row.appendChild(cell);
-      rowCells.push({ cell, inBar, m });
-    }
-    ganttCard.appendChild(row);
-    cellMatrix.push({ ph, rowCells });
-  });
-  body.appendChild(ganttCard);
+      h('div', { className: 'p12-cell-pad', text: '阶段交付物' }),
+    ]),
+  ]);
 
-  // Active parallel phases detail tray
-  const activeGrid = h('div', { className: 'p12-active-grid fx-reveal', style: '--stagger:3' });
-  body.appendChild(activeGrid);
+  const laneRefs = [];
+  const probeLines = [];
+  b.phases.forEach((ph) => {
+    const leftPct = ((ph.startMonth - 1) / 12) * 100;
+    const widthPct = ((ph.endMonth - ph.startMonth + 1) / 12) * 100;
+
+    const track = h('div', { className: 'p12-track-area' });
+    // Subtle translucent overlap bands: M4-M5, M6, M8
+    [[3, 2], [5, 1], [7, 1]].forEach(([startIdx, span]) => {
+      track.appendChild(h('div', {
+        className: 'p12-overlap-bg',
+        style: `left:${(startIdx / 12) * 100}%;width:${(span / 12) * 100}%`,
+      }));
+    });
+
+    const probe = h('div', { className: 'p12-probe-line', style: 'left:4.16%' });
+    probeLines.push(probe);
+    track.appendChild(probe);
+
+    track.appendChild(h('div', {
+      className: ph.tone === 'amber' ? 'p12-bar p12-bar--amber' : 'p12-bar',
+      style: `margin-left:${leftPct}%;width:${widthPct}%`,
+    }));
+    track.appendChild(h('div', { className: 'p12-inline-action', text: ph.action }));
+
+    const row = h('div', { className: 'p12-lane-row' }, [
+      h('div', { className: 'p12-cell-pad' }, [
+        h('span', { className: 'p12-phase-name', text: `${ph.num} ${ph.name}` }),
+        h('span', { className: 'p12-phase-time', text: ph.time }),
+      ]),
+      track,
+      h('div', { className: 'p12-cell-pad p12-output-cell', text: ph.output }),
+    ]);
+    ganttWrap.appendChild(row);
+    laneRefs.push({ row, ph });
+  });
+  body.appendChild(ganttWrap);
+
+  // Mobile vertical timeline + 6+6 month selector (zero horizontal scroll!)
+  const mobMonths = h('div', { className: 'p12-mob-months' });
+  const mobMBtns = [];
+  for (let m = 1; m <= 12; m++) {
+    const mb = h('button', {
+      type: 'button',
+      className: 'p12-mob-mbtn',
+      text: `M${m}`,
+      onClick: () => store.setState({ p12Month: m }),
+    });
+    mobMonths.appendChild(mb);
+    mobMBtns.push(mb);
+  }
+  const mobList = h('div', { className: 'p12-mob-list' });
+  const mobItems = b.phases.map((ph) => {
+    const item = h('div', { className: 'p12-mob-item', dataset: { tone: ph.tone } }, [
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px' }, [
+        h('strong', { style: 'font-size:15px;color:var(--ink-primary)', text: `${ph.num} ${ph.name}` }),
+        h('span', { className: 'num-tabular', style: 'font-size:12px;color:var(--ink-muted)', text: ph.time }),
+      ]),
+      h('p', { style: 'margin:0 0 4px;font-size:13px;color:var(--ink-secondary)', text: `动作：${ph.action}` }),
+      h('p', { style: 'margin:0;font-size:12.5px;color:var(--accent-cyan-text);font-weight:600', text: `交付：${ph.output}` }),
+    ]);
+    mobList.appendChild(item);
+    return { item, ph };
+  });
+  body.appendChild(h('div', { className: 'p12-mobile fx-reveal', style: '--stagger:2' }, [mobMonths, mobList]));
+
+  body.appendChild(h('div', { className: 'p12-principle-bar fx-reveal', style: '--stagger:3' }, [
+    h('strong', { text: ch.footerNote.label }),
+    ch.footerNote.body,
+  ]));
 
   inner.appendChild(body);
-  const foot = makeFooter(ch, 4);
-  if (foot) inner.appendChild(foot);
   sec.appendChild(inner);
 
   function sync(state) {
     const m = state.p12Month;
-    slider.value = String(m);
-    monthBadge.textContent = `第 ${m} 月`;
-    monthHdrs.forEach((mh, i) => mh.setAttribute('data-active', String(i + 1 === m)));
+    const probePct = ((m - 0.5) / 12) * 100;
+    probeLines.forEach((p) => { p.style.left = `${probePct.toFixed(2)}%`; });
+    mBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i + 1 === m)));
+    mobMBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i + 1 === m)));
 
-    const activePhases = [];
-    cellMatrix.forEach(({ ph, rowCells }, idx) => {
-      const active = m >= ph.startMonth && m <= ph.endMonth;
-      phaseBtns[idx].setAttribute('data-active', String(active));
-      if (active) activePhases.push(ph);
-      rowCells.forEach(({ cell, inBar, m: cm }) => {
-        cell.classList.toggle('is-col-now', cm === m);
-        cell.classList.toggle('is-now', inBar && cm === m);
-      });
+    laneRefs.forEach(({ row, ph }) => {
+      const hit = m >= ph.startMonth && m <= ph.endMonth;
+      row.classList.toggle('is-hit', hit);
+      row.classList.toggle('is-dim', !hit);
     });
-
-    activeGrid.innerHTML = '';
-    activePhases.forEach((ph) => {
-      activeGrid.appendChild(h('div', {
-        className: 'glow-card p12-active-card',
-        dataset: { tone: ph.tone },
-      }, [
-        h('div', { className: 'p12-active-head' }, [
-          h('strong', { style: 'font-size:15.5px;color:var(--ink-primary)', text: `${ph.name}${activePhases.length > 1 ? '（并行）' : ''}` }),
-          h('span', { className: ph.tone === 'orange' ? 'tag-badge tag-badge--amber' : 'tag-badge', text: ph.time }),
-        ]),
-        h('div', {}, [
-          h('div', { className: 'p12-kv-label', text: '关键动作' }),
-          h('div', { className: 'p12-kv-val', text: ph.action }),
-        ]),
-        h('div', {}, [
-          h('div', { className: 'p12-kv-label', style: 'color:var(--accent-cyan-ink)', text: '阶段交付物' }),
-          h('div', { className: 'p12-kv-val', style: 'font-weight:700', text: ph.output }),
-        ]),
-      ]));
+    mobItems.forEach(({ item, ph }) => {
+      const hit = m >= ph.startMonth && m <= ph.endMonth;
+      item.classList.toggle('is-hit', hit);
+      item.classList.toggle('is-dim', !hit);
     });
   }
 
@@ -390,65 +390,27 @@ export function mountP12(sec, ch, store) {
 }
 
 /* ==========================================================================
-   P13 · Executive Decision Approval Console
+   P13 · Asymmetric 35/65 Silent Executive Decision Review
    ========================================================================== */
 export function mountP13(sec, ch, store) {
   const b = ch.blocks;
-  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
 
-  const body = h('div', { className: 'scene-body' });
+  const grid = h('div', { className: 'p13-grid fx-reveal', style: '--stagger:0' });
+  const aside = h('aside', { className: 'p13-aside' }, [
+    h('span', { className: 'p13-kicker', text: ch.kicker }),
+    h('h2', { className: 'p13-title', text: ch.title }),
+    h('p', { className: 'p13-lead', text: ch.subtitle }),
+    h('p', { style: 'margin:8px 0 0;font-size:12.5px;color:var(--ink-muted)', text: '点击任意议题展开支撑章节依据。' }),
+  ]);
 
-  // Progress ring
-  const ringSvg = s('svg', { class: 'p13-ring', viewBox: '0 0 48 48' });
-  ringSvg.appendChild(s('circle', { cx: '24', cy: '24', r: '19', fill: 'none', stroke: 'var(--track-bg)', 'stroke-width': '4.5' }));
-  const ringArc = s('circle', {
-    class: 'p13-ring__arc', cx: '24', cy: '24', r: '19', fill: 'none',
-    stroke: '#34D399', 'stroke-width': '4.5', 'stroke-linecap': 'round',
-    'stroke-dasharray': '119.38', 'stroke-dashoffset': '119.38',
-    transform: 'rotate(-90 24 24)',
-  });
-  const ringTxt = s('text', { x: '24', y: '28', 'text-anchor': 'middle', fill: 'var(--svg-ink)', 'font-size': '11.5', 'font-weight': '800', 'font-family': 'ui-monospace, monospace' });
-  ringTxt.textContent = '0/4';
-  ringSvg.append(ringArc, ringTxt);
-
-  const statusText = h('span', { text: `${inter.statusPrefix}0 / 4` });
-
-  const approveAllBtn = h('button', {
-    type: 'button',
-    className: 'lux-btn lux-btn--primary',
-    dataset: { magnetic: '' },
-    text: inter.approveAllLabel,
-    onClick: (e) => {
-      store.setState({ p13Approved: [true, true, true, true] });
-      const rect = e.currentTarget.getBoundingClientRect();
-      spawnSparkBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#34D399', 18);
-    },
-  });
-  const resetBtn = h('button', {
-    type: 'button',
-    className: 'lux-pill',
-    text: inter.resetLabel,
-    onClick: () => store.setState({ p13Approved: [false, false, false, false] }),
-  });
-
-  body.appendChild(h('div', { className: 'p13-toolbar fx-reveal', style: '--stagger:1' }, [
-    h('div', { className: 'p13-progress-wrap' }, [ringSvg, statusText]),
-    h('div', { className: 'p05-toolbar-group' }, [approveAllBtn, resetBtn]),
-  ]));
-
-  const readyBanner = h('div', { className: 'p13-ready-banner', hidden: true, text: '✓ 四项关键授权已全部确认 · 项目可按时间表进入校社对接与筹备阶段' });
-  body.appendChild(readyBanner);
-
-  const grid = h('div', { className: 'p13-grid fx-reveal', style: '--stagger:2' });
-  const cardEls = b.decisions.map((d, idx) => {
-    const stamp = h('span', { className: 'p13-stamp', 'aria-hidden': 'true', text: '✓' });
-    const linksWrap = h('div', { className: 'p13-links' }, [
-      h('span', { text: '关联章节：' }),
+  const list = h('div', { className: 'p13-list' });
+  const rowEls = b.decisions.map((d, idx) => {
+    const trace = h('div', { className: 'p13-trace' }, [
+      h('span', { text: '支撑依据：' }),
       ...d.downstream.map((targetId) => h('button', {
         type: 'button',
-        className: 'p13-jump',
+        className: 'p13-trace-link',
         text: targetId.toUpperCase(),
         onClick: (e) => {
           e.stopPropagation();
@@ -457,70 +419,63 @@ export function mountP13(sec, ch, store) {
       })),
     ]);
 
-    const card = h('div', {
-      className: d.tone === 'orange' ? 'glow-card glow-card--amber p13-card' : 'glow-card p13-card',
+    const row = h('div', {
+      className: 'p13-row',
       role: 'button',
       tabindex: '0',
-      dataset: { tilt: '4', tone: d.tone, approved: 'false' },
-      onClick: (e) => {
-        const next = [...store.getState().p13Approved];
-        next[idx] = !next[idx];
-        store.setState({ p13Approved: next });
-        if (next[idx]) {
-          spawnSparkBurst(e.clientX || window.innerWidth / 2, e.clientY || window.innerHeight / 2, '#34D399', 14);
-        }
-      },
+      dataset: { pre: String(Boolean(d.preconditionBadge)), focused: 'false' },
+      onClick: () => store.setState({ p13Focused: store.getState().p13Focused === idx ? -1 : idx }),
       onKeydown: (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          const next = [...store.getState().p13Approved];
-          next[idx] = !next[idx];
-          store.setState({ p13Approved: next });
+          store.setState({ p13Focused: store.getState().p13Focused === idx ? -1 : idx });
         }
       },
     }, [
-      h('div', { className: 'p13-card__top' }, [
-        h('div', { className: 'p13-num-title' }, [
-          h('span', { className: 'p13-num', text: d.num }),
-          h('span', { className: 'p13-title', text: d.title }),
-          d.preconditionBadge ? h('span', { className: 'tag-badge tag-badge--amber', text: d.preconditionBadge }) : null,
+      h('span', { className: 'p13-row__num', text: d.num }),
+      h('div', {}, [
+        h('div', { className: 'p13-row__head' }, [
+          h('span', { className: 'p13-row__title', text: d.title }),
+          d.preconditionBadge ? h('span', { className: 'meta-tag meta-tag--amber', text: d.preconditionBadge }) : null,
         ]),
-        stamp,
+        h('p', { className: 'p13-row__desc', text: d.desc }),
+        trace,
       ]),
-      h('p', { className: 'p13-desc', text: d.desc }),
-      linksWrap,
     ]);
-    grid.appendChild(card);
-    return card;
+    list.appendChild(row);
+    return row;
   });
 
-  body.appendChild(grid);
-  inner.appendChild(body);
+  grid.append(aside, list);
+  inner.appendChild(grid);
   sec.appendChild(inner);
 
   function sync(state) {
-    const count = state.p13Approved.filter(Boolean).length;
-    ringTxt.textContent = `${count}/4`;
-    ringArc.setAttribute('stroke-dashoffset', (119.38 * (1 - count / 4)).toFixed(2));
-    statusText.textContent = `${inter.statusPrefix}${count} / 4`;
-    readyBanner.hidden = count < 4;
-    cardEls.forEach((card, i) => card.setAttribute('data-approved', String(Boolean(state.p13Approved[i]))));
+    rowEls.forEach((row, i) => row.setAttribute('data-focused', String(state.p13Focused === i)));
   }
 
   sync(store.getState());
   store.subscribe((next, prev) => {
-    if (next.p13Approved !== prev.p13Approved) sync(next);
+    if (next.p13Focused !== prev.p13Focused) sync(next);
   });
 }
 
 /* ==========================================================================
-   P14 · Closing Sprout Constellation Ceremony
+   P14 · Keynote Theater Closing + Concentric Arcs + 2-Column Formal Credits
    ========================================================================== */
 export function mountP14(sec, ch, store) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
 
-  const stage = h('div', { className: 'p14-stage' }, [
+  const arcs = s('svg', { class: 'p14-arcs', viewBox: '0 0 360 360', 'aria-hidden': 'true' }, [
+    s('circle', { cx: '290', cy: '70', r: '100', fill: 'none', stroke: 'currentColor', 'stroke-width': '1' }),
+    s('circle', { cx: '290', cy: '70', r: '165', fill: 'none', stroke: 'currentColor', 'stroke-width': '1' }),
+    s('circle', { cx: '290', cy: '70', r: '230', fill: 'none', stroke: 'currentColor', 'stroke-width': '1' }),
+    s('circle', { cx: '290', cy: '70', r: '295', fill: 'none', stroke: 'currentColor', 'stroke-width': '1' }),
+  ]);
+
+  const wrap = h('div', { className: 'p14-wrap' }, [
+    arcs,
     h('div', { className: 'p14-kicker fx-reveal', style: '--stagger:0' }, [
       h('span', { className: 'brand-dots', 'aria-hidden': 'true' }, [
         h('span', { className: 'brand-dot brand-dot--cyan' }),
@@ -528,38 +483,27 @@ export function mountP14(sec, ch, store) {
       ]),
       h('span', { text: b.kicker }),
     ]),
-    h('p', { className: 'p14-line1 fx-reveal', style: '--stagger:1', text: b.lines[0] }),
-    h('h2', { className: 'p14-line2 grad-text fx-reveal', style: '--stagger:2', text: b.lines[1] }),
-    h('div', { className: 'p14-rule fx-reveal', style: '--stagger:3', 'aria-hidden': 'true' }, [
-      h('span'),
-      h('span'),
+    h('div', { className: 'p14-quotes fx-reveal', style: '--stagger:1' }, [
+      h('p', { className: 'p14-line1', text: b.line1 }),
+      h('h2', { className: 'p14-line2' }, [
+        b.line2Prefix,
+        h('span', { className: 'p14-line2-accent', text: b.line2Accent }),
+      ]),
     ]),
-    h('p', { className: 'p14-cta fx-reveal', style: '--stagger:4', text: b.cta }),
-    h('div', { className: 'p14-actions fx-reveal', style: '--stagger:5' }, [
+    h('div', { className: 'p14-bottom fx-reveal', style: '--stagger:2' }, [
+      h('p', { className: 'p14-cta', text: b.cta }),
+      h('div', { className: 'p14-credits' }, b.credits.map((c) =>
+        h('div', {}, [h('strong', { text: `${c.label}：` }), c.value])
+      )),
       h('button', {
         type: 'button',
-        className: 'lux-btn lux-btn--primary',
-        dataset: { magnetic: '' },
-        text: '↺ 重头演播',
+        className: 'btn-ghost',
+        text: '返回封面 ↺',
         onClick: () => store.setState({ activeChapter: 'p01' }),
-      }),
-      h('button', {
-        type: 'button',
-        className: 'lux-btn',
-        dataset: { magnetic: '' },
-        text: '◈ 回到 1000㎡ 沙盘',
-        onClick: () => store.setState({ activeChapter: 'p05' }),
-      }),
-      h('button', {
-        type: 'button',
-        className: 'lux-btn',
-        dataset: { magnetic: '' },
-        text: '☰ 切换长卷浏览',
-        onClick: () => store.setState({ mode: store.getState().mode === 'deck' ? 'scroll' : 'deck' }),
       }),
     ]),
   ]);
 
-  inner.appendChild(stage);
+  inner.appendChild(wrap);
   sec.appendChild(inner);
 }

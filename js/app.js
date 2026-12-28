@@ -1,10 +1,9 @@
 /**
- * app.js — V3.0 Bootstrap for “禾苗智创”青少年AI成长中心 沉浸式交互数字展厅
+ * app.js — V4.0.0 Zero-Dependency Bootstrap (fx-engine.js removed)
  */
 
 import { CHAPTERS } from './data/chapters.js';
 import { createStore } from './core/store.js';
-import { createLivingCosmos, initPointerFX } from './core/fx-engine.js';
 import { createNavigationEngine } from './core/navigation.js';
 import { mountP01, mountP02, mountP03, mountP04, mountP05 } from './scenes/scenes-a.js';
 import { mountP06, mountP07, mountP08, mountP09 } from './scenes/scenes-b.js';
@@ -52,18 +51,15 @@ function resolveInitialConfig() {
 
 function bootstrap() {
   const stageEl = document.getElementById('exhibition-stage');
-  const cosmosCanvas = document.getElementById('living-cosmos');
   if (!stageEl) return;
 
   const store = createStore(resolveInitialConfig());
 
-  // Listen to OS reduced-motion preference changes
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     mq.addEventListener?.('change', (e) => store.setState({ reducedMotion: e.matches }));
   }
 
-  // Mount all 14 scenes into single semantic DOM
   CHAPTERS.forEach((chapter) => {
     const sec = document.createElement('section');
     sec.id = chapter.id;
@@ -78,14 +74,7 @@ function bootstrap() {
     }
   });
 
-  // Start ambient LivingCosmos + pointer FX + dual-mode navigation
-  createLivingCosmos(cosmosCanvas, store);
-  initPointerFX(store);
-
-  const nav = createNavigationEngine({
-    store,
-    stageEl,
-  });
+  const nav = createNavigationEngine({ store, stageEl });
   nav.start();
 }
 

@@ -1,12 +1,10 @@
 /**
- * scenes-b.js — V3.0 Luminous Interactive Scenes P06–P09
- * P06: Neural Conduit 4-Step Loop + Live Student Pulse Playback
- * P07: Full-Stage Curriculum + Neon Micro AI Labs (3x3 LED Perceptron / Spectrum / Pipeline)
- * P08: 47-Star Golden Spiral Whitelist + Policy Redline Laser Scanner
- * P09: Dual-Wing Responsibility Matrix + Protocol Shield Linkage
+ * scenes-b.js — V4.0.0 Apple Keynote Obsidian Scenes P06–P09
+ * P06: Open 4-Column Horizontal Track + Interactive Role Legend
+ * P07: Staggered 3-Tier Rising Architectural Pedestals + Accessible Lab Sheet
+ * P08: #0B4650 Whitelist Poster (static 47 + #22 extension) + Open Index + Redline Collapse
+ * P09: Unified 3-Column Governance Table + Vermilion-Red Guardrail Band
  */
-
-import { spawnSparkBurst } from '../core/fx-engine.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -43,166 +41,115 @@ function s(tag, attrs = {}, children = []) {
   return node;
 }
 
-function makeHeader(ch, stagger = 0) {
-  return h('header', { className: 'scene-header fx-reveal', style: `--stagger:${stagger}` }, [
-    h('p', { className: 'scene-kicker', text: ch.kicker }),
-    h('h2', { className: 'scene-title', text: ch.title }),
-    ch.subtitle ? h('p', { className: 'scene-subtitle', text: ch.subtitle }) : null,
-  ]);
+function renderTextWithArea(text) {
+  const parts = String(text).split(/(1000㎡|250㎡|200㎡|150㎡|100㎡)/g);
+  const frag = document.createDocumentFragment();
+  parts.forEach((p) => {
+    if (/^\d+㎡$/.test(p)) {
+      const wrap = h('span', { className: 'area-pair' }, [
+        h('span', { className: 'num-tabular', text: p.replace('㎡', '') }),
+        h('span', { className: 'area-unit', text: '㎡' }),
+      ]);
+      frag.appendChild(wrap);
+    } else if (p) {
+      frag.appendChild(document.createTextNode(p));
+    }
+  });
+  return frag;
 }
 
-function makeFooter(ch, stagger = 5) {
-  if (!ch.footerNote) return null;
-  return h('footer', {
-    className: 'scene-footer fx-reveal',
-    style: `--stagger:${stagger}`,
-    dataset: { tone: ch.footerNote.tone === 'orange' ? 'amber' : 'cyan' },
-  }, [
-    h('span', { className: 'scene-footer__label', text: ch.footerNote.label }),
-    h('span', { text: ch.footerNote.body }),
+function makeHeader(ch) {
+  return h('header', { className: 'scene-header fx-reveal', style: '--stagger:0' }, [
+    h('p', { className: 'scene-kicker', text: ch.kicker }),
+    h('h2', { className: 'scene-title' }, [renderTextWithArea(ch.title)]),
+    ch.subtitle ? h('p', { className: 'scene-subtitle' }, [renderTextWithArea(ch.subtitle)]) : null,
   ]);
 }
 
 /* ==========================================================================
-   P06 · Neural Conduit Closed Loop
+   P06 · Open 4-Column Horizontal Track + Role Legend
    ========================================================================== */
 export function mountP06(sec, ch, store) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
-
-  // Toolbar
-  const roleBtns = new Map();
-  const roleBar = h('div', { className: 'p05-toolbar-group' }, [
-    h('span', { className: 'p05-toolbar-label', text: '角色透视' }),
-  ]);
-  [{ id: 'all', label: '四步全景' }, ...b.roles.map((r) => ({ id: r.role, label: r.role }))].forEach((opt) => {
-    const btn = h('button', {
-      type: 'button',
-      className: 'lux-pill',
-      text: opt.label,
-      onClick: () => store.setState({ p06Role: opt.id }),
-    });
-    roleBar.appendChild(btn);
-    roleBtns.set(opt.id, btn);
-  });
 
   let playTimer = null;
   const playBtn = h('button', {
     type: 'button',
-    className: 'lux-btn lux-btn--primary',
-    dataset: { magnetic: '' },
-    text: '▶ 推演学生成长闭环',
+    className: 'btn-ghost',
+    text: '▶ 推演闭环',
     onClick: () => {
       if (playTimer) {
         clearInterval(playTimer);
         playTimer = null;
-        playBtn.textContent = '▶ 推演学生成长闭环';
+        playBtn.textContent = '▶ 推演闭环';
+        playBtn.setAttribute('aria-pressed', 'false');
         return;
       }
-      playBtn.textContent = '❚❚ 暂停推演';
-      let step = (store.getState().p06ActiveStep % 4) + 1;
-      store.setState({ p06ActiveStep: step, p06Role: 'all' });
+      playBtn.textContent = '暂停推演';
+      playBtn.setAttribute('aria-pressed', 'true');
+      let st = (store.getState().p06ActiveStep % 4) + 1;
+      store.setState({ p06ActiveStep: st, p06Role: 'all' });
+      if (store.getState().reducedMotion) return;
       playTimer = setInterval(() => {
-        step = (step % 4) + 1;
-        store.setState({ p06ActiveStep: step });
-      }, 1500);
+        st = (st % 4) + 1;
+        store.setState({ p06ActiveStep: st });
+      }, 1400);
     },
   });
 
-  body.appendChild(h('div', { className: 'p06-toolbar fx-reveal', style: '--stagger:1' }, [roleBar, playBtn]));
+  body.appendChild(h('div', { className: 'p06-top fx-reveal', style: '--stagger:1' }, [playBtn]));
 
-  // Neural conduit SVG connecting 4 stations
-  const conduitWrap = h('div', { className: 'p06-track-wrap fx-reveal', style: '--stagger:2' });
-  const cSvg = s('svg', { class: 'p06-conduit-svg', viewBox: '0 0 1000 54', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-  cSvg.appendChild(s('defs', {}, [
-    s('linearGradient', { id: 'p06flow', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, [
-      s('stop', { offset: '0%', 'stop-color': '#2EE6D6' }),
-      s('stop', { offset: '65%', 'stop-color': '#14B8A6' }),
-      s('stop', { offset: '100%', 'stop-color': '#FF8C42' }),
-    ]),
-  ]));
-  const trackD = 'M125,22 C210,8 290,36 375,22 C460,8 540,36 625,22 C710,8 790,36 875,22';
-  cSvg.appendChild(s('path', { d: trackD, fill: 'none', stroke: 'url(#p06flow)', 'stroke-opacity': '0.25', 'stroke-width': '10', 'stroke-linecap': 'round' }));
-  cSvg.appendChild(s('path', { d: trackD, fill: 'none', stroke: 'url(#p06flow)', 'stroke-width': '3', 'stroke-linecap': 'round' }));
-
-  const pulseDot = s('circle', { r: '6', fill: '#FFFFFF', stroke: '#2EE6D6', 'stroke-width': '2.5' });
-  pulseDot.appendChild(s('animateMotion', { dur: '3.8s', repeatCount: 'indefinite', path: trackD }));
-  cSvg.appendChild(pulseDot);
-
-  const nodeXs = [125, 375, 625, 875];
-  const nodeCircles = nodeXs.map((x, i) => {
-    cSvg.appendChild(s('line', { x1: String(x), y1: '30', x2: String(x), y2: '54', stroke: i === 3 ? '#FF8C42' : '#2EE6D6', 'stroke-opacity': '0.55', 'stroke-width': '2', 'stroke-dasharray': '3 3' }));
-    const c = s('circle', { cx: String(x), cy: '22', r: '8', fill: 'var(--svg-surface)', stroke: i === 3 ? '#FF8C42' : '#2EE6D6', 'stroke-width': '2.5' });
-    cSvg.appendChild(c);
-    return c;
-  });
-  conduitWrap.appendChild(cSvg);
-
-  // 4 step cards
-  const stepsGrid = h('div', { className: 'p06-steps' });
-  const stepCards = b.steps.map((st, idx) => {
-    const card = h('button', {
+  const track = h('div', { className: 'p06-track-line fx-reveal', style: '--stagger:2' });
+  const colEls = b.steps.map((st, idx) => {
+    const col = h('button', {
       type: 'button',
-      className: 'glow-card p06-step',
-      dataset: { tilt: '5', tone: st.tone, active: 'false' },
+      className: 'p06-col',
+      dataset: { tone: st.tone, active: 'false' },
       onClick: () => store.setState({ p06ActiveStep: store.getState().p06ActiveStep === idx + 1 ? 0 : idx + 1 }),
     }, [
-      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%' }, [
-        h('span', { className: 'p06-step__num', text: st.num }),
-        h('span', { className: st.tone === 'orange' ? 'tag-badge tag-badge--amber' : 'tag-badge', text: st.tag }),
-      ]),
-      h('div', { className: 'p06-step__title', text: st.title }),
-      h('p', { className: 'p06-step__body', text: st.body }),
-      h('div', { className: 'p06-step__foot', text: st.foot }),
+      h('span', { className: 'p06-node', text: st.num }),
+      h('h3', { className: 'p06-col__title', text: st.title }),
+      h('span', { className: st.tone === 'amber' ? 'meta-tag meta-tag--amber' : 'meta-tag', style: 'align-self:flex-start', text: st.tag }),
+      h('p', { className: 'p06-col__body', text: st.body }),
+      h('div', { className: 'p06-col__foot', text: st.foot }),
     ]);
-    stepsGrid.appendChild(card);
-    return card;
+    track.appendChild(col);
+    return col;
   });
+  body.appendChild(track);
 
-  conduitWrap.appendChild(stepsGrid);
-  body.appendChild(conduitWrap);
-
-  // 3-party interactive role badges
   const rolesWrap = h('div', { className: 'p06-roles fx-reveal', style: '--stagger:3' });
-  const roleCards = new Map();
+  const roleBtns = new Map();
   b.roles.forEach((r) => {
-    const rc = h('button', {
+    const btn = h('button', {
       type: 'button',
-      className: 'p06-role-card',
-      onClick: () => store.setState({ p06Role: store.getState().p06Role === r.role ? 'all' : r.role }),
+      className: 'p06-role-btn',
+      dataset: { active: 'false' },
+      onClick: () => store.setState({ p06Role: store.getState().p06Role === r.role ? 'all' : r.role, p06ActiveStep: 0 }),
     }, [
-      h('span', {}, [
-        h('strong', { style: 'color:var(--accent-cyan-ink)', text: `${r.role}：` }),
-        h('span', { style: 'color:var(--ink-secondary)', text: r.desc }),
-      ]),
-      h('span', { className: 'tag-badge tag-badge--muted', text: `第 ${r.stepIds.join('·')} 步` }),
+      h('span', {}, [h('strong', { text: `${r.role}：` }), r.desc]),
+      h('span', { className: 'meta-tag meta-tag--neutral', text: `第 ${r.stepIds.join('·')} 步` }),
     ]);
-    rolesWrap.appendChild(rc);
-    roleCards.set(r.role, rc);
+    rolesWrap.appendChild(btn);
+    roleBtns.set(r.role, btn);
   });
   body.appendChild(rolesWrap);
 
   inner.appendChild(body);
-  const foot = makeFooter(ch, 4);
-  if (foot) inner.appendChild(foot);
   sec.appendChild(inner);
 
   function sync(state) {
-    roleBtns.forEach((btn, id) => btn.setAttribute('data-active', String(state.p06Role === id)));
-    roleCards.forEach((card, role) => card.setAttribute('data-active', String(state.p06Role === role)));
-
     const activeRole = b.roles.find((r) => r.role === state.p06Role);
-    stepCards.forEach((card, i) => {
+    roleBtns.forEach((btn, role) => btn.setAttribute('data-active', String(state.p06Role === role)));
+    colEls.forEach((col, i) => {
       const stepNum = i + 1;
       const inRole = !activeRole || activeRole.stepIds.includes(stepNum);
-      card.classList.toggle('is-dim', !inRole);
-      const isFocused = state.p06ActiveStep === stepNum;
-      card.setAttribute('data-active', String(isFocused));
-      nodeCircles[i].setAttribute('r', isFocused ? '11' : '8');
-      nodeCircles[i].setAttribute('fill', isFocused ? (i === 3 ? '#FF8C42' : '#2EE6D6') : 'var(--svg-surface)');
+      col.classList.toggle('is-dim', !inRole);
+      col.setAttribute('data-active', String(state.p06ActiveStep === stepNum));
     });
   }
 
@@ -213,7 +160,7 @@ export function mountP06(sec, ch, store) {
 }
 
 /* ==========================================================================
-   P07 · Full-Stage Curriculum + Neon Micro AI Labs
+   P07 · Staggered 3-Tier Rising Pedestals + Accessible On-Demand Lab Sheet
    ========================================================================== */
 const PRIMARY_TARGETS = {
   sprout: [0, 1, 0, 1, 1, 1, 0, 1, 0],
@@ -239,435 +186,475 @@ export function mountP07(sec, ch, store) {
   const b = ch.blocks;
   const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
-  const grid = h('div', { className: 'p07-grid fx-reveal', style: '--stagger:1' });
+  const pedestals = h('div', { className: 'p07-pedestals fx-reveal', style: '--stagger:1' });
+  const triggerMap = new Map();
 
-  // --- Stage 1: Primary (3x3 Neon LED Perceptron) ---
-  const st1 = b.stages[0];
-  const presetBtns = new Map();
-  const presetBar = h('div', { className: 'p07-lab-tabs' });
-  inter.primary.presets.forEach((pr) => {
-    const btn = h('button', {
+  b.stages.forEach((st) => {
+    const triggerBtn = h('button', {
       type: 'button',
-      className: 'lux-pill',
-      text: pr.label,
-      onClick: () => store.setState({ p07PrimaryPattern: [...pr.pattern] }),
+      className: 'btn-ghost p07-lab-trigger',
+      text: '体验微实验 ↗',
+      'aria-haspopup': 'dialog',
+      onClick: () => openLab(st.id),
     });
-    presetBar.appendChild(btn);
-    presetBtns.set(pr.id, btn);
-  });
+    triggerMap.set(st.id, triggerBtn);
 
-  const ledMatrix = h('div', { className: 'p07-matrix', role: 'group', 'aria-label': '3x3 像素输入矩阵' });
-  const ledEls = Array.from({ length: 9 }, (_, i) => {
-    const cell = h('button', {
-      type: 'button',
-      className: 'p07-led',
-      dataset: { on: 'false' },
-      'aria-label': `像素 ${i + 1}`,
-      onClick: () => {
-        const nextPat = [...store.getState().p07PrimaryPattern];
-        nextPat[i] = nextPat[i] ? 0 : 1;
-        store.setState({ p07PrimaryPattern: nextPat });
-      },
-    });
-    ledMatrix.appendChild(cell);
-    return cell;
-  });
+    const poolEl = st.topicPool
+      ? h('div', { className: 'p07-topic-pool' }, [
+          h('p', { className: 'p07-topic-pool__title', text: st.topicPool.title }),
+          h('ul', {}, st.topicPool.items.map((it) => h('li', { text: it }))),
+        ])
+      : null;
 
-  const barDefs = [
-    { name: '禾苗' },
-    { name: '齿轮' },
-    { name: '笑脸' },
-  ];
-  const barRows = barDefs.map((bd) => {
-    const fill = h('div', { className: 'p07-bar-fill', style: 'width:33%' });
-    const pct = h('span', { className: 'tabular', style: 'text-align:right;color:var(--ink-primary);font-weight:700', text: '33%' });
-    const row = h('div', { className: 'p07-bar-row' }, [
-      h('span', { style: 'color:var(--ink-secondary);font-weight:600', text: bd.name }),
-      h('div', { className: 'p07-bar-track' }, [fill]),
-      pct,
-    ]);
-    return { row, fill, pct };
-  });
-
-  const stepBadge = h('span', { className: 'tabular', style: 'font-size:11.5px;color:var(--ink-muted);margin-left:auto', text: '训练 0 步' });
-  const trainBtn = h('button', {
-    type: 'button',
-    className: 'lux-btn lux-btn--primary',
-    style: 'min-height:32px;padding:4px 12px;font-size:12px',
-    text: inter.primary.uiLabels.trainBtn,
-    onClick: (e) => {
-      const st = store.getState();
-      const pat = st.p07PrimaryPattern;
-      const keys = ['sprout', 'gear', 'smile'];
-      const nextW = st.p07PrimaryWeights.map((w, idx) => {
-        const match = pat.reduce((acc, v, i) => acc + (v === PRIMARY_TARGETS[keys[idx]][i] ? 1 : 0), 0);
-        return Math.min(2.2, w + (match >= 7 ? 0.35 : -0.05));
-      });
-      store.setState({ p07PrimaryWeights: nextW, p07PrimarySteps: st.p07PrimarySteps + 1 });
-      const rect = e.currentTarget.getBoundingClientRect();
-      spawnSparkBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#2EE6D6', 10);
-    },
-  });
-  const resetTrainBtn = h('button', {
-    type: 'button',
-    className: 'lux-pill',
-    style: 'min-height:32px;padding:4px 10px;font-size:12px',
-    text: inter.primary.uiLabels.resetBtn,
-    onClick: () => store.setState({ p07PrimaryPattern: [...PRIMARY_TARGETS.sprout], p07PrimaryWeights: [0.35, 0.35, 0.35], p07PrimarySteps: 0 }),
-  });
-
-  const primaryCard = h('article', { className: 'glow-card p07-card', dataset: { stage: 'primary', tilt: '4' } }, [
-    h('div', { className: 'p07-head' }, [
-      h('span', { className: 'p07-stage', text: st1.stage }),
-      h('span', { className: 'p07-sub', text: st1.subtitle }),
-    ]),
-    h('div', { className: 'p07-pills' }, st1.pills.map((p) => h('span', { className: 'tag-badge', text: p }))),
-    h('div', { className: 'p07-lab' }, [
-      presetBar,
-      h('div', { className: 'p07-perc-layout' }, [
-        ledMatrix,
-        h('div', { className: 'p07-bars' }, barRows.map((x) => x.row)),
-      ]),
-      h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, [trainBtn, resetTrainBtn, stepBadge]),
-    ]),
-    h('div', { className: 'p07-goal' }, [
-      h('p', { className: 'p07-goal__quote', text: st1.goalQuote }),
-      h('p', { className: 'p07-goal__desc', text: st1.goalDesc }),
-    ]),
-  ]);
-
-  // --- Stage 2: Middle (AI Hallucination Spectrum) ---
-  const st2 = b.stages[1];
-  const midTabs = h('div', { className: 'p07-lab-tabs' });
-  const midBtns = inter.middle.prompts.map((pr, idx) => {
-    const btn = h('button', {
-      type: 'button',
-      className: idx === 2 ? 'lux-pill lux-pill--amber' : 'lux-pill',
-      text: pr.label,
-      onClick: () => store.setState({ p07MiddlePrompt: idx }),
-    });
-    midTabs.appendChild(btn);
-    return btn;
-  });
-
-  const needle = h('div', { className: 'p07-meter-needle', style: 'left:16%' });
-  const promptBox = h('div', { className: 'p07-prompt-box', dataset: { zone: 'safe' } });
-  const promptTxt = h('div', { style: 'font-weight:700' });
-  const promptStatus = h('div', { className: 'p07-prompt-status' });
-  const promptBadge = h('span', { className: 'tag-badge', text: '可靠辅助区' });
-  promptBox.append(promptTxt, promptStatus);
-
-  const middleCard = h('article', { className: 'glow-card p07-card', dataset: { stage: 'middle', tilt: '4' } }, [
-    h('div', { className: 'p07-head' }, [
-      h('span', { className: 'p07-stage', text: st2.stage }),
-      h('span', { className: 'p07-sub', text: st2.subtitle }),
-    ]),
-    h('div', { className: 'p07-pills' }, st2.pills.map((p) => h('span', { className: 'tag-badge', text: p }))),
-    h('div', { className: 'p07-lab' }, [
-      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap' }, [midTabs, promptBadge]),
-      h('div', { className: 'p07-spectrum' }, [
-        h('div', { className: 'p07-meter-rail' }, [needle]),
-        h('div', { style: 'display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-muted)' }, [
-          h('span', { text: '可靠辅助' }),
-          h('span', { text: '需人工调试' }),
-          h('span', { text: '幻觉越界' }),
+    const ped = h('article', { className: `p07-ped p07-ped--${st.id}` }, [
+      h('div', { className: 'p07-ped__head' }, [
+        h('div', { className: 'p07-ped__title-wrap' }, [
+          h('span', { className: 'p07-ped__num', text: st.num }),
+          h('h3', { className: 'p07-ped__stage', text: st.stage }),
         ]),
+        h('span', { className: 'p07-ped__sub', text: st.subtitle }),
       ]),
-      promptBox,
-    ]),
-    h('div', { className: 'p07-goal' }, [
-      h('p', { className: 'p07-goal__quote', text: st2.goalQuote }),
-      h('p', { className: 'p07-goal__desc', text: st2.goalDesc }),
-    ]),
-  ]);
-
-  // --- Stage 3: High (Community AI Pipeline Assembler) ---
-  const st3 = b.stages[2];
-  const hiTabs = h('div', { className: 'p07-lab-tabs' });
-  const hiBtns = inter.high.scenarios.map((sc, idx) => {
-    const btn = h('button', {
-      type: 'button',
-      className: 'lux-pill lux-pill--amber',
-      text: sc.label,
-      onClick: () => store.setState({ p07HighScenario: idx }),
-    });
-    hiTabs.appendChild(btn);
-    return btn;
-  });
-
-  const pipeWrap = h('div', { className: 'p07-pipeline' });
-  const pipeNodes = [0, 1, 2].map((i) => {
-    const titles = ['01 采集', '02 算法', '03 响应'];
-    const txt = h('span', { text: '' });
-    const box = h('div', { className: 'p07-pipe-node' }, [
-      h('strong', { text: titles[i] }),
-      txt,
+      h('ul', { className: 'p07-course-list' }, st.courses.map((c) => h('li', { text: c }))),
+      poolEl,
+      triggerBtn,
+      h('div', { className: 'p07-goal' }, [
+        h('p', { className: 'p07-goal__kicker', text: '核心培养目标' }),
+        h('p', { className: 'p07-goal__quote', text: st.goalQuote }),
+        h('p', { className: 'p07-goal__desc', text: st.goalDesc }),
+      ]),
     ]);
-    pipeWrap.appendChild(box);
-    return txt;
+    pedestals.appendChild(ped);
   });
-  const capLine = h('div', { style: 'font-size:11.5px;color:var(--ink-muted);line-height:1.4', text: '' });
 
-  const highCard = h('article', { className: 'glow-card glow-card--amber p07-card', dataset: { stage: 'high', tilt: '4' } }, [
-    h('div', { className: 'p07-head' }, [
-      h('span', { className: 'p07-stage', text: st3.stage }),
-      h('span', { className: 'p07-sub', text: st3.subtitle }),
-    ]),
-    h('div', { className: 'p07-pills' }, st3.pills.map((p) => h('span', { className: 'tag-badge tag-badge--amber', text: p }))),
-    h('div', { className: 'p07-lab' }, [
-      hiTabs,
-      pipeWrap,
-      capLine,
-    ]),
-    h('div', { className: 'p07-goal' }, [
-      h('p', { className: 'p07-goal__quote', text: st3.goalQuote }),
-      h('p', { className: 'p07-goal__desc', text: st3.goalDesc }),
-    ]),
-  ]);
-
-  grid.append(primaryCard, middleCard, highCard);
-  body.appendChild(grid);
+  body.appendChild(pedestals);
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  function sync(state) {
-    // Primary
-    const pat = state.p07PrimaryPattern;
-    ledEls.forEach((cell, i) => cell.setAttribute('data-on', String(Boolean(pat[i]))));
-    const probs = computeProbs(pat, state.p07PrimaryWeights);
-    const maxP = Math.max(...probs);
-    barRows.forEach((br, i) => {
-      br.fill.style.width = `${probs[i]}%`;
-      br.pct.textContent = `${probs[i]}%`;
-      br.row.classList.toggle('is-top', probs[i] === maxP);
-    });
-    stepBadge.textContent = `训练 ${state.p07PrimarySteps} 步`;
-    presetBtns.forEach((btn, id) => {
-      const match = PRIMARY_TARGETS[id].every((v, i) => v === pat[i]);
-      btn.setAttribute('data-active', String(match));
+  // Accessible Lab Sheet Wiring (#p07-lab-dialog)
+  const labDialog = document.getElementById('p07-lab-dialog');
+  const labTitle = document.getElementById('p07-lab-title');
+  const labKicker = document.getElementById('p07-lab-kicker');
+  const labBody = labDialog?.querySelector('[data-lab-body]');
+  const labClose = labDialog?.querySelector('[data-lab-close]');
+  let lastLabTrigger = null;
+
+  function renderPrimaryLab(container) {
+    const seg = h('div', { className: 'seg-group' });
+    inter.primary.presets.forEach((pr) => {
+      seg.appendChild(h('button', {
+        type: 'button',
+        className: 'seg-btn',
+        dataset: { preset: pr.id },
+        text: pr.label,
+        onClick: () => {
+          store.setState({ p07PrimaryPattern: [...pr.pattern] });
+          updatePrimary();
+        },
+      }));
     });
 
-    // Middle
-    const mp = inter.middle.prompts[state.p07MiddlePrompt] || inter.middle.prompts[0];
-    midBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i === state.p07MiddlePrompt)));
-    const needlePos = mp.zone === 'safe' ? 16 : mp.zone === 'verify' ? 50 : 86;
-    needle.style.left = `${needlePos}%`;
-    promptBox.dataset.zone = mp.zone;
-    promptBadge.textContent = mp.zoneLabel;
-    promptBadge.className = mp.zone === 'hallucination' ? 'tag-badge tag-badge--amber' : 'tag-badge';
-    promptTxt.textContent = `提问：${mp.prompt}`;
-    promptStatus.textContent = mp.statusText;
+    const matrix = h('div', { className: 'lab-matrix', role: 'group', 'aria-label': '3x3像素输入矩阵' });
+    const leds = Array.from({ length: 9 }, (_, i) => {
+      const btn = h('button', {
+        type: 'button',
+        className: 'lab-led',
+        'aria-label': `像素 ${i + 1}`,
+        onClick: () => {
+          const next = [...store.getState().p07PrimaryPattern];
+          next[i] = next[i] ? 0 : 1;
+          store.setState({ p07PrimaryPattern: next });
+          updatePrimary();
+        },
+      });
+      matrix.appendChild(btn);
+      return btn;
+    });
 
-    // High
-    const hs = inter.high.scenarios[state.p07HighScenario] || inter.high.scenarios[0];
-    hiBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i === state.p07HighScenario)));
-    pipeNodes.forEach((txt, i) => { txt.textContent = hs.nodes[i] || ''; });
-    capLine.textContent = `能力主轴：${hs.capability} · ${inter.high.flowLabel}`;
+    const names = ['禾苗', '齿轮', '笑脸'];
+    const bars = names.map((nm) => {
+      const fill = h('div', { className: 'lab-bar-fill' });
+      const pct = h('span', { className: 'num-tabular', style: 'text-align:right;font-weight:700' });
+      const row = h('div', { className: 'lab-bar-row' }, [
+        h('span', { text: nm }),
+        h('div', { className: 'lab-bar-track' }, [fill]),
+        pct,
+      ]);
+      return { row, fill, pct };
+    });
+
+    const stepsTxt = h('span', { className: 'num-tabular', style: 'font-size:13px;color:var(--ink-muted)' });
+    const trainBtn = h('button', {
+      type: 'button',
+      className: 'btn-primary',
+      style: 'min-height:40px;padding:0 18px;font-size:13.5px',
+      text: '训练一步 (+1)',
+      onClick: () => {
+        const st = store.getState();
+        const keys = ['sprout', 'gear', 'smile'];
+        const nextW = st.p07PrimaryWeights.map((w, idx) => {
+          const match = st.p07PrimaryPattern.reduce((acc, v, i) => acc + (v === PRIMARY_TARGETS[keys[idx]][i] ? 1 : 0), 0);
+          return Math.min(2.2, w + (match >= 7 ? 0.35 : -0.05));
+        });
+        store.setState({ p07PrimaryWeights: nextW, p07PrimarySteps: st.p07PrimarySteps + 1 });
+        updatePrimary();
+      },
+    });
+    const resetBtn = h('button', {
+      type: 'button',
+      className: 'btn-ghost',
+      text: '重置',
+      onClick: () => {
+        store.setState({ p07PrimaryPattern: [...PRIMARY_TARGETS.sprout], p07PrimaryWeights: [0.35, 0.35, 0.35], p07PrimarySteps: 0 });
+        updatePrimary();
+      },
+    });
+
+    container.append(
+      h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '点击 3×3 方格切换像素或选择预设样本，点击“训练一步”观察特征权重与识别匹配度变化。' }),
+      seg,
+      h('div', { className: 'lab-perc-layout' }, [
+        matrix,
+        h('div', { className: 'lab-bars' }, bars.map((x) => x.row)),
+      ]),
+      h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' }, [trainBtn, resetBtn, stepsTxt])
+    );
+
+    function updatePrimary() {
+      const st = store.getState();
+      leds.forEach((led, i) => led.setAttribute('data-on', String(Boolean(st.p07PrimaryPattern[i]))));
+      const probs = computeProbs(st.p07PrimaryPattern, st.p07PrimaryWeights);
+      const maxP = Math.max(...probs);
+      bars.forEach((br, i) => {
+        br.fill.style.transform = `scaleX(${(probs[i] / 100).toFixed(3)})`;
+        br.pct.textContent = `${probs[i]}%`;
+        br.row.classList.toggle('is-top', probs[i] === maxP);
+      });
+      stepsTxt.textContent = `已训练 ${st.p07PrimarySteps} 步`;
+      seg.querySelectorAll('button').forEach((btn) => {
+        const match = PRIMARY_TARGETS[btn.dataset.preset].every((v, i) => v === st.p07PrimaryPattern[i]);
+        btn.setAttribute('data-active', String(match));
+      });
+    }
+    updatePrimary();
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (
-      next.p07PrimaryPattern !== prev.p07PrimaryPattern ||
-      next.p07PrimaryWeights !== prev.p07PrimaryWeights ||
-      next.p07PrimarySteps !== prev.p07PrimarySteps ||
-      next.p07MiddlePrompt !== prev.p07MiddlePrompt ||
-      next.p07HighScenario !== prev.p07HighScenario
-    ) {
-      sync(next);
+  function renderMiddleLab(container) {
+    const seg = h('div', { className: 'seg-group' });
+    const btns = inter.middle.prompts.map((pr, idx) => {
+      const btn = h('button', {
+        type: 'button',
+        className: idx === 2 ? 'seg-btn seg-btn--amber' : 'seg-btn',
+        text: pr.label,
+        onClick: () => { store.setState({ p07MiddlePrompt: idx }); updateMid(); },
+      });
+      seg.appendChild(btn);
+      return btn;
+    });
+
+    const pointer = h('div', { className: 'lab-spectrum-pointer', style: 'left:16%' });
+    const badge = h('span', { className: 'meta-tag' });
+    const qText = h('p', { style: 'margin:0;font-size:14.5px;font-weight:600;color:var(--ink-primary)' });
+    const sText = h('p', { style: 'margin:6px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-secondary)' });
+    const card = h('div', { className: 'lab-prompt-card' }, [qText, sText]);
+
+    container.append(
+      h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '切换不同类型提问，识别 AI 输出的可信度边界与人工核验锚点。' }),
+      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap' }, [seg, badge]),
+      h('div', { className: 'lab-spectrum-rail' }, [pointer]),
+      h('div', { style: 'display:flex;justify-content:space-between;font-size:12px;color:var(--ink-muted)' }, [
+        h('span', { text: '可靠辅助区' }),
+        h('span', { text: '需人工调试区' }),
+        h('span', { text: '幻觉越界区' }),
+      ]),
+      card
+    );
+
+    function updateMid() {
+      const idx = store.getState().p07MiddlePrompt;
+      const mp = inter.middle.prompts[idx] || inter.middle.prompts[0];
+      btns.forEach((bEl, i) => bEl.setAttribute('data-active', String(i === idx)));
+      pointer.style.left = mp.zone === 'safe' ? '16%' : mp.zone === 'verify' ? '50%' : '86%';
+      badge.textContent = mp.zoneLabel;
+      badge.className = mp.zone === 'hallucination' ? 'meta-tag meta-tag--alert' : mp.zone === 'verify' ? 'meta-tag meta-tag--amber' : 'meta-tag';
+      card.dataset.zone = mp.zone;
+      qText.textContent = `提问：${mp.prompt}`;
+      sText.textContent = mp.statusText;
     }
-  });
+    updateMid();
+  }
+
+  function renderHighLab(container) {
+    const seg = h('div', { className: 'seg-group' });
+    const btns = inter.high.scenarios.map((sc, idx) => {
+      const btn = h('button', {
+        type: 'button',
+        className: 'seg-btn seg-btn--amber',
+        text: sc.label,
+        onClick: () => { store.setState({ p07HighScenario: idx }); updateHigh(); },
+      });
+      seg.appendChild(btn);
+      return btn;
+    });
+
+    const pipe = h('div', { className: 'lab-pipe-grid' });
+    const nodeTexts = [0, 1, 2].map((i) => {
+      const t = h('span');
+      pipe.appendChild(h('div', { className: 'lab-pipe-node' }, [
+        h('strong', { text: ['01 传感采集', '02 算法与处理', '03 社区响应'][i] }),
+        t,
+      ]));
+      return t;
+    });
+    const cap = h('p', { style: 'margin:0;font-size:13px;color:var(--ink-muted)' });
+
+    container.append(
+      h('p', { style: 'margin:0;font-size:13.5px;color:var(--ink-secondary)', text: '选择真实社区场景，拆解“采集 → 算法 → 响应”的项目化工程链路。' }),
+      seg,
+      pipe,
+      cap
+    );
+
+    function updateHigh() {
+      const idx = store.getState().p07HighScenario;
+      const sc = inter.high.scenarios[idx] || inter.high.scenarios[0];
+      btns.forEach((bEl, i) => bEl.setAttribute('data-active', String(i === idx)));
+      nodeTexts.forEach((t, i) => { t.textContent = sc.nodes[i] || ''; });
+      cap.textContent = `能力主轴：${sc.capability}`;
+    }
+    updateHigh();
+  }
+
+  function openLab(stageId) {
+    if (!labDialog || !labBody || !labTitle) return;
+    const st = b.stages.find((x) => x.id === stageId);
+    if (!st) return;
+    lastLabTrigger = triggerMap.get(stageId) || document.activeElement;
+    labKicker.textContent = `微实验体验 · ${st.stage}`;
+    labTitle.textContent = st.labTitle;
+    labBody.innerHTML = '';
+    if (stageId === 'primary') renderPrimaryLab(labBody);
+    else if (stageId === 'middle') renderMiddleLab(labBody);
+    else renderHighLab(labBody);
+
+    store.setState({ p07ActiveLab: stageId });
+    labClose?.focus({ preventScroll: true });
+  }
+
+  function closeLab() {
+    if (!store.getState().p07ActiveLab) return;
+    store.setState({ p07ActiveLab: null });
+    lastLabTrigger?.focus?.({ preventScroll: true });
+    lastLabTrigger = null;
+  }
+
+  if (labDialog && !labDialog.dataset.bound) {
+    labDialog.dataset.bound = 'true';
+    labClose?.addEventListener('click', closeLab);
+    labDialog.addEventListener('click', (e) => { if (e.target === labDialog) closeLab(); });
+    labDialog.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeLab();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const items = Array.from(labDialog.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+  }
 }
 
 /* ==========================================================================
-   P08 · 47-Star Golden Spiral Whitelist + Policy Redline Laser Scanner
+   P08 · #0B4650 Whitelist Poster (Static 47 + #22 ext) + Open Index
    ========================================================================== */
 export function mountP08(sec, ch, store) {
   const b = ch.blocks;
-  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
-  const layout = h('div', { className: 'p08-layout fx-reveal', style: '--stagger:1' });
+  const grid = h('div', { className: 'p08-grid fx-reveal', style: '--stagger:1' });
 
-  // Left: 47-star Fibonacci spiral + flagship cards
-  const leftCard = h('div', { className: 'glow-card p08-constellation-card' }, [
-    h('div', { className: 'p08-scanner-beam', 'aria-hidden': 'true' }),
-  ]);
-
-  const spiralSvg = s('svg', { class: 'p08-spiral-svg', viewBox: '0 0 180 180', role: 'img', 'aria-label': '教育部47项白名单竞赛黄金螺旋星阵' });
-  spiralSvg.appendChild(s('circle', { cx: '90', cy: '90', r: '78', fill: 'none', stroke: 'var(--svg-stroke)', 'stroke-dasharray': '3 6' }));
-
-  const goldenAngle = 2.399963229728653;
-  const starDots = [];
+  // Compact 47-dot golden spiral emblem
+  const emblem = s('svg', { class: 'p08-emblem', viewBox: '0 0 80 80', 'aria-hidden': 'true' });
+  const ga = 2.399963229728653;
   for (let i = 0; i < 47; i++) {
-    const r = 10 + Math.sqrt((i + 1) / 47) * 64;
-    const ang = i * goldenAngle;
-    const cx = 90 + Math.cos(ang) * r;
-    const cy = 90 + Math.sin(ang) * r;
-    const isFlagship = i === 4 || i === 12;
-    if (isFlagship) {
-      spiralSvg.appendChild(s('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: '10', fill: 'rgba(255,140,66,0.22)', stroke: '#FF8C42', 'stroke-width': '1.2' }));
-    }
-    const dot = s('circle', {
-      class: 'p08-star-dot',
-      cx: cx.toFixed(1),
-      cy: cy.toFixed(1),
-      r: isFlagship ? '5.2' : '2.8',
-      fill: isFlagship ? '#FF8C42' : '#2EE6D6',
-      opacity: isFlagship ? '1' : String((0.45 + (i % 5) * 0.1).toFixed(2)),
-    });
-    spiralSvg.appendChild(dot);
-    starDots.push({ dot, isFlagship });
+    const r = 4 + Math.sqrt((i + 1) / 47) * 31;
+    const ang = i * ga;
+    const isMain = i === 4 || i === 12;
+    emblem.appendChild(s('circle', {
+      cx: (40 + Math.cos(ang) * r).toFixed(1),
+      cy: (40 + Math.sin(ang) * r).toFixed(1),
+      r: isMain ? '2.8' : '1.45',
+      fill: isMain ? '#F0A960' : '#7EE2EC',
+      opacity: isMain ? '1' : '0.68',
+    }));
   }
 
-  leftCard.appendChild(h('div', { className: 'p08-hero-row' }, [
-    spiralSvg,
-    h('div', {}, [
+  const poster = h('div', { className: 'p08-poster' }, [
+    h('div', { className: 'p08-poster__hero' }, [
+      emblem,
       h('div', {}, [
-        h('span', { className: 'p08-kpi-num tabular', dataset: { countTo: '47', countFrom: '0' }, text: b.count }),
-        h('span', { className: 'p08-kpi-unit', text: b.unit }),
+        h('div', {}, [
+          h('span', { className: 'p08-kpi-num', text: b.count }),
+          h('span', { className: 'p08-kpi-unit', text: b.unit }),
+        ]),
+        h('p', { className: 'p08-kpi-label', text: b.baselineLabel }),
       ]),
-      h('p', { className: 'p08-kpi-label', text: b.baselineLabel }),
     ]),
-  ]));
+    h('div', { className: 'p08-comp-list' }, [
+      ...b.flagships.map((f) => h('div', { className: 'p08-comp-item' }, [
+        h('span', { className: 'p08-comp-tag', text: f.tag }),
+        h('span', { text: f.name }),
+      ])),
+      h('div', { className: 'p08-comp-item p08-comp-item--ext' }, [
+        h('span', { className: 'p08-comp-tag', text: b.extension.tag }),
+        h('div', {}, [
+          h('span', { text: b.extension.name }),
+          h('span', { className: 'p08-comp-note', text: b.extension.note }),
+        ]),
+      ]),
+    ]),
+    // Always visible policy line (never hidden behind collapse!)
+    h('p', { className: 'p08-policy', text: b.policyLine }),
+  ]);
 
-  leftCard.appendChild(h('span', { className: 'tag-badge tag-badge--muted', style: 'align-self:flex-start', text: b.flagshipTitle }));
-  b.flagships.forEach((f) => leftCard.appendChild(h('div', { className: 'p08-flagship', text: f })));
-  leftCard.appendChild(h('p', { className: 'p08-policy-note', text: b.policyLine }));
-
-  // Right: 3 principles + redline laser scanner
-  const right = h('div', { className: 'p08-right' });
-  const scanBtn = h('button', {
-    type: 'button',
-    className: 'lux-pill lux-pill--amber',
-    text: `◎ ${inter.redlineLabel}`,
-    onClick: (e) => {
-      const nextVal = !store.getState().p08Redline;
-      store.setState({ p08Redline: nextVal });
-      if (nextVal) {
-        const rect = e.currentTarget.getBoundingClientRect();
-        spawnSparkBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#FB7185', 10);
-      }
-    },
-  });
-
-  right.appendChild(h('div', { className: 'p08-right-head' }, [
-    h('span', { style: 'font-size:15.5px;font-weight:800;color:var(--ink-primary)', text: b.principlesTitle }),
-    scanBtn,
-  ]));
-
-  const redlineBox = h('div', { className: 'p08-redline-box', hidden: true },
-    inter.redlineWarnings.map((w) => h('span', { className: 'tag-badge tag-badge--amber', text: `✕ ${w}` }))
-  );
-  right.appendChild(redlineBox);
-
-  const pCards = b.principles.map((p, idx) => {
-    const card = h('button', {
+  const indexCol = h('div', { className: 'p08-index' }, [
+    h('h3', { className: 'p08-index-title', text: b.principlesTitle }),
+  ]);
+  const pRows = b.principles.map((p, idx) => {
+    const row = h('button', {
       type: 'button',
-      className: 'glow-card p08-principle',
-      dataset: { tilt: '4', tone: p.tone, active: String(idx === 0) },
+      className: 'p08-row',
+      dataset: { active: String(idx === 0) },
       onClick: () => store.setState({ p08Principle: idx }),
     }, [
-      h('span', { className: 'p08-principle__title', text: p.label }),
-      h('p', { className: 'p08-principle__desc', text: p.desc }),
+      h('span', { className: 'p08-row__num', text: p.num }),
+      h('div', {}, [
+        h('div', { className: 'p08-row__label', text: p.label }),
+        h('p', { className: 'p08-row__desc', text: p.desc }),
+      ]),
     ]);
-    right.appendChild(card);
-    return card;
+    indexCol.appendChild(row);
+    return row;
   });
 
-  layout.append(leftCard, right);
-  body.appendChild(layout);
-  inner.appendChild(body);
+  grid.append(poster, indexCol);
+  body.appendChild(grid);
 
-  const foot = makeFooter(ch, 4);
-  if (foot) inner.appendChild(foot);
+  // Bottom warm-amber verbatim promise bar + collapsible policy redline strip
+  const redlineBtn = h('button', {
+    type: 'button',
+    className: 'btn-text btn-text--amber',
+    'aria-expanded': 'false',
+    text: '政策红线边界 ▾',
+    onClick: () => store.setState({ p08ShowRedline: !store.getState().p08ShowRedline }),
+  });
+  const redlinePanel = h('div', { className: 'p08-redline-panel', hidden: true },
+    b.redlineWarnings.map((w) => h('span', { text: `· ${w}` }))
+  );
+
+  body.appendChild(h('div', { className: 'p08-promise fx-reveal', style: '--stagger:2' }, [
+    h('div', { className: 'p08-promise__top' }, [
+      h('span', { className: 'p08-promise__text' }, [
+        h('strong', { text: ch.footerNote.label }),
+        ch.footerNote.body,
+      ]),
+      redlineBtn,
+    ]),
+    redlinePanel,
+  ]));
+
+  inner.appendChild(body);
   sec.appendChild(inner);
 
   function sync(state) {
-    pCards.forEach((c, i) => c.setAttribute('data-active', String(i === state.p08Principle)));
-    scanBtn.setAttribute('aria-pressed', String(state.p08Redline));
-    scanBtn.setAttribute('data-active', String(state.p08Redline));
-    leftCard.classList.toggle('is-scanning', state.p08Redline);
-    redlineBox.hidden = !state.p08Redline;
-    starDots.forEach(({ dot, isFlagship }) => {
-      if (state.p08Redline && !isFlagship) dot.setAttribute('opacity', '0.28');
-      else dot.setAttribute('opacity', isFlagship ? '1' : '0.7');
-    });
+    pRows.forEach((r, i) => r.setAttribute('data-active', String(i === state.p08Principle)));
+    redlinePanel.hidden = !state.p08ShowRedline;
+    redlineBtn.setAttribute('aria-expanded', String(state.p08ShowRedline));
+    redlineBtn.textContent = state.p08ShowRedline ? '收起红线 ▴' : '政策红线边界 ▾';
   }
 
   sync(store.getState());
   store.subscribe((next, prev) => {
-    if (next.p08Principle !== prev.p08Principle || next.p08Redline !== prev.p08Redline) sync(next);
+    if (next.p08Principle !== prev.p08Principle || next.p08ShowRedline !== prev.p08ShowRedline) sync(next);
   });
 }
 
 /* ==========================================================================
-   P09 · Dual-Wing Responsibility Matrix + Protocol Shield Linkage
+   P09 · Unified 3-Column Governance Table + Vermilion-Red Guardrail Band
    ========================================================================== */
 export function mountP09(sec, ch, store) {
   const b = ch.blocks;
-  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
-  inner.appendChild(makeHeader(ch, 0));
+  inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
 
-  // Role lens toolbar
+  const roleGroup = h('div', { className: 'seg-group' });
   const roleBtns = new Map();
-  const roleGroup = h('div', { className: 'p05-toolbar-group' });
-  inter.roles.forEach((r) => {
-    const btn = h('button', {
-      type: 'button',
-      className: 'lux-pill',
-      text: r.label,
-      onClick: () => store.setState({ p09Role: r.id }),
-    });
+  [{ id: 'all', label: '全景对照' }, { id: 'street', label: '街道主导' }, { id: 'company', label: '码赛客执行' }].forEach((r) => {
+    const btn = h('button', { type: 'button', className: 'seg-btn', text: r.label, onClick: () => store.setState({ p09Role: r.id }) });
     roleGroup.appendChild(btn);
     roleBtns.set(r.id, btn);
   });
-  body.appendChild(h('div', { className: 'p09-toolbar fx-reveal', style: '--stagger:1' }, [
+
+  body.appendChild(h('div', { className: 'p09-top fx-reveal', style: '--stagger:1' }, [
     roleGroup,
-    h('span', { className: 'tag-badge tag-badge--amber', text: '点击下方合规盾牌，高亮受约束权责行' }),
+    h('span', { style: 'font-size:12.5px;color:var(--ink-muted)', text: '点击下方合规底线，高亮受约束权责行' }),
   ]));
 
-  // Dual-wing 6 rows
-  const wings = h('div', { className: 'p09-wings fx-reveal', style: '--stagger:2' });
-  const wingRows = b.duties.map((d) => {
-    const row = h('div', { className: 'p09-wing-row' }, [
-      h('div', { className: 'p09-wing-cell p09-wing-cell--street', text: d.street }),
-      h('div', { className: 'p09-topic', text: d.topic }),
-      h('div', { className: 'p09-wing-cell p09-wing-cell--company', text: d.company }),
+  // Unified 3-column table (zero fragmented pill boxes)
+  const table = h('table', { className: 'p09-table' }, [
+    h('thead', {}, [
+      h('tr', {}, b.headers.map((hd) => h('th', { scope: 'col', text: hd }))),
+    ]),
+  ]);
+  const tbody = h('tbody');
+  const trEls = b.duties.map((d) => {
+    const tr = h('tr', {}, [
+      h('td', { className: 'p09-col-topic', text: d.topic }),
+      h('td', { className: 'p09-col-street' }, [renderTextWithArea(d.street)]),
+      h('td', { className: 'p09-col-company' }, [renderTextWithArea(d.company)]),
     ]);
-    wings.appendChild(row);
-    return row;
+    tbody.appendChild(tr);
+    return tr;
   });
-  body.appendChild(wings);
+  table.appendChild(tbody);
+  body.appendChild(h('div', { className: 'p09-table-wrap fx-reveal', style: '--stagger:2' }, [table]));
 
-  // Compliance guardrails title + 4 shield buttons
-  body.appendChild(h('div', { style: 'display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--accent-amber-ink)' }, [
-    h('span', { text: '◈' }),
-    h('span', { text: b.guardrailsTitle }),
-  ]));
-
-  const shieldsWrap = h('div', { className: 'p09-shields fx-reveal', style: '--stagger:3' });
-  const shieldBtns = b.guardrails.map((g, idx) => {
+  // Independent vermilion-red guardrail band
+  const grGrid = h('div', { className: 'p09-guardrails__grid' });
+  const grBtns = b.guardrails.map((g, idx) => {
     const btn = h('button', {
       type: 'button',
-      className: 'p09-shield-btn',
+      className: 'p09-gr-btn',
       onClick: () => store.setState({ p09Guardrail: store.getState().p09Guardrail === idx ? -1 : idx }),
     }, [
-      h('span', { className: 'tag-badge tag-badge--amber', text: `底线 ${idx + 1}` }),
+      h('strong', { text: `底线 ${g.num}` }),
       h('span', { text: g.text }),
     ]);
-    shieldsWrap.appendChild(btn);
+    grGrid.appendChild(btn);
     return btn;
   });
-  body.appendChild(shieldsWrap);
+
+  body.appendChild(h('div', { className: 'p09-guardrails fx-reveal', style: '--stagger:3' }, [
+    h('p', { className: 'p09-guardrails__title', text: b.guardrailsTitle }),
+    grGrid,
+  ]));
 
   inner.appendChild(body);
   sec.appendChild(inner);
@@ -675,11 +662,11 @@ export function mountP09(sec, ch, store) {
   function sync(state) {
     roleBtns.forEach((btn, id) => btn.setAttribute('data-active', String(state.p09Role === id)));
     const activeG = state.p09Guardrail >= 0 ? b.guardrails[state.p09Guardrail] : null;
-    shieldBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i === state.p09Guardrail)));
-    wingRows.forEach((row, i) => {
-      row.classList.toggle('is-dim-street', state.p09Role === 'company');
-      row.classList.toggle('is-dim-company', state.p09Role === 'street');
-      row.classList.toggle('is-shielded', Boolean(activeG && activeG.dutyIndices.includes(i)));
+    grBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i === state.p09Guardrail)));
+    trEls.forEach((tr, i) => {
+      tr.classList.toggle('is-dim-street', state.p09Role === 'company');
+      tr.classList.toggle('is-dim-company', state.p09Role === 'street');
+      tr.classList.toggle('is-alerted', Boolean(activeG && activeG.dutyIndices.includes(i)));
     });
   }
 

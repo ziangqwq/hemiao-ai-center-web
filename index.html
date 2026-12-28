@@ -3,25 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#061316">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23061316'/%3E%3Ccircle cx='24' cy='32' r='10' fill='%232EE6D6'/%3E%3Ccircle cx='42' cy='32' r='10' fill='%23FF8C42'/%3E%3C/svg%3E">
-  <title>“禾苗智创”青少年AI成长中心 · 沉浸式交互数字展厅</title>
+  <meta name="theme-color" content="#080A0D">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080A0D'/%3E%3Ccircle cx='24' cy='32' r='9' fill='%233BB8C3'/%3E%3Ccircle cx='42' cy='32' r='9' fill='%23E59445'/%3E%3C/svg%3E">
+  <title>“禾苗智创”青少年AI成长中心 · 项目汇报</title>
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/layout.css">
   <link rel="stylesheet" href="./css/scenes.css">
 </head>
 <body>
-  <!-- 全屏活体流体极光 + 引力星网背景引擎 -->
-  <canvas id="living-cosmos" class="living-cosmos" aria-hidden="true"></canvas>
-  <div class="cosmos-vignette" aria-hidden="true"></div>
-  <div class="cosmos-grid" aria-hidden="true"></div>
+  <!-- 静态舞台微天光与暗角（零 rAF / 零粒子 / 零网格） -->
+  <div class="stage-ambient" aria-hidden="true"></div>
+  <div class="stage-vignette" aria-hidden="true"></div>
 
-  <!-- 顶部激光进度条 -->
-  <div class="laser-progress" aria-hidden="true">
-    <div class="laser-progress__bar" data-progress-bar></div>
+  <!-- 顶部 1px 精密发丝进度线（纯 scaleX 合成动画） -->
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-hairline" data-progress-bar></div>
   </div>
 
-  <!-- 移动端 / Scroll 模式吸顶精简导航条 -->
+  <!-- 移动端 / Scroll 模式吸顶精简导航栏（390px 严格 3 纯图标按钮 gap:8px 零裁切） -->
   <header class="scroll-topbar" data-scroll-topbar aria-label="顶部导航栏">
     <div class="scroll-topbar__brand">
       <span class="brand-dots" aria-hidden="true">
@@ -32,124 +31,109 @@
       <span class="scroll-topbar__chapter" data-topbar-indicator>P01 / 14</span>
     </div>
     <div class="scroll-topbar__actions">
-      <button type="button" class="dock-btn dock-btn--compact" data-action="theme" aria-label="切换昼夜主题" title="切换昼夜主题 (T)">
-        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="icon-btn-44" data-action="theme" aria-label="切换昼夜主题" title="切换昼夜主题 (T)">
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
         </svg>
-        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
       </button>
-      <button type="button" class="dock-btn dock-btn--compact" data-action="mode" aria-label="切换路演模式" title="切换路演或滑屏模式 (V)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="icon-btn-44" data-action="mode" aria-label="切换全屏路演模式" title="切换路演 / 长卷模式 (V)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="12" rx="2"></rect>
           <path d="M8 20h8M12 16v4"></path>
         </svg>
-        <span class="dock-btn__label" data-mode-label>路演</span>
       </button>
-      <button type="button" class="dock-btn dock-btn--compact" data-action="drawer" aria-label="打开章节目录" aria-expanded="false" aria-controls="chapter-drawer">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="icon-btn-44" data-action="drawer" aria-label="打开 14 幕章节目录" aria-expanded="false" aria-controls="chapter-drawer" title="章节目录 (G)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <line x1="4" y1="6" x2="20" y2="6"></line>
           <line x1="4" y1="12" x2="20" y2="12"></line>
           <line x1="4" y1="18" x2="14" y2="18"></line>
         </svg>
-        <span class="dock-btn__label">目录</span>
       </button>
     </div>
   </header>
 
-  <!-- 右侧 14 章星轨导航（仅桌面 Deck 模式） -->
-  <nav class="star-rail" data-star-rail aria-label="章节星轨导航"></nav>
+  <!-- 主展示舞台 -->
+  <main class="exhibition-stage" id="exhibition-stage" aria-label="禾苗智创青少年AI成长中心项目汇报"></main>
 
-  <!-- 主交互展厅舞台 -->
-  <main class="exhibition-stage" id="exhibition-stage" aria-label="禾苗智创青少年AI成长中心交互式数字展厅"></main>
+  <!-- 桌面端 Whisper Bar 极简控场细条 -->
+  <nav class="whisper-bar" data-whisper aria-label="汇报控场栏">
+    <button type="button" class="whisper-btn whisper-btn--icon" data-action="prev" aria-label="上一幕 (←)" title="上一幕 (←)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+    </button>
 
-  <!-- 底部悬浮玻璃控场 Dock（桌面 Deck 模式） -->
-  <nav class="floating-dock" data-dock aria-label="展厅控制坞">
-    <div class="dock-group">
-      <button type="button" class="dock-btn dock-btn--icon" data-action="prev" aria-label="上一幕 (←)" title="上一幕 (←)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-      <span class="dock-counter" data-dock-indicator aria-live="polite">01 / 14</span>
-      <button type="button" class="dock-btn dock-btn--icon" data-action="next" aria-label="下一幕 (→)" title="下一幕 (→)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-    </div>
+    <span class="whisper-status" data-whisper-indicator aria-live="polite">01 / 14 · 封面</span>
 
-    <span class="dock-divider" aria-hidden="true"></span>
+    <button type="button" class="whisper-btn whisper-btn--icon" data-action="next" aria-label="下一幕 (→)" title="下一幕 (→)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </button>
 
-    <div class="dock-now" data-dock-title>
-      <span class="dock-now__pulse" aria-hidden="true"></span>
-      <span class="dock-now__text" data-dock-title-text>启幕 · 禾苗智创</span>
-    </div>
+    <span class="whisper-sep" aria-hidden="true"></span>
 
-    <span class="dock-divider" aria-hidden="true"></span>
-
-    <div class="dock-group">
-      <button type="button" class="dock-btn" data-action="drawer" aria-label="章节目录 (G)" aria-expanded="false" aria-controls="chapter-drawer" title="章节目录 (G/M)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-        </svg>
-        <span class="dock-btn__label">目录</span>
-      </button>
-      <button type="button" class="dock-btn" data-action="mode" aria-label="切换滑屏或路演模式 (V)" title="切换自由滑屏 / 全屏路演 (V)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"></path>
-        </svg>
-        <span class="dock-btn__label" data-dock-mode-label>长卷</span>
-      </button>
-      <button type="button" class="dock-btn dock-btn--icon" data-action="theme" aria-label="切换昼夜主题 (T)" title="切换深邃科创夜 / 朗润宣纸昼 (T)">
-        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-      </button>
-      <button type="button" class="dock-btn dock-btn--icon" data-action="fullscreen" aria-label="全屏沉浸 (F)" title="全屏沉浸 (F)">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 3 21 3 21 9"></polyline>
-          <polyline points="9 21 3 21 3 15"></polyline>
-          <line x1="21" y1="3" x2="14" y2="10"></line>
-          <line x1="3" y1="21" x2="10" y2="14"></line>
-        </svg>
-      </button>
-    </div>
+    <button type="button" class="whisper-btn" data-action="drawer" aria-label="章节目录 (G)" aria-expanded="false" aria-controls="chapter-drawer" title="章节目录 (G / M)">目录</button>
+    <button type="button" class="whisper-btn" data-action="mode" aria-label="切换浏览模式 (V)" title="切换全屏路演 / 长卷 (V)">
+      <span data-whisper-mode-label>长卷</span>
+    </button>
+    <button type="button" class="whisper-btn" data-action="theme" aria-label="切换昼夜主题 (T)" title="切换深黑曜石 / 青白瓷宣 (T)">
+      <span data-whisper-theme-label>宣纸昼</span>
+    </button>
+    <button type="button" class="whisper-btn whisper-btn--icon" data-action="fullscreen" aria-label="全屏沉浸 (F)" title="全屏沉浸 (F)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <polyline points="9 21 3 21 3 15"></polyline>
+        <line x1="21" y1="3" x2="14" y2="10"></line>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+    </button>
   </nav>
 
-  <!-- 14 章玻璃全景目录抽屉 -->
-  <aside id="chapter-drawer" class="drawer-backdrop" data-drawer role="dialog" aria-modal="true" aria-label="展厅 14 幕全景目录" hidden>
+  <!-- 6 篇章编辑级索引目录抽屉 -->
+  <aside id="chapter-drawer" class="modal-backdrop" data-drawer role="dialog" aria-modal="true" aria-labelledby="drawer-heading" hidden>
     <div class="drawer-panel" data-drawer-panel>
       <header class="drawer-header">
         <div>
-          <span class="drawer-kicker">EXHIBITION INDEX · 全景导航</span>
-          <h2 class="drawer-title">“禾苗智创”青少年AI成长中心 · 14 幕</h2>
+          <span class="drawer-kicker">INDEX · 六篇章汇报目录</span>
+          <h2 id="drawer-heading" class="drawer-title">“禾苗智创”青少年AI成长中心 · 14 幕</h2>
         </div>
         <div class="drawer-header-right">
-          <span class="drawer-hint">快捷键：←/→ 翻幕 · G 目录 · V 长卷 · T 昼夜 · F 全屏</span>
-          <button type="button" class="dock-btn dock-btn--icon" data-drawer-close aria-label="关闭目录 (Esc)">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <span class="drawer-hint">←/→ 翻幕 · G 目录 · V 长卷 · T 昼夜 · F 全屏</span>
+          <button type="button" class="icon-btn-44" data-drawer-close aria-label="关闭目录 (Esc)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
         </div>
       </header>
-      <div class="drawer-grid" data-drawer-grid></div>
+      <div class="drawer-groups" data-drawer-groups></div>
     </div>
   </aside>
 
-  <!-- 全局微粒爆点容器 -->
-  <div id="spark-layer" class="spark-layer" aria-hidden="true"></div>
+  <!-- P07 幕内无障碍微实验抽屉（按需挂载单座实验） -->
+  <aside id="p07-lab-dialog" class="modal-backdrop modal-backdrop--sheet" role="dialog" aria-modal="true" aria-labelledby="p07-lab-title" hidden>
+    <div class="lab-sheet-panel" data-lab-panel>
+      <header class="lab-sheet-header">
+        <div>
+          <span class="drawer-kicker" id="p07-lab-kicker">微实验体验</span>
+          <h3 id="p07-lab-title" class="lab-sheet-title"></h3>
+        </div>
+        <button type="button" class="icon-btn-44" data-lab-close aria-label="关闭微实验 (Esc)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+      <div class="lab-sheet-body" data-lab-body data-allow-scroll></div>
+    </div>
+  </aside>
 
   <script type="module" src="./js/app.js"></script>
 </body>
