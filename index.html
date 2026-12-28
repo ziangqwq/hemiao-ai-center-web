@@ -129,13 +129,13 @@
     </div>
   </aside>
 
-  <!-- P07 幕内无障碍微实验抽屉（按需挂载单座实验） -->
+  <!-- P07 幕内无障碍微实验抽屉（按需挂载 + 学段 tablist 切换） -->
   <aside id="p07-lab-dialog" class="modal-backdrop modal-backdrop--sheet" role="dialog" aria-modal="true" aria-labelledby="p07-lab-title" hidden>
     <div class="lab-sheet-panel" data-lab-panel>
       <header class="lab-sheet-header">
         <div>
           <span class="drawer-kicker" id="p07-lab-kicker">微实验体验</span>
-          <h3 id="p07-lab-title" class="lab-sheet-title"></h3>
+          <h3 id="p07-lab-title" class="lab-sheet-title">AI 课堂微实验</h3>
         </div>
         <button type="button" class="icon-btn-44" data-lab-close aria-label="关闭微实验 (Esc)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -144,7 +144,12 @@
           </svg>
         </button>
       </header>
-      <div class="lab-sheet-body" data-lab-body data-allow-scroll></div>
+      <div class="lab-tabs" role="tablist" data-lab-tabs aria-label="学段微实验切换">
+        <button type="button" id="p07-tab-primary" class="lab-tab" role="tab" data-lab-tab="primary" aria-selected="true" aria-controls="p07-lab-tabpanel">小学段</button>
+        <button type="button" id="p07-tab-middle" class="lab-tab" role="tab" data-lab-tab="middle" aria-selected="false" aria-controls="p07-lab-tabpanel" tabindex="-1">初中段</button>
+        <button type="button" id="p07-tab-high" class="lab-tab" role="tab" data-lab-tab="high" aria-selected="false" aria-controls="p07-lab-tabpanel" tabindex="-1">高中段</button>
+      </div>
+      <div id="p07-lab-tabpanel" role="tabpanel" aria-labelledby="p07-tab-primary" class="lab-sheet-body" data-lab-body data-allow-scroll></div>
     </div>
   </aside>
 

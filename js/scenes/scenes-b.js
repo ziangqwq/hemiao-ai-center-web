@@ -1,13 +1,17 @@
 /**
- * scenes-b.js — V4.1.0 Living Motion Scenes P06–P09
- * - P06: 4-column rise + closed-loop SVG return arc + 10s flow dot syncing step & role;
- *        play button removed; role legend stays manual with L1 affordance.
- * - P07: 3-tier baseline grow + staircase polyline + 3 compact CSS/SVG auto-running
- *        mini demos (zero rAF) + retained accessible Lab Sheet with tap guide on Primary only.
- * - P08: 47-dot radial ripple (main 2 + #22 amber ring pulse) + principles AutoCycle +
- *        amber highlight sweep behind verbatim promise sentence + always-visible redline strip.
- * - P09: Row-by-row table ripple + perspective AutoCycle + vermilion guardrail lock-in
- *        perimeter draw & row linkage cycle.
+ * scenes-b.js — V5.0.0 Living Motion Scenes P06–P09
+ * - P06 (Passive): 4 non-clickable columns (4-char title + 1 sentence + bottomLine)
+ *   + SVG return arc with continuous ctx.flow dot syncing bottom stakeholder lights.
+ * - P07 (Interaction #3): 3-tier pedestals with oversized 50%-weight verb anchors
+ *   (看/懂/做) + staggered mini-demo single-focus highlight + ONE bottom-centered
+ *   solid CTA inside dedicated .hm-cta-guide whitespace -> #p07-lab-dialog with
+ *   accessible role="tablist" (小学段/初中段/高中段).
+ * - P08 (Passive): 47-dot radial ripple (#22 amber ring) + always-on policy line &
+ *   4 compact redlines + non-clickable 3 principles in desktop deck single-focus
+ *   lead-reading + verbatim promise with amber highlight sweep.
+ * - P09 (Passive): 6-row concise duty matrix + 4 compact guardrails (4-char title
+ *   + concise rule, #04 verbatim) auto-playing: 街道主导 -> 码赛客执行 -> 4 vermilion
+ *   guardrails locking sequentially & highlighting linked duty rows.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -64,37 +68,41 @@ function renderTextWithArea(text) {
 }
 
 function makeHeader(ch) {
+  const headline = ch.headline || ch.title;
+  const summary = ch.shortSummary ?? ch.subtitle;
   return h('header', { className: 'scene-header fx-reveal', style: '--stagger:0' }, [
     h('p', { className: 'scene-kicker m-up', style: '--m-delay:0ms', text: ch.kicker }),
-    h('h2', { className: 'scene-title m-up', style: '--m-delay:90ms' }, [renderTextWithArea(ch.title)]),
-    ch.subtitle ? h('p', { className: 'scene-subtitle m-up', style: '--m-delay:180ms' }, [renderTextWithArea(ch.subtitle)]) : null,
+    h('h2', { className: 'scene-title m-clip-x', style: '--m-delay:80ms' }, [renderTextWithArea(headline)]),
+    summary ? h('p', { className: 'scene-subtitle m-up', style: '--m-delay:220ms' }, [renderTextWithArea(summary)]) : null,
   ]);
 }
 
 /* ==========================================================================
-   P06 · Closed-Loop Track + Return Arc Flow Dot (No Manual Play Button)
+   P06 · Passive Operations Loop + SVG Return Arc + Stakeholder Lights
    ========================================================================== */
-export function mountP06(sec, ch, store, motion) {
+export function mountP06(sec, ch, _store, motion) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
   inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
 
-  const track = h('div', { className: 'p06-track-line fx-reveal', style: '--stagger:1', dataset: { m: '' } });
+  const track = h('div', {
+    className: 'p06-track-line fx-reveal',
+    style: '--stagger:1',
+    dataset: { m: '', lead: 'focus' },
+  });
+
   const colEls = b.steps.map((st, idx) => {
-    const col = h('button', {
-      type: 'button',
+    const col = h('article', {
       className: 'p06-col m-up',
-      style: `--m-delay:${160 + idx * 95}ms`,
-      dataset: { tone: st.tone, active: 'false' },
-      onClick: () => store.setState({ p06ActiveStep: store.getState().p06ActiveStep === idx + 1 ? 0 : idx + 1 }),
+      style: `--m-delay:${240 + idx * 95}ms`,
+      dataset: { tone: st.tone, active: String(idx === 0) },
     }, [
-      h('span', { className: 'p06-node m-settle', style: `--m-delay:${220 + idx * 95}ms`, text: st.num }),
+      h('span', { className: 'p06-node m-settle', style: `--m-delay:${280 + idx * 95}ms`, text: st.num }),
       h('h3', { className: 'p06-col__title', text: st.title }),
-      h('span', { className: st.tone === 'amber' ? 'meta-tag meta-tag--amber' : 'meta-tag', style: 'align-self:flex-start', text: st.tag }),
       h('p', { className: 'p06-col__body', text: st.body }),
-      h('div', { className: 'p06-col__foot', text: st.foot }),
+      h('div', { className: 'p06-col__foot', text: st.bottomLine }),
       h('span', { className: `m-cycle-bar${st.tone === 'amber' ? ' m-cycle-bar--amber' : ''}`, 'aria-hidden': 'true' }),
     ]);
     track.appendChild(col);
@@ -122,12 +130,23 @@ export function mountP06(sec, ch, store, motion) {
     'stroke-opacity': '0.58',
     'stroke-dasharray': '5 6',
   });
-  const loopDot = s('circle', { className: 'p06-loop-dot', cx: '0', cy: '0', r: '4.5', fill: 'var(--accent-cyan-text)', opacity: '0' });
-  const loopLbl = s('text', {
-    x: '500', y: '48', 'text-anchor': 'middle',
-    fill: 'var(--svg-muted)', 'font-size': '11.5', 'font-weight': '600',
+  const loopDot = s('circle', {
+    className: 'p06-loop-dot',
+    cx: '0',
+    cy: '0',
+    r: '4.5',
+    fill: 'var(--accent-cyan-text)',
+    opacity: '0',
   });
-  loopLbl.textContent = '↺ 持续迭代 · 闭环回流（点击下方角色可筛选责任步骤）';
+  const loopLbl = s('text', {
+    x: '500',
+    y: '48',
+    'text-anchor': 'middle',
+    fill: 'var(--svg-muted)',
+    'font-size': '11.5',
+    'font-weight': '600',
+  });
+  loopLbl.textContent = '↺ 持续迭代 · 闭环回流';
 
   const loopSvg = s('svg', {
     className: 'p06-loop-svg',
@@ -135,64 +154,56 @@ export function mountP06(sec, ch, store, motion) {
     preserveAspectRatio: 'xMidYMid meet',
     'aria-hidden': 'true',
   }, [loopPath, returnDash, loopDot, loopLbl]);
-  // Anchor node ticks
+
   [125, 375, 625, 875].forEach((x, idx) => {
     loopSvg.appendChild(s('circle', {
-      cx: String(x), cy: '12', r: '3',
+      cx: String(x),
+      cy: '12',
+      r: '3',
       fill: idx === 3 ? 'var(--accent-amber)' : 'var(--accent-cyan)',
     }));
   });
   body.appendChild(h('div', { className: 'p06-loop-wrap', dataset: { m: '' } }, [loopSvg]));
 
-  const rolesWrap = h('div', { className: 'p06-roles fx-reveal m-up', style: '--stagger:3;--m-delay:420ms' });
-  const roleBtns = new Map();
-  b.roles.forEach((r) => {
-    const btn = h('button', {
-      type: 'button',
-      className: 'p06-role-btn',
-      dataset: { active: 'false', stepHit: 'false' },
-      onClick: () => store.setState({ p06Role: store.getState().p06Role === r.role ? 'all' : r.role, p06ActiveStep: 0 }),
+  // Non-clickable stakeholder indicator lights
+  const rolesWrap = h('div', { className: 'p06-roles fx-reveal m-up', style: '--stagger:3;--m-delay:480ms' });
+  const roleCards = b.roles.map((r) => {
+    const card = h('div', {
+      className: 'p06-role-card',
+      dataset: { stepHit: 'false' },
     }, [
       h('span', { className: 'p06-role-lead' }, [
-        h('span', { className: 'm-aff-dot', 'aria-hidden': 'true' }),
+        h('span', { className: 'p06-role-light', 'aria-hidden': 'true' }),
         h('span', {}, [h('strong', { text: `${r.role}：` }), r.desc]),
       ]),
       h('span', { className: 'meta-tag meta-tag--neutral', text: `第 ${r.stepIds.join('·')} 步` }),
     ]);
-    rolesWrap.appendChild(btn);
-    roleBtns.set(r.role, btn);
+    rolesWrap.appendChild(card);
+    return { card, stepIds: r.stepIds };
   });
   body.appendChild(rolesWrap);
 
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  function sync(state) {
-    const activeRole = b.roles.find((r) => r.role === state.p06Role);
-    roleBtns.forEach((btn, role) => {
-      const rObj = b.roles.find((x) => x.role === role);
-      btn.setAttribute('data-active', String(state.p06Role === role));
-      const hitByStep = state.p06Role === 'all' && state.p06ActiveStep > 0 && Boolean(rObj?.stepIds.includes(state.p06ActiveStep));
-      btn.setAttribute('data-step-hit', String(hitByStep));
-    });
+  let activeStep = 0;
+
+  function sync(stepIdx) {
+    activeStep = ((stepIdx % b.steps.length) + b.steps.length) % b.steps.length;
+    const stepNum = activeStep + 1;
     colEls.forEach((col, i) => {
-      const stepNum = i + 1;
-      const inRole = !activeRole || activeRole.stepIds.includes(stepNum);
-      col.classList.toggle('is-dim', !inRole);
-      col.setAttribute('data-active', String(state.p06ActiveStep === stepNum));
+      col.setAttribute('data-active', String(i === activeStep));
+    });
+    roleCards.forEach(({ card, stepIds }) => {
+      card.setAttribute('data-step-hit', String(stepIds.includes(stepNum)));
     });
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (next.p06Role !== prev.p06Role || next.p06ActiveStep !== prev.p06ActiveStep) sync(next);
-  });
+  sync(0);
 
   motion?.register(sec, {
     onPlay(ctx) {
-      if (store.getState().p06ActiveStep === 0 && store.getState().p06Role === 'all') {
-        store.setState({ p06ActiveStep: 1 });
-      }
+      sync(0);
       if (ctx.mode !== 'full') return;
       ctx.flow(loopDot, loopPath, {
         duration: 10000,
@@ -203,25 +214,25 @@ export function mountP06(sec, ch, store, motion) {
         easing: 'linear',
       });
     },
+    onStop() {
+      sync(0);
+    },
   });
 
   motion?.cycle(sec, {
-    count: 4,
-    get: () => {
-      const st = store.getState().p06ActiveStep;
-      return st >= 1 && st <= 4 ? st - 1 : 0;
-    },
-    set: (i) => store.setState({ p06ActiveStep: i + 1 }),
+    count: b.steps.length,
+    get: () => activeStep,
+    set: (i) => sync(i),
     interval: 2500,
-    startDelay: 1200,
+    startDelay: 400,
     roots: [track, rolesWrap],
-    hoverPause: true,
-    enabled: () => store.getState().p06Role === 'all',
+    hoverPause: false,
+    interactive: false,
   });
 }
 
 /* ==========================================================================
-   P07 · 3-Tier Rising Pedestals + Embedded Mini Demos + Lab Sheet
+   P07 · 3-Tier Pedestals + Giant Verb Anchors + Single CTA + Lab Tablist
    ========================================================================== */
 const PRIMARY_TARGETS = {
   sprout: [0, 1, 0, 1, 1, 1, 0, 1, 0],
@@ -243,7 +254,8 @@ function computeProbs(pattern, weights) {
   return scores.map((v) => Math.round((v / sum) * 100));
 }
 
-function buildMiniDemo(stageId) {
+function buildMiniDemo(stageId, idx) {
+  let content;
   if (stageId === 'primary') {
     const sproutSet = new Set([1, 3, 4, 5, 7]);
     const grid = h('div', { className: 'p07-mini-grid', 'aria-hidden': 'true' },
@@ -257,14 +269,13 @@ function buildMiniDemo(stageId) {
       h('div', { className: 'p07-mini-bar-row' }, [h('span', { text: '齿轮' }), h('i', { className: 'p07-mini-fill is-mid' })]),
       h('div', { className: 'p07-mini-bar-row' }, [h('span', { text: '笑脸' }), h('i', { className: 'p07-mini-fill is-low' })]),
     ]);
-    return h('div', { className: 'p07-mini p07-mini--primary', 'aria-hidden': 'true' }, [
-      h('p', { className: 'p07-mini__label', text: '自动演示 · 感知机权重收敛' }),
+    content = [
+      h('p', { className: 'p07-mini__label', text: '微演示 · 感知机权重收敛' }),
       h('div', { className: 'p07-mini-perc' }, [grid, bars]),
-    ]);
-  }
-  if (stageId === 'middle') {
-    return h('div', { className: 'p07-mini p07-mini--middle', 'aria-hidden': 'true' }, [
-      h('p', { className: 'p07-mini__label', text: '自动演示 · 幻觉边界频谱' }),
+    ];
+  } else if (stageId === 'middle') {
+    content = [
+      h('p', { className: 'p07-mini__label', text: '微演示 · 幻觉边界频谱' }),
       h('div', { className: 'p07-mini-rail' }, [
         h('span', { className: 'p07-mini-needle' }),
       ]),
@@ -278,37 +289,45 @@ function buildMiniDemo(stageId) {
         h('span', { className: 'q2', text: '生成代码思路 → 核对接口' }),
         h('span', { className: 'q3', text: '询问“保奖文号” → 风险提示' }),
       ]),
+    ];
+  } else {
+    const pipePath = s('path', {
+      className: 'p07-mini-pipe-path',
+      d: 'M42,24 L238,24',
+      fill: 'none',
+      stroke: 'var(--line-amber)',
+      'stroke-width': '1.2',
+    });
+    const pipeSvg = s('svg', { className: 'p07-mini-pipe-svg', viewBox: '0 0 280 56', 'aria-hidden': 'true' }, [
+      pipePath,
+      s('line', { className: 'm-dash-flow', x1: '42', y1: '24', x2: '238', y2: '24', stroke: 'var(--accent-amber)', 'stroke-width': '1.5', 'stroke-dasharray': '4 6' }),
+      s('circle', { cx: '42', cy: '24', r: '10', fill: 'var(--surface-elevated)', stroke: 'var(--accent-cyan)', 'stroke-width': '1.5' }),
+      s('circle', { cx: '140', cy: '24', r: '10', fill: 'var(--surface-elevated)', stroke: 'var(--accent-amber)', 'stroke-width': '1.5' }),
+      s('circle', { cx: '238', cy: '24', r: '10', fill: 'var(--surface-elevated)', stroke: 'var(--accent-cyan)', 'stroke-width': '1.5' }),
+      s('circle', { className: 'p07-mini-pulse-dot', cx: '0', cy: '0', r: '3.6', fill: 'var(--accent-amber)', opacity: '0' }),
     ]);
+    [
+      [42, '传感采集'],
+      [140, '算法识别'],
+      [238, '社区预警'],
+    ].forEach(([x, text]) => {
+      const t = s('text', { x: String(x), y: '48', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '10.5', 'font-weight': '600' });
+      t.textContent = text;
+      pipeSvg.appendChild(t);
+    });
+    content = [
+      h('p', { className: 'p07-mini__label', text: '微演示 · 社区 AI 应急管线' }),
+      pipeSvg,
+    ];
   }
-  // High school pipeline SVG
-  const pipePath = s('path', {
-    className: 'p07-mini-pipe-path',
-    d: 'M42,24 L238,24',
-    fill: 'none',
-    stroke: 'var(--line-amber)',
-    'stroke-width': '1.2',
-  });
-  const pipeSvg = s('svg', { className: 'p07-mini-pipe-svg', viewBox: '0 0 280 56', 'aria-hidden': 'true' }, [
-    pipePath,
-    s('line', { className: 'm-dash-flow', x1: '42', y1: '24', x2: '238', y2: '24', stroke: 'var(--accent-amber)', 'stroke-width': '1.5', 'stroke-dasharray': '4 6' }),
-    s('circle', { cx: '42', cy: '24', r: '10', fill: 'var(--surface-elevated)', stroke: 'var(--accent-cyan)', 'stroke-width': '1.5' }),
-    s('circle', { cx: '140', cy: '24', r: '10', fill: 'var(--surface-elevated)', stroke: 'var(--accent-amber)', 'stroke-width': '1.5' }),
-    s('circle', { cx: '238', cy: '24', r: '10', fill: 'var(--surface-elevated)', stroke: 'var(--accent-cyan)', 'stroke-width': '1.5' }),
-    s('circle', { className: 'p07-mini-pulse-dot', cx: '0', cy: '0', r: '3.6', fill: 'var(--accent-amber)', opacity: '0' }),
-  ]);
-  const labels = [
-    [42, '传感采集'],
-    [140, '算法识别'],
-    [238, '社区预警'],
-  ];
-  labels.forEach(([x, text]) => {
-    const t = s('text', { x: String(x), y: '48', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '10.5', 'font-weight': '600' });
-    t.textContent = text;
-    pipeSvg.appendChild(t);
-  });
-  return h('div', { className: 'p07-mini p07-mini--high', 'aria-hidden': 'true' }, [
-    h('p', { className: 'p07-mini__label', text: '自动演示 · 社区 AI 应急管线' }),
-    pipeSvg,
+
+  return h('div', {
+    className: `p07-mini p07-mini--${stageId}`,
+    'aria-hidden': 'true',
+    dataset: { active: String(idx === 0) },
+  }, [
+    ...content,
+    h('span', { className: `m-cycle-bar${stageId === 'high' ? ' m-cycle-bar--amber' : ''}`, 'aria-hidden': 'true' }),
   ]);
 }
 
@@ -320,7 +339,7 @@ export function mountP07(sec, ch, store, motion) {
 
   const body = h('div', { className: 'scene-body p07-body-wrap' });
 
-  // Subtle rising growth polyline spanning behind/above the 3 pedestals
+  // Rising growth polyline spanning behind/above the 3 pedestals
   const riseSvg = s('svg', {
     className: 'p07-rise-svg',
     viewBox: '0 0 1000 32',
@@ -346,24 +365,9 @@ export function mountP07(sec, ch, store, motion) {
   body.appendChild(riseWrap);
 
   const pedestals = h('div', { className: 'p07-pedestals fx-reveal', style: '--stagger:1', dataset: { m: '' } });
-  const triggerMap = new Map();
-  let primaryTriggerHost = null;
+  const miniEls = [];
 
   b.stages.forEach((st, idx) => {
-    const triggerBtn = h('button', {
-      type: 'button',
-      className: 'btn-ghost p07-lab-trigger',
-      'aria-haspopup': 'dialog',
-      onClick: () => openLab(st.id),
-    }, [
-      h('span', { className: 'm-aff-dot', 'aria-hidden': 'true' }),
-      h('span', { text: '深入体验 ↗' }),
-    ]);
-    triggerMap.set(st.id, triggerBtn);
-
-    const triggerHost = h('div', { className: 'p07-trigger-host' }, [triggerBtn]);
-    if (st.id === 'primary') primaryTriggerHost = triggerHost;
-
     const poolEl = st.topicPool
       ? h('div', { className: 'p07-topic-pool' }, [
           h('p', { className: 'p07-topic-pool__title', text: st.topicPool.title }),
@@ -371,50 +375,76 @@ export function mountP07(sec, ch, store, motion) {
         ])
       : null;
 
+    const miniEl = buildMiniDemo(st.id, idx);
+    miniEls.push(miniEl);
+
     const ped = h('article', {
       className: `p07-ped p07-ped--${st.id} m-grow-y`,
-      style: `--m-delay:${120 + idx * 120}ms`,
+      style: `--m-delay:${180 + idx * 110}ms`,
+      dataset: { tone: st.tone },
     }, [
       h('div', { className: 'p07-ped__head' }, [
-        h('div', { className: 'p07-ped__title-wrap' }, [
-          h('span', { className: 'p07-ped__num', text: st.num }),
-          h('h3', { className: 'p07-ped__stage', text: st.stage }),
+        h('div', { className: 'p07-ped__meta' }, [
+          h('div', { className: 'p07-ped__title-wrap' }, [
+            h('span', { className: 'p07-ped__num', text: st.num }),
+            h('h3', { className: 'p07-ped__stage', text: st.stage }),
+          ]),
+          h('span', { className: 'p07-ped__sub', text: st.subtitle }),
         ]),
-        h('span', { className: 'p07-ped__sub', text: st.subtitle }),
+        h('span', { className: 'p07-ped__verb', text: st.verb }),
       ]),
       h('ul', { className: 'p07-course-list' }, st.courses.map((c) => h('li', { text: c }))),
       poolEl,
-      buildMiniDemo(st.id),
-      triggerHost,
+      miniEl,
       h('div', { className: 'p07-goal' }, [
-        h('p', { className: 'p07-goal__kicker', text: '核心培养目标' }),
         h('p', { className: 'p07-goal__quote', text: st.goalQuote }),
-        h('p', { className: 'p07-goal__desc', text: st.goalDesc }),
       ]),
     ]);
     pedestals.appendChild(ped);
   });
 
   body.appendChild(pedestals);
+
+  // Single bottom-centered high-contrast CTA inside dedicated .hm-cta-guide whitespace
+  const ctaBtn = h('button', {
+    type: 'button',
+    className: 'btn-primary p07-lab-cta',
+    'aria-haspopup': 'dialog',
+    'aria-controls': 'p07-lab-dialog',
+    text: inter.ctaLabel,
+    onClick: () => openLab('primary'),
+  });
+  const ctaGuideHost = h('div', { className: 'p07-cta-guide hm-cta-guide' }, [ctaBtn]);
+  const ctaArea = h('div', {
+    className: 'p07-cta-area fx-reveal m-up',
+    style: '--stagger:2;--m-delay:440ms',
+  }, [ctaGuideHost]);
+
+  body.appendChild(ctaArea);
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  if (primaryTriggerHost) {
-    motion?.guide(sec, {
-      host: primaryTriggerHost,
-      key: 'p07-lab',
-      text: '点击 · 亲手体验 3×3 感知机训练',
-      gesture: 'tap',
-      x: '50%',
-      y: '50%',
-      chip: 'top',
-      delay: 1900,
+  let activeMini = 0;
+  function syncMini(idx) {
+    activeMini = ((idx % miniEls.length) + miniEls.length) % miniEls.length;
+    miniEls.forEach((el, i) => {
+      el.setAttribute('data-active', String(i === activeMini));
     });
   }
+  syncMini(0);
 
-  // Flow the high-school pipeline dot in exact SVG coordinate space
+  motion?.guide(sec, {
+    host: ctaGuideHost,
+    triggerEl: ctaBtn,
+    key: 'p07-lab',
+    text: '点击开启 · 小初高 AI 课堂微实验',
+    gesture: 'tap',
+    delay: 1200,
+  });
+
   motion?.register(sec, {
     onPlay(ctx) {
+      syncMini(0);
       if (ctx.mode !== 'full') return;
       const dot = sec.querySelector('.p07-mini-pulse-dot');
       const path = sec.querySelector('.p07-mini-pipe-path');
@@ -422,12 +452,28 @@ export function mountP07(sec, ch, store, motion) {
         ctx.flow(dot, path, { duration: 3600, iterations: Infinity, samples: 32, easing: 'linear' });
       }
     },
+    onStop() {
+      syncMini(0);
+    },
   });
 
-  // Accessible Lab Sheet Wiring (#p07-lab-dialog)
+  motion?.cycle(sec, {
+    count: miniEls.length,
+    get: () => activeMini,
+    set: (i) => syncMini(i),
+    interval: 3000,
+    startDelay: 1200,
+    roots: [pedestals],
+    hoverPause: false,
+    interactive: false,
+  });
+
+  // Accessible Lab Sheet Wiring (#p07-lab-dialog with role="tablist")
   const labDialog = document.getElementById('p07-lab-dialog');
   const labTitle = document.getElementById('p07-lab-title');
   const labKicker = document.getElementById('p07-lab-kicker');
+  const labTabsEl = labDialog?.querySelector('[data-lab-tabs]');
+  const labTabBtns = Array.from(labDialog?.querySelectorAll('[data-lab-tab]') || []);
   const labBody = labDialog?.querySelector('[data-lab-body]');
   const labClose = labDialog?.querySelector('[data-lab-close]');
   let lastLabTrigger = null;
@@ -618,26 +664,44 @@ export function mountP07(sec, ch, store, motion) {
     updateHigh();
   }
 
-  function openLab(stageId) {
+  function switchLab(stageId, { focusTab = false } = {}) {
     if (!labDialog || !labBody || !labTitle) return;
-    const st = b.stages.find((x) => x.id === stageId);
-    if (!st) return;
-    lastLabTrigger = triggerMap.get(stageId) || document.activeElement;
-    labKicker.textContent = `微实验体验 · ${st.stage}`;
-    labTitle.textContent = st.labTitle;
+    const st = b.stages.find((x) => x.id === stageId) || b.stages[0];
+    const targetId = st.id;
+
+    if (labKicker) labKicker.textContent = `微实验体验 · ${st.stage}`;
+    labTitle.textContent = `AI 课堂微实验 · ${st.subtitle}`;
+
+    labTabBtns.forEach((tab) => {
+      const isSelected = tab.dataset.labTab === targetId;
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+      if (isSelected) {
+        labBody.setAttribute('aria-labelledby', tab.id);
+        if (focusTab) tab.focus({ preventScroll: true });
+      }
+    });
+
     labBody.innerHTML = '';
-    if (stageId === 'primary') renderPrimaryLab(labBody);
-    else if (stageId === 'middle') renderMiddleLab(labBody);
+    if (targetId === 'primary') renderPrimaryLab(labBody);
+    else if (targetId === 'middle') renderMiddleLab(labBody);
     else renderHighLab(labBody);
 
-    store.setState({ p07ActiveLab: stageId });
-    labClose?.focus({ preventScroll: true });
+    store.setState({ p07ActiveLab: targetId });
+  }
+
+  function openLab(stageId = 'primary') {
+    if (!labDialog || !labBody || !labTitle) return;
+    lastLabTrigger = ctaBtn;
+    switchLab(stageId);
+    const activeTab = labTabBtns.find((t) => t.dataset.labTab === stageId);
+    (activeTab || labClose)?.focus({ preventScroll: true });
   }
 
   function closeLab() {
     if (!store.getState().p07ActiveLab) return;
     store.setState({ p07ActiveLab: null });
-    lastLabTrigger?.focus?.({ preventScroll: true });
+    (lastLabTrigger || ctaBtn)?.focus?.({ preventScroll: true });
     lastLabTrigger = null;
   }
 
@@ -645,6 +709,25 @@ export function mountP07(sec, ch, store, motion) {
     labDialog.dataset.bound = 'true';
     labClose?.addEventListener('click', closeLab);
     labDialog.addEventListener('click', (e) => { if (e.target === labDialog) closeLab(); });
+
+    labTabBtns.forEach((tab) => {
+      tab.addEventListener('click', () => switchLab(tab.dataset.labTab));
+    });
+
+    labTabsEl?.addEventListener('keydown', (e) => {
+      if (!labTabBtns.length) return;
+      const curIdx = Math.max(0, labTabBtns.findIndex((t) => t.getAttribute('aria-selected') === 'true'));
+      let nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % labTabBtns.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + labTabBtns.length) % labTabBtns.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = labTabBtns.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        switchLab(labTabBtns[nextIdx].dataset.labTab, { focusTab: true });
+      }
+    });
+
     labDialog.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -652,7 +735,9 @@ export function mountP07(sec, ch, store, motion) {
         return;
       }
       if (e.key === 'Tab') {
-        const items = Array.from(labDialog.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter((el) => el.offsetParent !== null);
+        const items = Array.from(
+          labDialog.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.offsetParent !== null);
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
@@ -669,9 +754,9 @@ export function mountP07(sec, ch, store, motion) {
 }
 
 /* ==========================================================================
-   P08 · Whitelist Poster (47-Dot Ripple + #22 Amber) + Always-On Redline
+   P08 · Passive Whitelist Poster + Non-Clickable Principles + Amber Promise
    ========================================================================== */
-export function mountP08(sec, ch, store, motion) {
+export function mountP08(sec, ch, _store, motion) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
   inner.appendChild(makeHeader(ch));
@@ -712,7 +797,7 @@ export function mountP08(sec, ch, store, motion) {
     }));
   }
 
-  const poster = h('div', { className: 'p08-poster m-up', style: '--m-delay:120ms' }, [
+  const poster = h('div', { className: 'p08-poster m-up', style: '--m-delay:140ms' }, [
     h('div', { className: 'p08-poster__hero' }, [
       emblem,
       h('div', {}, [
@@ -728,11 +813,11 @@ export function mountP08(sec, ch, store, motion) {
       ]),
     ]),
     h('div', { className: 'p08-comp-list' }, [
-      ...b.flagships.map((f, idx) => h('div', { className: 'p08-comp-item m-up', style: `--m-delay:${320 + idx * 80}ms` }, [
+      ...b.flagships.map((f, idx) => h('div', { className: 'p08-comp-item m-up', style: `--m-delay:${300 + idx * 80}ms` }, [
         h('span', { className: 'p08-comp-tag', text: f.tag }),
         h('span', { text: f.name }),
       ])),
-      h('div', { className: 'p08-comp-item p08-comp-item--ext m-up', style: '--m-delay:480ms' }, [
+      h('div', { className: 'p08-comp-item p08-comp-item--ext m-up', style: `--m-delay:460ms` }, [
         h('span', { className: 'p08-comp-tag', text: b.extension.tag }),
         h('div', {}, [
           h('span', { text: b.extension.name }),
@@ -740,20 +825,15 @@ export function mountP08(sec, ch, store, motion) {
         ]),
       ]),
     ]),
-    // Always visible policy line
     h('p', { className: 'p08-policy', text: b.policyLine }),
   ]);
 
-  const indexCol = h('div', { className: 'p08-index' }, [
-    h('h3', { className: 'p08-index-title', text: b.principlesTitle }),
-  ]);
+  const indexList = h('div', { className: 'p08-index-list', dataset: { lead: 'focus' } });
   const pRows = b.principles.map((p, idx) => {
-    const row = h('button', {
-      type: 'button',
+    const row = h('div', {
       className: 'p08-row m-up',
-      style: `--m-delay:${240 + idx * 90}ms`,
+      style: `--m-delay:${260 + idx * 90}ms`,
       dataset: { active: String(idx === 0) },
-      onClick: () => store.setState({ p08Principle: idx }),
     }, [
       h('span', { className: 'p08-row__num', text: p.num }),
       h('div', {}, [
@@ -762,19 +842,24 @@ export function mountP08(sec, ch, store, motion) {
       ]),
       h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
     ]);
-    indexCol.appendChild(row);
+    indexList.appendChild(row);
     return row;
   });
+
+  const indexCol = h('div', { className: 'p08-index' }, [
+    h('h3', { className: 'p08-index-title', text: b.principlesTitle }),
+    indexList,
+  ]);
 
   grid.append(poster, indexCol);
   body.appendChild(grid);
 
-  // Bottom warm-amber verbatim promise bar (marker highlight grows behind text) + ALWAYS-VISIBLE redline strip
+  // Bottom warm-amber verbatim promise bar + always-visible compact 4 redlines
   const redlinePanel = h('div', { className: 'p08-redline-panel' },
     b.redlineWarnings.map((w) => h('span', { text: `· ${w}` }))
   );
 
-  body.appendChild(h('div', { className: 'p08-promise fx-reveal m-up', style: '--stagger:2;--m-delay:420ms' }, [
+  body.appendChild(h('div', { className: 'p08-promise fx-reveal m-up', style: '--stagger:2;--m-delay:440ms' }, [
     h('div', { className: 'p08-promise__top' }, [
       h('span', { className: 'p08-promise__text' }, [
         h('strong', { text: ch.footerNote.label }),
@@ -790,62 +875,54 @@ export function mountP08(sec, ch, store, motion) {
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  function sync(state) {
-    pRows.forEach((r, i) => r.setAttribute('data-active', String(i === state.p08Principle)));
+  let activePrinciple = 0;
+
+  function sync(idx) {
+    activePrinciple = ((idx % pRows.length) + pRows.length) % pRows.length;
+    pRows.forEach((r, i) => r.setAttribute('data-active', String(i === activePrinciple)));
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (next.p08Principle !== prev.p08Principle) sync(next);
+  sync(0);
+
+  motion?.register(sec, {
+    onPlay() { sync(0); },
+    onStop() { sync(0); },
   });
 
   motion?.cycle(sec, {
     count: b.principles.length,
-    get: () => store.getState().p08Principle,
-    set: (i) => store.setState({ p08Principle: i }),
+    get: () => activePrinciple,
+    set: (i) => sync(i),
     interval: 3600,
     startDelay: 1600,
-    roots: [indexCol],
-    hoverPause: true,
+    roots: [indexList],
+    hoverPause: false,
+    interactive: false,
   });
 }
 
 /* ==========================================================================
-   P09 · Unified Governance Table + Perspective Cycle + Guardrail Lock-In
+   P09 · Passive Governance Matrix + Sequential Perspective & Guardrail Lock
    ========================================================================== */
-export function mountP09(sec, ch, store, motion) {
+export function mountP09(sec, ch, _store, motion) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
   inner.appendChild(makeHeader(ch));
 
   const body = h('div', { className: 'scene-body' });
 
-  const roleIds = ['all', 'street', 'company'];
-  const roleGroup = h('div', { className: 'seg-group' });
-  const roleBtns = new Map();
-  [{ id: 'all', label: '全景对照' }, { id: 'street', label: '街道主导' }, { id: 'company', label: '码赛客执行' }].forEach((r) => {
-    const btn = h('button', {
-      type: 'button',
-      className: 'seg-btn p09-role-btn',
-      text: r.label,
-      onClick: () => store.setState({ p09Role: r.id }),
-    }, [
-      h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
-    ]);
-    roleGroup.appendChild(btn);
-    roleBtns.set(r.id, btn);
-  });
-
-  body.appendChild(h('div', { className: 'p09-top fx-reveal', style: '--stagger:1' }, [
-    roleGroup,
-    h('span', { style: 'font-size:12.5px;color:var(--ink-muted)', text: '自动轮巡视角与合规底线 · 点击可手动锁定' }),
+  // Unified 3-column table with row-by-row entrance ripple (zero filter buttons)
+  const thEls = b.headers.map((hd, idx) => h('th', {
+    scope: 'col',
+    className: idx === 1 ? 'p09-th-street' : idx === 2 ? 'p09-th-company' : '',
+    dataset: { active: 'false' },
+  }, [
+    h('span', { text: hd }),
+    idx > 0 ? h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }) : null,
   ]));
 
-  // Unified 3-column table with row-by-row entrance ripple
   const table = h('table', { className: 'p09-table' }, [
-    h('thead', {}, [
-      h('tr', {}, b.headers.map((hd) => h('th', { scope: 'col', text: hd }))),
-    ]),
+    h('thead', {}, [h('tr', {}, thEls)]),
   ]);
   const tbody = h('tbody');
   const trEls = b.duties.map((d, idx) => {
@@ -858,17 +935,23 @@ export function mountP09(sec, ch, store, motion) {
     return tr;
   });
   table.appendChild(tbody);
-  const tableWrap = h('div', { className: 'p09-table-wrap fx-reveal', style: '--stagger:2', dataset: { m: '' } }, [table]);
+  const tableWrap = h('div', { className: 'p09-table-wrap fx-reveal', style: '--stagger:1', dataset: { m: '' } }, [table]);
   body.appendChild(tableWrap);
 
-  // Independent vermilion-red guardrail band with SVG lock-in perimeter
-  const grGrid = h('div', { className: 'p09-guardrails__grid' });
-  const grBtns = b.guardrails.map((g, idx) => {
+  // Independent vermilion-red guardrail band with SVG lock-in perimeter (non-clickable)
+  const grGrid = h('div', { className: 'p09-guardrails__grid', dataset: { hasActive: 'false' } });
+  const grCards = b.guardrails.map((g, idx) => {
     const frameRect = s('rect', {
       className: 'p09-gr-frame',
       pathLength: '1',
-      x: '1', y: '1', width: '98', height: '98', rx: '4',
-      fill: 'none', stroke: 'var(--alert-red)', 'stroke-width': '1.6',
+      x: '1',
+      y: '1',
+      width: '98',
+      height: '98',
+      rx: '4',
+      fill: 'none',
+      stroke: 'var(--alert-red)',
+      'stroke-width': '1.6',
       'vector-effect': 'non-scaling-stroke',
     });
     const frameSvg = s('svg', {
@@ -878,22 +961,24 @@ export function mountP09(sec, ch, store, motion) {
       'aria-hidden': 'true',
     }, [frameRect]);
 
-    const btn = h('button', {
-      type: 'button',
-      className: 'p09-gr-btn m-up',
+    const card = h('div', {
+      className: 'p09-gr-card m-up',
       style: `--m-delay:${360 + idx * 70}ms`,
-      onClick: () => store.setState({ p09Guardrail: store.getState().p09Guardrail === idx ? -1 : idx }),
+      dataset: { active: 'false' },
     }, [
       frameSvg,
-      h('strong', { text: `底线 ${g.num}` }),
-      h('span', { text: g.text }),
+      h('div', { className: 'p09-gr-head' }, [
+        h('strong', { text: `底线 ${g.num}` }),
+        h('span', { className: 'p09-gr-title', text: g.title }),
+      ]),
+      h('span', { className: 'p09-gr-text', text: g.text }),
       h('span', { className: 'm-cycle-bar p09-gr-bar', 'aria-hidden': 'true' }),
     ]);
-    grGrid.appendChild(btn);
-    return btn;
+    grGrid.appendChild(card);
+    return card;
   });
 
-  const grWrap = h('div', { className: 'p09-guardrails fx-reveal', style: '--stagger:3', dataset: { m: '' } }, [
+  const grWrap = h('div', { className: 'p09-guardrails fx-reveal', style: '--stagger:2', dataset: { m: '' } }, [
     h('p', { className: 'p09-guardrails__title', text: b.guardrailsTitle }),
     grGrid,
   ]);
@@ -902,39 +987,47 @@ export function mountP09(sec, ch, store, motion) {
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  function sync(state) {
-    roleBtns.forEach((btn, id) => btn.setAttribute('data-active', String(state.p09Role === id)));
-    const activeG = state.p09Guardrail >= 0 ? b.guardrails[state.p09Guardrail] : null;
-    grBtns.forEach((btn, i) => btn.setAttribute('data-active', String(i === state.p09Guardrail)));
+  // 6-step sequence: 0=街道主导 -> 1=码赛客执行 -> 2..5=底线01..04 sequentially
+  const totalSteps = 2 + b.guardrails.length;
+  let activeSeq = 0;
+
+  function sync(seqIdx) {
+    activeSeq = ((seqIdx % totalSteps) + totalSteps) % totalSteps;
+    const isStreet = activeSeq === 0;
+    const isCompany = activeSeq === 1;
+    const grIdx = activeSeq >= 2 ? activeSeq - 2 : -1;
+    const activeG = grIdx >= 0 ? b.guardrails[grIdx] : null;
+
+    if (thEls[1]) thEls[1].setAttribute('data-active', String(isStreet));
+    if (thEls[2]) thEls[2].setAttribute('data-active', String(isCompany));
+
+    grGrid.setAttribute('data-has-active', String(grIdx >= 0));
+    grCards.forEach((card, i) => card.setAttribute('data-active', String(i === grIdx)));
+
     trEls.forEach((tr, i) => {
-      tr.classList.toggle('is-dim-street', state.p09Role === 'company');
-      tr.classList.toggle('is-dim-company', state.p09Role === 'street');
-      tr.classList.toggle('is-alerted', Boolean(activeG && activeG.dutyIndices.includes(i)));
+      const isAlerted = Boolean(activeG && activeG.dutyIndices.includes(i));
+      tr.classList.toggle('is-dim-street', isCompany);
+      tr.classList.toggle('is-dim-company', isStreet);
+      tr.classList.toggle('is-alerted', isAlerted);
+      tr.classList.toggle('is-row-dim', Boolean(activeG && !isAlerted));
     });
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (next.p09Role !== prev.p09Role || next.p09Guardrail !== prev.p09Guardrail) sync(next);
+  sync(0);
+
+  motion?.register(sec, {
+    onPlay() { sync(0); },
+    onStop() { sync(0); },
   });
 
   motion?.cycle(sec, {
-    count: roleIds.length,
-    get: () => Math.max(0, roleIds.indexOf(store.getState().p09Role)),
-    set: (i) => store.setState({ p09Role: roleIds[i] }),
-    interval: 3600,
-    startDelay: 1600,
-    roots: [roleGroup, tableWrap],
-    hoverPause: true,
-  });
-
-  motion?.cycle(sec, {
-    count: b.guardrails.length,
-    get: () => (store.getState().p09Guardrail >= 0 ? store.getState().p09Guardrail : 0),
-    set: (i) => store.setState({ p09Guardrail: i }),
-    interval: 3600,
-    startDelay: 2200,
-    roots: [grWrap],
-    hoverPause: true,
+    count: totalSteps,
+    get: () => activeSeq,
+    set: (i) => sync(i),
+    interval: 2800,
+    startDelay: 1200,
+    roots: [tableWrap, grWrap],
+    hoverPause: false,
+    interactive: false,
   });
 }

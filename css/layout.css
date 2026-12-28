@@ -815,6 +815,49 @@ html[data-mode="scroll"] .scroll-topbar {
   border: 1px solid var(--line-hairline);
 }
 
+.lab-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-receded);
+  border: 1px solid var(--line-hairline);
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+
+.lab-tab {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state);
+}
+
+.lab-tab:hover {
+  color: var(--ink-primary);
+}
+
+.lab-tab[aria-selected="true"] {
+  background: var(--surface-elevated);
+  color: var(--accent-cyan-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.lab-tab[data-lab-tab="high"][aria-selected="true"] {
+  color: var(--accent-amber-text);
+}
+
 .lab-sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -841,7 +884,8 @@ html[data-mode="scroll"] .scroll-topbar {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
-  .seg-btn {
+  .seg-btn,
+  .lab-tab {
     min-height: 44px;
     padding: 6px 12px;
   }

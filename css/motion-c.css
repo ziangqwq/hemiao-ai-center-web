@@ -1,27 +1,18 @@
 /* ==========================================================================
-   motion-c.css — V4.1.0 Living Motion styles for P10–P14
+   motion-c.css — V5.0.0 Passive Single-Focus Motion & Layout for P10–P14
    Base styles = complete final frame; keyframes strictly scoped to
-   [data-play] / [data-loop]. Only transform / opacity / stroke-dashoffset.
+   [data-play] / [data-loop]. Only transform / opacity / clip-path / stroke-dashoffset.
    ========================================================================== */
 
 /* ------------------------------------------------------------------- P10 */
-.p10-col-btn {
+.p10-col--passive {
   position: relative;
-  border: none;
-  border-right: 1px solid var(--line-hairline);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition: opacity 280ms ease, background-color 260ms ease;
+  cursor: default;
+  transform-origin: center top;
+  transition: opacity 280ms var(--m-ease-wave), transform 360ms var(--m-ease-out);
 }
-.p10-col-btn:last-child {
-  border-right: none;
-}
-.p10-col-btn.is-dim {
-  opacity: 0.56;
-}
-.p10-col-btn[data-active="true"] {
-  opacity: 1;
+html[data-mode="deck"] .scene--p10[data-play][data-loop] [data-lead="focus"] > .p10-col--passive[data-active="true"] {
+  transform: scale(1.018);
 }
 .p10-col__icon-num {
   display: inline-flex;
@@ -31,89 +22,22 @@
 .p10-icon {
   flex: none;
 }
-.p10-detail-band {
-  margin-top: var(--sp-2);
-  min-height: 112px;
-  padding: 16px 20px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line-hairline);
-  background: var(--surface-elevated);
-  display: flex;
-  align-items: center;
-}
-.p10-detail-band[data-tone="amber"] {
-  border-color: var(--line-amber);
-  background: var(--accent-amber-soft);
-}
-.p10-detail-band__content {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.p10-detail-band__head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.p10-detail-band__title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ink-primary);
-}
-.p10-detail-band__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 22px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-secondary);
-}
-.p10-detail-band__list li {
-  position: relative;
-  padding-left: 14px;
-}
-.p10-detail-band__list li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.62em;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--accent-cyan);
-}
-.p10-detail-band[data-tone="amber"] .p10-detail-band__list li::before {
-  background: var(--accent-amber);
-}
-.p10-det-swap {
-  animation: p10-swap 340ms var(--m-ease-out) both;
-}
-@keyframes p10-swap {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
-  to   { opacity: 1; transform: none; }
-}
 
 /* ------------------------------------------------------------------- P11 */
-.p11-mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.p11-ledger--passive {
+  border-top: 1px solid var(--line-hairline);
 }
-.p11-row {
+.p11-row--passive {
   position: relative;
+  cursor: default;
+  transition: opacity 280ms var(--m-ease-wave);
 }
-.p11-text-push {
-  animation: p11-push 300ms var(--m-ease-out) both;
+.p11-row--passive[data-active="true"] .p11-fix-cell {
+  box-shadow: inset 2px 0 0 var(--accent-cyan);
 }
-@keyframes p11-push {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
-  to   { opacity: 1; transform: none; }
+.p11-defense-kw {
+  color: var(--accent-cyan-text);
+  font-weight: 700;
 }
 .scene--p11[data-play] .p11-floor-tier {
   animation: m-up 520ms var(--m-ease-out) var(--m-delay, 0ms) both;
@@ -124,21 +48,32 @@
 }
 
 /* ------------------------------------------------------------------- P12 */
-.p12-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
+.p12-top--passive {
+  justify-content: flex-end;
 }
-.p12-hdr-host {
+.p12-timeline-hdr {
+  border-inline: 1px solid rgba(255, 255, 255, 0.16);
   position: relative;
   overflow: visible;
 }
-.p12-months-hdr {
-  cursor: ew-resize;
-  touch-action: none;
+.p12-months-hdr--passive {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  cursor: default;
   user-select: none;
+}
+.p12-m-tag {
+  font-family: var(--font-num);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.78);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+.p12-m-tag[data-active="true"] {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
 }
 .p12-probe-shift {
   position: absolute;
@@ -154,6 +89,31 @@
   left: 0;
   width: 1px;
   background: var(--accent-cyan);
+  transition: none;
+}
+.p12-mob-months--passive {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.p12-mob-mtag {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-hairline);
+  background: var(--surface-elevated);
+  color: var(--ink-secondary);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+}
+.p12-mob-mtag[data-active="true"] {
+  background: var(--surface-anchor);
+  color: #FFFFFF;
+  border-color: var(--accent-cyan);
 }
 .p12-mob-progress-fill {
   position: absolute;
@@ -166,16 +126,43 @@
   transition: transform 320ms var(--m-ease-out);
   pointer-events: none;
 }
+.p12-mob-item__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+.p12-mob-item__title {
+  font-size: 15px;
+  color: var(--ink-primary);
+}
+.p12-mob-item__time {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.p12-mob-item__action {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.p12-mob-item__output {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--accent-cyan-text);
+  font-weight: 600;
+}
 
 /* ------------------------------------------------------------------- P13 */
-.p13-row {
+.p13-row--passive {
   position: relative;
+  cursor: default;
+  transition: opacity 280ms var(--m-ease-wave), border-color var(--dur-state) ease, background-color var(--dur-state) ease;
 }
-.p13-row .m-cycle-bar--vertical {
+.p13-row--passive .m-cycle-bar--vertical {
   left: -2px;
   background: var(--accent-cyan);
 }
-.p13-row[data-pre="true"] .m-cycle-bar--vertical {
+.p13-row--passive[data-pre="true"] .m-cycle-bar--vertical {
   background: var(--accent-amber);
 }
 .p13-pre-badge {
@@ -189,15 +176,8 @@
   transform-origin: center;
   transition: transform 420ms var(--m-ease-settle);
 }
-.p13-row[data-pre="true"][data-focused="false"] .p13-lock-shackle {
+html[data-mode="deck"] .scene--p13[data-play][data-loop] .p13-row--passive[data-pre="true"][data-focused="false"] .p13-lock-shackle {
   transform: translate3d(0, -2.6px, 0);
-}
-.p13-trace {
-  animation: p13-trace-in 320ms var(--m-ease-out) both;
-}
-@keyframes p13-trace-in {
-  from { opacity: 0; transform: translate3d(0, 4px, 0); }
-  to   { opacity: 1; transform: none; }
 }
 
 /* ------------------------------------------------------------------- P14 */
@@ -264,20 +244,26 @@
   flex: none;
 }
 
-/* Mobile refinements */
+/* Mobile & 390px single-line safeguards */
 @media (max-width: 760px) {
-  .p10-col-btn {
-    border-right: none;
-    border-bottom: 1px solid var(--line-hairline);
-    padding: 16px 0;
+  .p10-col--passive {
+    transform: none !important;
+    opacity: 1 !important;
   }
-  .p10-col-btn.is-dim { opacity: 0.85; }
-  .p10-detail-band__list {
-    grid-template-columns: 1fr;
-    gap: 8px;
+  .p14-line1,
+  .p14-line2 {
+    font-size: clamp(13px, 3.65vw, 15.5px);
+    line-height: 1.42;
+    white-space: nowrap;
+    text-wrap: initial;
   }
-  /* Preserve single-line poetic balance on 390px screens */
+  .p14-line1 .m-mask,
+  .p14-line2 .m-mask {
+    max-width: 100%;
+  }
   .p14-drop-wrap {
-    display: none;
+    width: 8px;
+    height: 8px;
+    margin-left: 4px;
   }
 }

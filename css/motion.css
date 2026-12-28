@@ -1,7 +1,7 @@
 /* ==========================================================================
-   motion.css — V4.1.0 "Living Motion" shared motion system
+   motion.css — V5.0.0 "Living Motion" shared motion system
    --------------------------------------------------------------------------
-   Contract (read before authoring scene motion):
+   Contract:
    • Every scene <section> gets [data-play] while it is playing and
      [data-loop] when continuous loops are allowed (motion = full).
    • Optional [data-m] blocks inside a scene are additionally gated by their
@@ -10,7 +10,7 @@
    • Base styles ALWAYS describe the final frame. Keyframes animate FROM the
      hidden state with `animation-fill-mode: both`. So motion=off, reduced
      motion and print simply show the finished, fully readable page.
-   • Only transform / opacity / SVG stroke-dashoffset are animated.
+   • Only transform / opacity / clip-path / SVG stroke-dashoffset are animated.
    ========================================================================== */
 
 /* ---------------------------------------------------------------- tokens */
@@ -18,11 +18,18 @@
   --m-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --m-ease-inout: cubic-bezier(0.37, 0, 0.63, 1);
   --m-ease-settle: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --m-ease-wave: cubic-bezier(0.22, 1, 0.36, 1);
   --m-dur-enter: 720ms;
   --m-dur-draw: 1400ms;
   --m-dur-cycle: 3600ms;
   --m-dur-loop-slow: 14s;
   --m-stagger: 70ms;
+
+  /* 4-beat entrance timing */
+  --m-beat-title: 0ms;
+  --m-beat-visual: 250ms;
+  --m-beat-facts: 500ms;
+  --m-beat-loop: 1200ms;
 }
 
 /* ------------------------------------------------- global kill switches */
@@ -88,6 +95,14 @@ html[data-motion-paused] .exhibition-stage *::after,
   transform-origin: center bottom;
   transform-box: fill-box;
 }
+/* clip-x — horizontal left-to-right mask reveal */
+.m-clip-x {
+  clip-path: none;
+}
+[data-play] .m-clip-x {
+  animation: m-clip-x 420ms var(--m-ease-wave) var(--m-delay, 0ms) both;
+}
+
 /* draw — SVG strokes. Give the element pathLength="1". */
 .m-draw {
   stroke-dasharray: 1 1;
@@ -105,6 +120,7 @@ html[data-motion-paused] .exhibition-stage *::after,
 @keyframes m-settle { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
 @keyframes m-grow-x { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes m-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes m-clip-x { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes m-draw   { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* --------------------------------------------------- loop primitives */
@@ -174,6 +190,107 @@ html[data-motion-paused] .exhibition-stage *::after,
 }
 @keyframes m-cycle   { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes m-cycle-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* ------------------------------------------- single-focus lead reading */
+/* Strictly scoped to desktop deck mode during full active playback so
+   mobile/scroll stacked cards remain at full opacity. */
+html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > :not([data-active="true"]) {
+  opacity: 0.38;
+  transition: opacity 280ms var(--m-ease-wave);
+}
+html[data-mode="deck"] .scene[data-play][data-loop] [data-lead="focus"] > [data-active="true"] {
+  opacity: 1;
+  transition: opacity 280ms var(--m-ease-wave);
+}
+html[data-mode="scroll"] [data-lead="focus"] > *,
+html[data-motion="off"] [data-lead="focus"] > *,
+html[data-motion="calm"] [data-lead="focus"] > * {
+  opacity: 1 !important;
+}
+
+/* ---------------- dedicated whitespace guidance (.hm-cta-guide) */
+.hm-cta-guide {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hm-pulse-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.hm-pulse-ring::before,
+.hm-pulse-ring__inner {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent-cyan-text);
+  opacity: 0;
+}
+
+.hm-pulse-ring__inner {
+  inset: 4px;
+  border-color: var(--accent-amber-text);
+}
+
+.hm-cta-guide[data-guide-active="true"]:not([data-guide-dismissed="true"]) .hm-pulse-ring {
+  opacity: 1;
+}
+
+[data-loop] .hm-cta-guide[data-guide-active="true"]:not([data-guide-dismissed="true"]) .hm-pulse-ring::before {
+  animation: hm-pulse-outer 2.4s var(--m-ease-out) infinite;
+}
+
+[data-loop] .hm-cta-guide[data-guide-active="true"]:not([data-guide-dismissed="true"]) .hm-pulse-ring__inner {
+  animation: hm-pulse-inner 2.4s var(--m-ease-out) 380ms infinite;
+}
+
+.hm-cta-guide__hint {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-cyan-text);
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 4px, 0);
+  transition: opacity 280ms var(--m-ease-out), transform 280ms var(--m-ease-out);
+}
+
+.hm-cta-guide[data-guide-active="true"]:not([data-guide-dismissed="true"]) .hm-cta-guide__hint {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Dismissed state hides ONLY the pulse ring & hint slogan — NEVER the control */
+.hm-cta-guide[data-guide-dismissed="true"] .hm-pulse-ring,
+.hm-cta-guide[data-guide-dismissed="true"] .hm-cta-guide__hint,
+html[data-motion="off"] .hm-pulse-ring,
+html[data-motion="off"] .hm-cta-guide__hint {
+  display: none;
+}
+
+@keyframes hm-pulse-outer {
+  0%   { opacity: 0.75; transform: scale(0.65); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+
+@keyframes hm-pulse-inner {
+  0%   { opacity: 0.85; transform: scale(0.7); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
 
 /* --------------------------------------------- L1 · affordance marks */
 /* A tiny cyan dot that says "this is interactive". */
@@ -349,7 +466,7 @@ html[data-motion="off"] .m-guide__chip { animation: none !important; }
   }
 }
 
-/* ------------------------------------------------ chapter curtain */
+/* ------------------------------------------------ chapter curtain (380ms WAAPI wave) */
 .chapter-curtain {
   position: fixed;
   inset: 0;
@@ -361,10 +478,11 @@ html[data-motion="off"] .m-guide__chip { animation: none !important; }
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
+  transform: translate3d(0, -114%, 0);
 }
 .chapter-curtain[data-show] {
   visibility: visible;
-  animation: m-curtain 1250ms linear both;
+  opacity: 1;
 }
 .chapter-curtain__inner {
   display: grid;
@@ -393,23 +511,30 @@ html[data-motion="off"] .m-guide__chip { animation: none !important; }
   background: var(--line-cyan);
   transform-origin: center;
 }
-.chapter-curtain[data-show] .chapter-curtain__num {
-  animation: m-curtain-rise 700ms var(--m-ease-out) 40ms both;
+.chapter-curtain__waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 96px;
+  overflow: hidden;
+  pointer-events: none;
 }
-.chapter-curtain[data-show] .chapter-curtain__label {
-  animation: m-curtain-rise 700ms var(--m-ease-out) 120ms both;
+.chapter-curtain__wave {
+  position: absolute;
+  inset: 0;
+  width: 106%;
+  left: -3%;
+  height: 100%;
+  transform-origin: top center;
 }
-.chapter-curtain[data-show] .chapter-curtain__rule {
-  animation: m-grow-x-c 800ms var(--m-ease-out) 180ms both;
+.chapter-curtain__wave--secondary {
+  opacity: 0.9;
 }
-@keyframes m-curtain {
-  0%   { opacity: 0; }
-  12%  { opacity: 1; }
-  48%  { opacity: 1; }
-  100% { opacity: 0; }
+html[data-motion="off"] .chapter-curtain,
+html[data-motion="calm"] .chapter-curtain {
+  display: none !important;
 }
-@keyframes m-curtain-rise { from { opacity: 0; transform: translate3d(0, 28px, 0); } to { opacity: 1; transform: none; } }
-@keyframes m-grow-x-c { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* ------------------------------------------ progress section ticks */
 .progress-tick {
@@ -443,7 +568,10 @@ html[data-motion="off"] .whisper-btn[data-action="motion"] { display: none; }
   }
   .chapter-curtain { display: none; }
   .m-guide__hand,
-  .m-guide__ring { display: none; }
+  .m-guide__ring,
+  .hm-pulse-ring,
+  .hm-cta-guide__hint { display: none; }
+  [data-lead="focus"] > * { opacity: 1 !important; }
 }
 
 @media print {
@@ -453,6 +581,9 @@ html[data-motion="off"] .whisper-btn[data-action="motion"] { display: none; }
     animation: none !important;
   }
   .m-guide,
+  .hm-pulse-ring,
+  .hm-cta-guide__hint,
   .chapter-curtain,
   .m-cycle-bar { display: none !important; }
+  [data-lead="focus"] > * { opacity: 1 !important; }
 }

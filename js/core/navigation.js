@@ -1,7 +1,8 @@
 /**
- * navigation.js — V4.1.0 Dual-Engine Controller (Deck ⇄ Scroll)
- * - V4.1.0: section ticks on the progress hairline; scene play/stop lifecycle
- *   (scene:enter / scene:leave) is owned by js/core/motion.js
+ * navigation.js — V5.0.0 Dual-Engine Controller (Deck ⇄ Scroll)
+ * - V5.0.0: zero rAF (uses queueMicrotask for mode-switch scrollIntoView);
+ *   section ticks on the progress hairline; scene play/stop lifecycle
+ *   owned by js/core/motion.js
  * - Pure GPU visibility/opacity/translate3d transitions (zero blur)
  * - Fixed Scroll Reveal (threshold: 0.01 + adjacent pre-reveal + 300ms safety net)
  * - Mid-band ScrollSpy (-40% 0px -40% 0px, threshold: 0)
@@ -80,7 +81,7 @@ export function createNavigationEngine({ store, stageEl }) {
         num.textContent = String(ch.index).padStart(2, '0');
         const title = document.createElement('span');
         title.className = 'drawer-row__title';
-        title.textContent = ch.title;
+        title.textContent = ch.headline || ch.title;
         row.append(num, title);
         row.addEventListener('click', () => {
           closeDrawer();
@@ -153,7 +154,7 @@ export function createNavigationEngine({ store, stageEl }) {
         const target = stageEl.querySelector(`[data-chapter="${state.activeChapter}"]`);
         if (target) {
           programmaticScrollUntil = Date.now() + 700;
-          requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto', block: 'start' }));
+          queueMicrotask(() => target.scrollIntoView({ behavior: 'auto', block: 'start' }));
         }
         scheduleRevealSafetyNet();
       } else {

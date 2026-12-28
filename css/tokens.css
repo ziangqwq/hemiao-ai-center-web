@@ -36,6 +36,7 @@
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-state: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-wave: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-enter: 460ms;
   --dur-exit: 280ms;
   --dur-state: 160ms;
@@ -89,6 +90,14 @@ html[data-theme="dark"] {
   --svg-muted: #84949A;
   --svg-stroke: rgba(245, 247, 248, 0.16);
   --track-bg: rgba(245, 247, 248, 0.08);
+
+  /* P05 Z1/Z2 6大功能区克制色域（Dark） */
+  --p05-z0: #080A0D;
+  --p05-z1: #071519;
+  --p05-z2: #0A1118;
+  --p05-z3: #081615;
+  --p05-z4: #14100C;
+  --p05-z5: #0E1114;
 }
 
 /* --------------------------------------------------------------------------
@@ -137,6 +146,14 @@ html[data-theme="light"] {
   --svg-muted: #4E6266;
   --svg-stroke: #C6D6DA;
   --track-bg: rgba(17, 34, 38, 0.08);
+
+  /* P05 Z1/Z2 6大功能区克制色域（Light） */
+  --p05-z0: #F3F8F9;
+  --p05-z1: #EBF4F6;
+  --p05-z2: #EEF2F5;
+  --p05-z3: #ECF4F1;
+  --p05-z4: #F7F3EC;
+  --p05-z5: #F1F3F5;
 }
 
 html {

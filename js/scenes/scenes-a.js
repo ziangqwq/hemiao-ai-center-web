@@ -1,15 +1,16 @@
 /**
- * scenes-a.js — V4.1.0 Living Motion Scenes P01–P05
- * - P01: Slow push-in + 14s breathing push loop; mask-rise title; 4-reticle AutoCycle
- *        with 1px leader line drawing to caption bar + area rise; bottom next cue.
- * - P02: 3-column rise + hairline convergence bridge to 1000㎡ + staggered flow dots;
- *        AutoCycle lens focus synced with manifesto keyword highlight.
- * - P03: Axis & dual-curve draw + amber window grow + intersection ripple + 9s playhead
- *        scan loop + anchor AutoCycle lighting clauses above.
- * - P04: Zero-rAF 11-community ring auto-morph (summer arc ↔ full ring loop, hold 6s)
- *        with 5-dim ledger row flip sync + retained manual slider with drag guide.
- * - P05: 6 iso zones drop-in settle + ruler grow + people-dots flowing along tracks +
- *        zone AutoCycle + retained manual "立体拆解" with tap guide.
+ * scenes-a.js — V5.0.0 Living Motion Scenes P01–P05
+ * - Zero rAF / Zero interval timers.
+ * - Dual-span `㎡` rendering via `.area-pair` (`.num-tabular` + `.area-unit`).
+ * - P01: Passive cover + single `开启汇报 →` CTA; 4-anchor non-clickable AutoCycle.
+ * - P02: Passive positioning + 3 convergence lines + `ctx.flow` dots + single-focus columns.
+ * - P03: Passive window period + dual-curve SVG + playhead scan + synced bullet focus.
+ * - P04: Interaction #1 — thickened cyan `<input type="range">` inside `.hm-cta-guide`,
+ *        1-time zero-rAF 0%→100%→0% entrance demo (cancelled on stop/pointerdown/input).
+ * - P05: Interaction #2 — 7-layer self-playing stage (Z1–Z7) strictly contained inside
+ *        `.p05-stage` (`position: relative; overflow: hidden;`, no fixed positioning),
+ *        `AutoCycle` (4500ms, startDelay 1400ms) driving `motion.stageMorph` (850ms) &
+ *        `motion.waveCurtain` (420ms), plus single CTA `点此展开 · 2.5D 立体空间`.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -48,7 +49,7 @@ function s(tag, attrs = {}, children = []) {
   return node;
 }
 
-/** Strict `㎡` split rule: DIN Alternate digits + sans-serif unit */
+/** Strict `㎡` split rule: tabular digits + sans-serif unit */
 function areaSpan(num) {
   return h('span', { className: 'area-pair' }, [
     h('span', { className: 'num-tabular', text: String(num) }),
@@ -77,10 +78,12 @@ function retriggerClass(el, cls) {
 }
 
 function makeHeader(ch) {
+  const headline = ch.headline || ch.title;
+  const summary = ch.shortSummary ?? ch.subtitle;
   return h('header', { className: 'scene-header fx-reveal', style: '--stagger:0' }, [
     h('p', { className: 'scene-kicker m-up', style: '--m-delay:0ms', text: ch.kicker }),
-    h('h2', { className: 'scene-title m-up', style: '--m-delay:90ms' }, [renderTextWithArea(ch.title)]),
-    ch.subtitle ? h('p', { className: 'scene-subtitle m-up', style: '--m-delay:180ms' }, [renderTextWithArea(ch.subtitle)]) : null,
+    h('h2', { className: 'scene-title m-up', style: '--m-delay:90ms' }, [renderTextWithArea(headline)]),
+    summary ? h('p', { className: 'scene-subtitle m-up', style: '--m-delay:180ms' }, [renderTextWithArea(summary)]) : null,
   ]);
 }
 
@@ -97,10 +100,11 @@ function makeFooter(ch) {
 }
 
 /* ==========================================================================
-   P01 · Cover — Push-in + 14s Breathing Loop + Auto-Cycling Reticles
+   P01 · Cover — Passive (+1 Enter CTA), 14s Breathing Push + 4-Anchor AutoCycle
    ========================================================================== */
 export function mountP01(sec, ch, store, motion) {
   const b = ch.blocks;
+  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
   const grid = h('div', { className: 'p01-grid' });
 
@@ -120,14 +124,14 @@ export function mountP01(sec, ch, store, motion) {
     h('p', { className: 'p01-context fx-reveal m-up', style: '--stagger:0;--m-delay:60ms', text: b.contextLine }),
     titleEl,
     h('p', { className: 'p01-subtitle fx-reveal m-up', style: '--stagger:2;--m-delay:320ms' },
-      b.subtitleLines.map((line) => h('span', { text: line }))
+      b.subtitleLines.map((line) => h('span', { className: 'm-clip-x', style: '--m-delay:340ms', text: line }))
     ),
     h('div', { className: 'p01-cta-row fx-reveal m-up', style: '--stagger:2;--m-delay:420ms' }, [
       h('button', {
         type: 'button',
         className: 'btn-primary',
-        onClick: () => store.setState({ activeChapter: ch.interactive.ctaTarget }),
-      }, [renderTextWithArea(ch.interactive.ctaLabel)]),
+        onClick: () => store.setState({ activeChapter: inter.ctaTarget || 'p02' }),
+      }, [renderTextWithArea(inter.ctaLabel)]),
     ]),
     h('div', { className: 'p01-meta fx-reveal m-up', style: '--stagger:3;--m-delay:520ms' }, [
       h('p', { className: 'p01-operator', text: b.operatorLabel }),
@@ -176,121 +180,72 @@ export function mountP01(sec, ch, store, motion) {
     leaderSvg,
   ]);
 
-  const reticleEls = new Map();
-  const mobTabEls = new Map();
-  const mobTabs = h('div', { className: 'p01-mob-tabs', role: 'group', 'aria-label': '空间功能区快速预览' });
-  const hotspotIds = b.hotspots.map((item) => item.id);
-
-  b.hotspots.forEach((hs, idx) => {
-    const ret = h('button', {
-      type: 'button',
-      className: 'p01-reticle',
+  // Passive spatial anchors on photo (visual indicator only, non-clickable)
+  const beaconEls = b.hotspots.map((hs, idx) => {
+    const beacon = h('span', {
+      className: 'p01-beacon',
       style: `left:${hs.xPct}%;top:${hs.yPct}%`,
-      dataset: { hotspot: hs.id, active: String(idx === 0) },
-      'aria-label': `预览${hs.title} ${hs.area}㎡`,
-      onMouseenter: () => store.setState({ p01Hotspot: hs.id }),
-      onClick: () => store.setState({ p01Hotspot: hs.id }),
-    }, [
-      h('span', { className: 'p01-reticle__pulse', 'aria-hidden': 'true' }),
-      h('span', { className: 'p01-reticle__ring', 'aria-hidden': 'true' }, [
-        h('span', { className: 'p01-reticle__dot' }),
-      ]),
-      h('span', { className: 'p01-reticle__label', text: `${idx + 1} ${hs.tag}` }),
-    ]);
-    media.appendChild(ret);
-    reticleEls.set(hs.id, ret);
-
-    const mTab = h('button', {
-      type: 'button',
-      className: 'p01-mob-tab',
       dataset: { active: String(idx === 0) },
-      onClick: () => store.setState({ p01Hotspot: hs.id }),
+      'aria-hidden': 'true',
     }, [
-      h('span', { text: `${idx + 1} ${hs.tag}` }),
-      areaSpan(hs.area),
-      h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
+      h('span', { className: 'p01-beacon__pulse' }),
+      h('span', { className: 'p01-beacon__ring' }, [
+        h('span', { className: 'p01-beacon__dot' }),
+      ]),
     ]);
-    mobTabs.appendChild(mTab);
-    mobTabEls.set(hs.id, mTab);
+    media.appendChild(beacon);
+    return beacon;
   });
 
-  const capTitle = h('span', { className: 'p01-caption__title' });
-  const capDesc = h('span', { className: 'p01-caption__desc' });
-  const capJump = h('button', {
-    type: 'button',
-    className: 'btn-text',
-    text: '查看蓝图 →',
-    onClick: () => {
-      const hs = b.hotspots.find((item) => item.id === store.getState().p01Hotspot) || b.hotspots[0];
-      store.setState({ p05Zone: hs.zoneId, activeChapter: 'p05' });
-    },
-  });
-
-  const captionBar = h('div', { className: 'p01-caption is-active', dataset: { active: 'true' } }, [
-    h('div', { className: 'p01-caption__body' }, [capTitle, capDesc]),
-    capJump,
+  // Single concise 1-line AutoCycle anchor bar
+  const anchorText = h('span', { className: 'p01-anchor-text' });
+  const anchorIndex = h('span', { className: 'p01-anchor-idx num-tabular' });
+  const captionBar = h('div', { className: 'p01-caption p01-caption--v5 is-active', dataset: { active: 'true' } }, [
+    h('div', { className: 'p01-caption__body' }, [anchorIndex, anchorText]),
     h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
   ]);
 
-  const nextCue = h('button', {
-    type: 'button',
-    className: 'p01-next-cue',
-    'aria-label': '前往下一幕项目定位',
-    onClick: () => store.setState({ activeChapter: 'p02' }),
-  }, [
-    h('span', { text: '向下 / → 开始' }),
-    s('svg', { width: '14', height: '14', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [
-      s('path', { d: 'M12 5v14' }),
-      s('path', { d: 'm6 13 6 6 6-6' }),
-    ]),
-  ]);
-
-  right.append(media, mobTabs, captionBar);
+  right.append(media, captionBar);
   grid.append(left, right);
-  inner.append(grid, nextCue);
+  inner.append(grid);
   sec.appendChild(inner);
 
-  let lastHotspot = null;
-  function sync(state) {
-    const hs = b.hotspots.find((item) => item.id === state.p01Hotspot) || b.hotspots[0];
-    const idx = b.hotspots.indexOf(hs);
-    reticleEls.forEach((el, id) => el.setAttribute('data-active', String(id === hs.id)));
-    mobTabEls.forEach((el, id) => el.setAttribute('data-active', String(id === hs.id)));
+  let activeIdx = 0;
+  function syncAnchor(nextIdx, animateSwap = true) {
+    const hs = b.hotspots[nextIdx] || b.hotspots[0];
+    activeIdx = nextIdx;
+
+    beaconEls.forEach((el, idx) => el.setAttribute('data-active', String(idx === nextIdx)));
 
     const midY = Math.min(92, hs.yPct + 14);
     leaderLine.setAttribute('d', `M${hs.xPct},${hs.yPct} L${hs.xPct},${midY} L50,99`);
-    if (lastHotspot && lastHotspot !== hs.id) {
+    if (animateSwap) {
       retriggerClass(leaderLine, 'is-drawing');
-      retriggerClass(capTitle, 'p01-cap-swap');
-      retriggerClass(capDesc, 'p01-cap-swap');
+      retriggerClass(anchorText, 'p01-cap-swap');
     }
-    lastHotspot = hs.id;
 
-    capTitle.textContent = '';
-    capTitle.append(`0${idx + 1} ${hs.tag} · ${hs.title} `, areaSpan(hs.area));
-    capDesc.textContent = hs.desc;
+    anchorIndex.textContent = `0${nextIdx + 1}`;
+    anchorText.textContent = '';
+    anchorText.appendChild(renderTextWithArea(hs.lineText));
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (next.p01Hotspot !== prev.p01Hotspot) sync(next);
-  });
+  syncAnchor(0, false);
 
   motion?.cycle(sec, {
-    count: hotspotIds.length,
-    get: () => Math.max(0, hotspotIds.indexOf(store.getState().p01Hotspot)),
-    set: (i) => store.setState({ p01Hotspot: hotspotIds[i] }),
+    count: b.hotspots.length,
+    get: () => activeIdx,
+    set: (i) => syncAnchor(i, true),
     interval: 3600,
-    startDelay: 1600,
+    startDelay: 1400,
     roots: [right],
-    hoverPause: true,
+    interactive: false,
   });
 }
 
 /* ==========================================================================
-   P02 · #0B4650 Manifesto + Convergence Bridge + Auto-Cycling Lens Focus
+   P02 · Positioning — Passive Manifesto + Convergence Flow + Lead-Reading
    ========================================================================== */
-export function mountP02(sec, ch, store, motion) {
+export function mountP02(sec, ch, _store, motion) {
   const b = ch.blocks;
   const inner = h('div', { className: 'scene-inner' });
   inner.appendChild(makeHeader(ch));
@@ -347,56 +302,62 @@ export function mountP02(sec, ch, store, motion) {
     convSvg.appendChild(dot);
     return dot;
   });
-  const convNode = s('circle', { className: 'p02-conv-hub m-settle', style: '--m-delay:620ms', cx: '450', cy: '2.5', r: '3', fill: 'var(--accent-cyan)' });
-  convSvg.appendChild(convNode);
+  convSvg.appendChild(s('circle', {
+    className: 'p02-conv-hub m-settle',
+    style: '--m-delay:620ms',
+    cx: '450',
+    cy: '2.5',
+    r: '3',
+    fill: 'var(--accent-cyan)',
+  }));
   body.appendChild(h('div', { className: 'p02-converge-wrap', dataset: { m: '' } }, [convSvg]));
 
-  const colsWrap = h('div', { className: 'p02-cols fx-reveal', style: '--stagger:2', dataset: { m: '' } });
+  // Non-clickable 3-column single-focus lead-reading container
+  const colsWrap = h('div', {
+    className: 'p02-cols p02-cols--passive fx-reveal',
+    style: '--stagger:2',
+    dataset: { m: '', lead: 'focus' },
+  });
   const colEls = new Map();
   const pillarIds = b.pillars.map((p) => p.id);
   b.pillars.forEach((p, idx) => {
-    const btn = h('button', {
-      type: 'button',
-      className: 'p02-col m-up',
+    const col = h('div', {
+      className: 'p02-col p02-col--passive m-up',
       style: `--m-delay:${220 + idx * 90}ms`,
-      dataset: { active: 'false' },
-      onMouseenter: () => store.setState({ p02Focus: p.id }),
-      onClick: () => store.setState({ p02Focus: p.id }),
+      dataset: { active: String(idx === 0) },
     }, [
       h('div', { className: 'p02-col__head' }, [
         h('div', { className: 'p02-col__title-wrap' }, [
-          h('span', { className: 'p02-col__num', text: p.num }),
+          h('span', { className: 'p02-col__num num-tabular', text: p.num }),
           h('span', { className: 'p02-col__title', text: p.label }),
         ]),
-        h('span', { className: 'p02-col__sub', text: p.sub }),
+        h('span', { className: 'p02-col__keyword', text: p.keyword }),
       ]),
-      h('p', { className: 'p02-col__body', text: p.body }),
+      h('p', { className: 'p02-col__body', text: p.summary }),
       h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
     ]);
-    colsWrap.appendChild(btn);
-    colEls.set(p.id, btn);
+    colsWrap.appendChild(col);
+    colEls.set(p.id, col);
   });
 
   body.appendChild(colsWrap);
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  function sync(state) {
-    const f = state.p02Focus;
+  let focusIdx = 0;
+  function syncFocus(nextIdx) {
+    focusIdx = nextIdx;
+    const focusId = pillarIds[nextIdx];
     colEls.forEach((el, id) => {
-      el.classList.toggle('is-dim', f !== 'all' && f !== id);
-      el.setAttribute('data-active', String(f === id));
+      el.setAttribute('data-active', String(id === focusId));
     });
     tokenMap.forEach((el, key) => {
-      el.classList.toggle('is-lit', f === key);
-      el.classList.toggle('is-dim', f !== 'all' && f !== key);
+      el.classList.toggle('is-lit', focusId === key);
+      el.classList.toggle('is-dim', focusId !== key);
     });
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (next.p02Focus !== prev.p02Focus) sync(next);
-  });
+  syncFocus(0);
 
   motion?.register(sec, {
     onPlay(ctx) {
@@ -422,24 +383,20 @@ export function mountP02(sec, ch, store, motion) {
 
   motion?.cycle(sec, {
     count: pillarIds.length,
-    get: () => {
-      const idx = pillarIds.indexOf(store.getState().p02Focus);
-      return idx >= 0 ? idx : 0;
-    },
-    set: (i) => store.setState({ p02Focus: pillarIds[i] }),
+    get: () => focusIdx,
+    set: (i) => syncFocus(i),
     interval: 3600,
     startDelay: 1600,
     roots: [colsWrap],
-    hoverPause: true,
+    interactive: false,
   });
 }
 
 /* ==========================================================================
-   P03 · Window Period — Playhead Scan Loop + Dual-Curve Draw + Intersection Ripple
+   P03 · Window Period — Passive Dual-Curve + Intersection Ripple + Scan Sync
    ========================================================================== */
-export function mountP03(sec, ch, store, motion) {
+export function mountP03(sec, ch, _store, motion) {
   const b = ch.blocks;
-  const inter = ch.interactive;
   const inner = h('div', { className: 'scene-inner' });
   inner.appendChild(makeHeader(ch));
 
@@ -475,25 +432,15 @@ export function mountP03(sec, ch, store, motion) {
   cols.append(makeCol(b.policy, 'p03-col--policy', false, 0), makeCol(b.signal, 'p03-col--signal', true, 1));
   body.appendChild(cols);
 
-  const chartWrap = h('div', { className: 'p03-chart-wrap fx-reveal', style: '--stagger:2', dataset: { m: '' } });
-  const resetHint = h('button', {
-    type: 'button',
-    className: 'btn-text',
-    text: '显示全景',
-    onClick: () => store.setState({ p03Anchor: 'overview' }),
-  });
-  chartWrap.appendChild(h('div', { className: 'p03-chart-head' }, [
-    h('span', { text: '自动巡览年份窗口 · 点击刻度可手动锁定' }),
-    resetHint,
-  ]));
+  const chartWrap = h('div', { className: 'p03-chart-wrap p03-chart-wrap--passive fx-reveal', style: '--stagger:2', dataset: { m: '' } });
 
   const svg = s('svg', { className: 'p03-svg', viewBox: '0 0 960 190', role: 'img', 'aria-label': '2026至2030双轨时间窗口交汇图' });
   svg.appendChild(s('defs', {}, [
-    s('linearGradient', { id: 'v4p03c', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+    s('linearGradient', { id: 'v5p03c', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
       s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.20' }),
       s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0' }),
     ]),
-    s('linearGradient', { id: 'v4p03a', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+    s('linearGradient', { id: 'v5p03a', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
       s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.20' }),
       s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0' }),
     ]),
@@ -525,7 +472,7 @@ export function mountP03(sec, ch, store, motion) {
   }));
 
   const cyanPath = 'M60,130 C240,120 440,84 640,56 C760,40 825,34 890,30';
-  svg.appendChild(s('path', { className: 'm-fade', style: '--m-delay:580ms', d: `${cyanPath} L890,152 L60,152 Z`, fill: 'url(#v4p03c)' }));
+  svg.appendChild(s('path', { className: 'm-fade', style: '--m-delay:580ms', d: `${cyanPath} L890,152 L60,152 Z`, fill: 'url(#v5p03c)' }));
   svg.appendChild(s('path', {
     className: 'm-draw',
     pathLength: '1',
@@ -534,7 +481,7 @@ export function mountP03(sec, ch, store, motion) {
   }));
 
   const amberPath = 'M60,54 C200,50 325,56 420,76 C495,94 532,126 560,150 L890,150';
-  svg.appendChild(s('path', { className: 'm-fade', style: '--m-delay:720ms', d: `${amberPath} L890,152 L60,152 Z`, fill: 'url(#v4p03a)' }));
+  svg.appendChild(s('path', { className: 'm-fade', style: '--m-delay:720ms', d: `${amberPath} L890,152 L60,152 Z`, fill: 'url(#v5p03a)' }));
   svg.appendChild(s('path', {
     className: 'm-draw',
     pathLength: '1',
@@ -566,22 +513,16 @@ export function mountP03(sec, ch, store, motion) {
   probe.appendChild(s('line', { x1: '0', y1: '20', x2: '0', y2: '152', stroke: 'var(--ink-primary)', 'stroke-width': '1', 'stroke-dasharray': '3 3' }));
   svg.appendChild(probe);
 
+  // Passive non-clickable timeline ticks
   const axisNodes = new Map();
-  const anchorKeys = inter.anchors.map((a) => a.key);
-  inter.anchors.forEach((a, idx) => {
-    const g = s('g', { className: 'p03-axis-hit m-settle', style: `--m-delay:${360 + idx * 140}ms`, role: 'button', tabindex: '0', 'aria-label': `聚焦 ${a.label}` });
-    g.appendChild(s('rect', { x: String(a.x - 42), y: '132', width: '84', height: '48', fill: 'transparent' }));
+  const anchors = b.anchors || [];
+  const anchorKeys = anchors.map((a) => a.key);
+  anchors.forEach((a, idx) => {
+    const g = s('g', { className: 'p03-axis-tick m-settle', style: `--m-delay:${360 + idx * 140}ms` });
     const dot = s('circle', { cx: String(a.x), cy: '152', r: '4.5', fill: a.side === 'policy' ? 'var(--accent-cyan)' : 'var(--accent-amber)' });
     const txt = s('text', { x: String(a.x), y: '176', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '12.5', 'font-weight': '600', 'font-family': 'var(--font-num)' });
     txt.textContent = a.label;
     g.append(dot, txt);
-    g.addEventListener('click', () => store.setState({ p03Anchor: store.getState().p03Anchor === a.key ? 'overview' : a.key }));
-    g.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        store.setState({ p03Anchor: store.getState().p03Anchor === a.key ? 'overview' : a.key });
-      }
-    });
     svg.appendChild(g);
     axisNodes.set(a.key, { dot, txt, x: a.x });
   });
@@ -591,10 +532,11 @@ export function mountP03(sec, ch, store, motion) {
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  function sync(state) {
-    const key = state.p03Anchor;
+  let currentAnchorIdx = -1;
+  function syncAnchor(idx) {
+    currentAnchorIdx = idx;
+    const key = idx >= 0 ? anchorKeys[idx] : 'overview';
     const isOverview = key === 'overview';
-    resetHint.style.visibility = isOverview ? 'hidden' : 'visible';
     probe.style.opacity = isOverview ? '0' : '0.88';
     const target = axisNodes.get(key);
     if (target) probe.setAttribute('transform', `translate(${target.x},0)`);
@@ -610,30 +552,35 @@ export function mountP03(sec, ch, store, motion) {
     });
   }
 
-  sync(store.getState());
-  store.subscribe((next, prev) => {
-    if (next.p03Anchor !== prev.p03Anchor) sync(next);
+  syncAnchor(-1);
+
+  motion?.register(sec, {
+    onPlay(ctx) {
+      if (ctx.mode === 'off') syncAnchor(-1);
+    },
+    onStop() {
+      syncAnchor(-1);
+    },
   });
 
   motion?.cycle(sec, {
     count: anchorKeys.length,
-    get: () => {
-      const idx = anchorKeys.indexOf(store.getState().p03Anchor);
-      return idx >= 0 ? idx : 0;
-    },
-    set: (i) => store.setState({ p03Anchor: anchorKeys[i] }),
+    get: () => (currentAnchorIdx >= 0 ? currentAnchorIdx : 0),
+    set: (i) => syncAnchor(i),
     interval: 2250,
     startDelay: 1600,
     roots: [chartWrap],
-    hoverPause: true,
+    interactive: false,
   });
 }
 
 /* ==========================================================================
-   P04 · 11-Community Ring Auto-Morph (Zero rAF) + Drag Guide
+   P04 · Interaction #1 — 11-Community Ring + Thick Cyan Track Slider +
+         1-Time Zero-rAF Entrance Demo (0% → 100% → 0%) + .hm-cta-guide
    ========================================================================== */
 export function mountP04(sec, ch, store, motion) {
   const b = ch.blocks;
+  const inter = ch.interactive || {};
   const inner = h('div', { className: 'scene-inner' });
   inner.appendChild(makeHeader(ch));
 
@@ -688,50 +635,42 @@ export function mountP04(sec, ch, store, motion) {
   svg.append(hubCircle, hubTitle, hubSub);
   ringSide.appendChild(svg);
 
-  // Zero-rAF timeout-stepped morph helper
-  let morphTimers = [];
-  function cancelMorph() {
-    morphTimers.forEach((t) => clearTimeout(t));
-    morphTimers = [];
-  }
-  function animateTo(target, duration = 420, steps = 14) {
-    cancelMorph();
-    if (store.getState().reducedMotion || motion?.mode === 'off') {
-      store.setState({ p04Progress: target });
-      return;
-    }
-    const from = store.getState().p04Progress;
-    if (from === target) return;
-    for (let i = 1; i <= steps; i++) {
-      const t = setTimeout(() => {
-        const p = i / steps;
-        const eased = 1 - Math.pow(1 - p, 3);
-        store.setState({ p04Progress: Math.round(from + (target - from) * eased) });
-      }, Math.round((duration * i) / steps));
-      morphTimers.push(t);
-    }
+  // Dedicated whitespace `.hm-cta-guide` with thickened cyan track/handle slider
+  let demoTimers = [];
+  let userInteracted = false;
+  function cancelDemo() {
+    demoTimers.forEach((entry) => {
+      if (typeof entry === 'number') clearTimeout(entry);
+    });
+    demoTimers = [];
   }
 
-  const btnSummer = h('button', { type: 'button', className: 'seg-btn', text: '暑期弧', onClick: () => animateTo(0, 460, 12) });
-  const btnYear = h('button', { type: 'button', className: 'seg-btn', text: '全年阵地', onClick: () => animateTo(100, 460, 12) });
   const slider = h('input', {
-    type: 'range', className: 'clean-range', min: '0', max: '100', value: '0',
-    'aria-label': '品牌升级演进进度',
-    onInput: (e) => { cancelMorph(); store.setState({ p04Progress: Number(e.target.value) }); },
+    type: 'range',
+    className: 'clean-range p04-range',
+    min: '0',
+    max: '100',
+    value: '0',
+    'aria-label': '品牌升级演进进度滑块',
   });
-  const pctEl = h('span', { className: 'p04-pct', text: '0%' });
-  const scrubLine = h('div', { className: 'p04-scrub-line p04-scrub-host' }, [
-    h('span', { className: 'm-aff-dot', 'aria-hidden': 'true' }),
-    slider,
-    pctEl,
-  ]);
+  const pctEl = h('span', { className: 'p04-pct num-tabular', text: '0%' });
 
-  ringSide.appendChild(h('div', { className: 'p04-controls' }, [
-    h('div', { className: 'seg-group' }, [btnSummer, btnYear]),
-    scrubLine,
-  ]));
+  const scrubRow = h('div', { className: 'p04-scrub-line' }, [slider, pctEl]);
+  const guideHost = h('div', { className: 'p04-guide-host hm-cta-guide' }, [scrubRow]);
 
-  // Right receded/upgraded ledger
+  slider.addEventListener('pointerdown', () => {
+    userInteracted = true;
+    cancelDemo();
+  }, { passive: true });
+  slider.addEventListener('input', (e) => {
+    userInteracted = true;
+    cancelDemo();
+    store.setState({ p04Progress: Number(e.target.value) });
+  });
+
+  ringSide.appendChild(h('div', { className: 'p04-controls p04-controls--v5' }, [guideHost]));
+
+  // Right 5-dimension short-word table
   const ledger = h('div', { className: 'p04-ledger' }, [
     h('div', { className: 'p04-thead' }, [
       h('span', { text: b.headers[0] }),
@@ -761,9 +700,8 @@ export function mountP04(sec, ch, store, motion) {
     const p = state.p04Progress;
     const t = p / 100;
     slider.value = String(p);
+    slider.style.setProperty('--p04-pct', `${p}%`);
     pctEl.textContent = `${p}%`;
-    btnSummer.setAttribute('data-active', String(p < 50));
-    btnYear.setAttribute('data-active', String(p >= 50));
 
     arcCircle.setAttribute('stroke-dashoffset', (603.19 * (1 - (0.16 + 0.84 * t))).toFixed(1));
     arcCircle.setAttribute('stroke', t >= 0.5 ? 'var(--accent-cyan)' : 'var(--accent-amber)');
@@ -790,92 +728,205 @@ export function mountP04(sec, ch, store, motion) {
     if (next.p04Progress !== prev.p04Progress) sync(next);
   });
 
+  // Pause-aware zero-rAF 1-time entrance auto-demo: 0% → 100% → 0%
   motion?.register(sec, {
-    onPlay() {
-      // Static final frame when motion=off (handled by engine); calm morphs once to 100%
-      if (motion.mode === 'calm') animateTo(100, 1400, 18);
-    },
-    onStop() { cancelMorph(); },
-  });
+    onPlay(ctx) {
+      cancelDemo();
+      userInteracted = false;
+      if (ctx.mode === 'off') {
+        store.setState({ p04Progress: 0 });
+        return;
+      }
+      if (store.getState().p04Progress !== 0) {
+        store.setState({ p04Progress: 0 });
+      }
 
-  let phase = 0;
-  motion?.cycle(sec, {
-    count: 2,
-    get: () => phase,
-    set: (nextPhase) => {
-      phase = nextPhase;
-      if (nextPhase === 1) animateTo(100, 2400, 24);
-      else animateTo(0, 1100, 14);
-    },
-    stepDelay: (p) => (p === 1 ? 6000 : 2600),
-    startDelay: 1200,
-    roots: [ringSide],
-    hoverPause: true,
-  });
+      const activeEntries = new Set();
+      const later = (fn, ms) => {
+        const entry = ctx.later(() => {
+          activeEntries.delete(entry);
+          if (!userInteracted) fn();
+        }, ms);
+        if (entry) activeEntries.add(entry);
+        return entry;
+      };
 
-  // Cancel any in-flight auto-morph on direct user input
-  ringSide.addEventListener('pointerdown', cancelMorph, { passive: true });
+      ctx.onStop(() => {
+        activeEntries.forEach((e) => ctx.cancelLater(e));
+        activeEntries.clear();
+      });
+
+      const cancelAllDemo = () => {
+        userInteracted = true;
+        activeEntries.forEach((e) => ctx.cancelLater(e));
+        activeEntries.clear();
+      };
+      slider.addEventListener('pointerdown', cancelAllDemo, { once: true, passive: true });
+      slider.addEventListener('input', cancelAllDemo, { once: true, passive: true });
+
+      const forwardSteps = 18;
+      const forwardDur = 1400;
+      const holdDur = 900;
+      const returnSteps = 14;
+      const returnDur = 850;
+      const startOffset = 500;
+
+      for (let i = 1; i <= forwardSteps; i++) {
+        const p = i / forwardSteps;
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = Math.round(eased * 100);
+        later(() => store.setState({ p04Progress: val }), startOffset + Math.round((forwardDur * i) / forwardSteps));
+      }
+
+      const returnStart = startOffset + forwardDur + holdDur;
+      for (let i = 1; i <= returnSteps; i++) {
+        const p = i / returnSteps;
+        const eased = 1 - Math.pow(1 - p, 2);
+        const val = Math.round(100 * (1 - eased));
+        later(() => store.setState({ p04Progress: val }), returnStart + Math.round((returnDur * i) / returnSteps));
+      }
+    },
+    onStop() {
+      cancelDemo();
+    },
+  });
 
   motion?.guide(sec, {
-    host: scrubLine,
+    host: guideHost,
+    triggerEl: slider,
     key: 'p04-slider',
-    text: '拖动 · 看 11 个社区如何连成全年阵地',
+    text: inter.hintText || '向右拖动 · 连成全年阵地',
     gesture: 'drag',
-    x: '24%',
-    y: '50%',
-    dx: 96,
-    chip: 'top',
+    delay: 900,
   });
 }
 
 /* ==========================================================================
-   P05 · 2.5D Blueprint Drop-In + Track Flow Dots + Zone AutoCycle + Explode Guide
+   P05 · Interaction #2 — 7-Layer Self-Playing Stage (Z1–Z7)
+   - Strictly contained in `.p05-stage` (`position: relative; overflow: hidden`).
+   - No fixed positioning on Z1–Z5.
+   - NO 4-layer buttons, 3-track buttons, 6-ruler buttons, or clickable SVG zones.
+   - AutoCycle (4500ms, startDelay 1400ms) -> `motion.stageMorph` (850ms).
    ========================================================================== */
-function makeIsoBox(x, y, w, d, hPx, isAmber, label, areaText, zoneId, explodeY, orderIdx) {
+const P05_ZONE_SPECS = [
+  { id: 0, x: 10, y: 10, w: 92, d: 86, h: 24, amber: false, label: '① 展厅', area: '150㎡', explode: 52 },
+  { id: 1, x: 112, y: 10, w: 120, d: 106, h: 36, amber: false, label: '② 2A·2B', area: '250㎡', explode: 34 },
+  { id: 2, x: 10, y: 106, w: 108, d: 112, h: 30, amber: false, label: '③ 创客工坊', area: '200㎡', explode: 20 },
+  { id: 3, x: 128, y: 126, w: 104, d: 92, h: 42, amber: true, label: '④ 孵化竞赛', area: '150㎡', explode: 10 },
+  { id: 4, x: 242, y: 10, w: 68, d: 112, h: 20, amber: false, label: '⑤ 家长区', area: '150㎡', explode: 40 },
+  { id: 5, x: 242, y: 132, w: 68, d: 86, h: 18, amber: false, label: '⑥ 教研区', area: '100㎡', explode: 4 },
+];
+const P05_RENDER_ORDER = [0, 1, 2, 4, 3, 5];
+
+function makeIsoZoneGroup(sp) {
   const ux = 0.866;
   const uy = 0.44;
   const vx = -0.866;
   const vy = 0.44;
   const ox = 340;
-  const oy = 104;
+  const oy = 114;
 
   const pt = (u, v, z = 0) => [
     (ox + u * ux + v * vx).toFixed(1),
     (oy + u * uy + v * vy - z).toFixed(1),
   ];
 
-  const p0 = pt(x, y, hPx);
-  const p1 = pt(x + w, y, hPx);
-  const p2 = pt(x + w, y + d, hPx);
-  const p3 = pt(x, y + d, hPx);
-  const b1 = pt(x + w, y, 0);
-  const b2 = pt(x + w, y + d, 0);
-  const b3 = pt(x, y + d, 0);
-  const cx = Number((ox + (x + w / 2) * ux + (y + d / 2) * vx).toFixed(1));
-  const cy = Number((oy + (x + w / 2) * uy + (y + d / 2) * vy - hPx).toFixed(1));
+  const p0 = pt(sp.x, sp.y, sp.h);
+  const p1 = pt(sp.x + sp.w, sp.y, sp.h);
+  const p2 = pt(sp.x + sp.w, sp.y + sp.d, sp.h);
+  const p3 = pt(sp.x, sp.y + sp.d, sp.h);
+  const b1 = pt(sp.x + sp.w, sp.y, 0);
+  const b2 = pt(sp.x + sp.w, sp.y + sp.d, 0);
+  const b3 = pt(sp.x, sp.y + sp.d, 0);
+  const cx = Number((ox + (sp.x + sp.w / 2) * ux + (sp.y + sp.d / 2) * vx).toFixed(1));
+  const cy = Number((oy + (sp.x + sp.w / 2) * uy + (sp.y + sp.d / 2) * vy - sp.h).toFixed(1));
 
-  const g = s('g', {
-    class: 'iso-zone',
-    role: 'button',
-    tabindex: '0',
-    'aria-label': `${label} ${areaText}`,
+  const g = s('g', { class: 'p05-iso-zone', 'data-zone-id': String(sp.id) });
+  const topFill = sp.amber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)';
+  const stroke = sp.amber ? 'var(--accent-amber)' : 'var(--accent-cyan)';
+  const sideL = s('polygon', {
+    points: `${p3.join(',')} ${p2.join(',')} ${b2.join(',')} ${b3.join(',')}`,
+    fill: 'var(--svg-surface-receded)',
+    stroke,
+    'stroke-width': '1',
+    'stroke-opacity': '0.62',
   });
-  const drop = s('g', { class: 'iso-drop', style: `--m-delay:${120 + orderIdx * 85}ms` });
+  const sideR = s('polygon', {
+    points: `${p1.join(',')} ${p2.join(',')} ${b2.join(',')} ${b1.join(',')}`,
+    fill: 'var(--svg-surface)',
+    stroke,
+    'stroke-width': '1',
+    'stroke-opacity': '0.72',
+  });
+  const roof = s('polygon', {
+    class: 'p05-iso-roof',
+    points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`,
+    fill: topFill,
+    stroke,
+    'stroke-width': '1.4',
+  });
 
-  const topFill = isAmber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)';
-  const stroke = isAmber ? 'var(--accent-amber)' : 'var(--accent-cyan)';
-  const sideL = s('polygon', { points: `${p3.join(',')} ${p2.join(',')} ${b2.join(',')} ${b3.join(',')}`, fill: 'var(--svg-surface-receded)', stroke, 'stroke-width': '1', 'stroke-opacity': '0.65' });
-  const sideR = s('polygon', { points: `${p1.join(',')} ${p2.join(',')} ${b2.join(',')} ${b1.join(',')}`, fill: 'var(--svg-surface)', stroke, 'stroke-width': '1', 'stroke-opacity': '0.75' });
-  const roof = s('polygon', { points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`, fill: topFill, stroke, 'stroke-width': '1.6' });
+  const t1 = s('text', {
+    x: String(cx),
+    y: String(cy - 3),
+    'text-anchor': 'middle',
+    fill: 'var(--svg-ink)',
+    'font-size': '13',
+    'font-weight': '700',
+  });
+  t1.textContent = sp.label;
 
-  const t1 = s('text', { x: String(cx), y: String(cy - 3), 'text-anchor': 'middle', fill: 'var(--svg-ink)', 'font-size': '13', 'font-weight': '700' });
-  t1.textContent = label;
-  const t2 = s('text', { x: String(cx), y: String(cy + 13), 'text-anchor': 'middle', fill: isAmber ? 'var(--accent-amber-text)' : 'var(--accent-cyan-text)', 'font-size': '11.5', 'font-weight': '600', 'font-family': 'var(--font-num)' });
-  t2.textContent = areaText;
+  const t2 = s('text', {
+    x: String(cx),
+    y: String(cy + 13),
+    'text-anchor': 'middle',
+    fill: sp.amber ? 'var(--accent-amber-text)' : 'var(--accent-cyan-text)',
+    'font-size': '11.5',
+    'font-weight': '600',
+    'font-family': 'var(--font-num)',
+  });
+  t2.textContent = sp.area;
 
-  drop.append(sideL, sideR, roof, t1, t2);
-  g.appendChild(drop);
-  return { g, roof, center: [cx, cy], explodeY };
+  g.append(sideL, sideR, roof, t1, t2);
+  return { g, roof, explodeY: sp.explode, id: sp.id };
+}
+
+function buildFloorplateSlot(slotRole) {
+  const svg = s('svg', {
+    class: `p05-iso-svg p05-iso-svg--${slotRole}`,
+    viewBox: '0 0 680 416',
+    role: slotRole === 'incoming' ? 'img' : undefined,
+    'aria-label': slotRole === 'incoming' ? '1000平方米六大功能区2.5D等轴测空间模型' : undefined,
+    'aria-hidden': slotRole === 'outgoing' ? 'true' : undefined,
+  });
+
+  // Base 50m × 20m = 1000㎡ floorplate
+  svg.appendChild(s('polygon', {
+    points: '340,108 622,252 340,394 58,250',
+    fill: 'var(--svg-surface-receded)',
+    stroke: 'var(--svg-stroke)',
+    'stroke-width': '1.1',
+  }));
+
+  const nodes = new Map();
+  P05_RENDER_ORDER.forEach((zid) => {
+    const sp = P05_ZONE_SPECS[zid];
+    const node = makeIsoZoneGroup(sp);
+    svg.appendChild(node.g);
+    nodes.set(zid, node);
+  });
+
+  function update(activeZoneId, exploded) {
+    nodes.forEach(({ g, roof, explodeY }, id) => {
+      const isFocus = id === activeZoneId;
+      g.setAttribute('data-focus', String(isFocus));
+      roof.setAttribute('stroke-width', isFocus ? '2.5' : '1.2');
+      const lift = (exploded ? explodeY : 0) + (isFocus ? 16 : 0);
+      g.style.transform = `translate3d(0, -${lift}px, 0)`;
+    });
+  }
+
+  return { svg, update };
 }
 
 export function mountP05(sec, ch, store, motion) {
@@ -886,253 +937,358 @@ export function mountP05(sec, ch, store, motion) {
 
   const body = h('div', { className: 'scene-body' });
 
-  // Single-row compact segmented toolbar
-  const layerGroup = h('div', { className: 'seg-group', role: 'group', 'aria-label': '三层动线筛选' });
-  const layerBtns = new Map();
-  inter.layers.forEach((l) => {
-    const btn = h('button', { type: 'button', className: 'seg-btn', text: l.label, onClick: () => store.setState({ p05Layer: l.id }) });
-    layerGroup.appendChild(btn);
-    layerBtns.set(l.id, btn);
+  // 7-Layer Self-Playing Stage Container (strictly relative + overflow: hidden)
+  const stage = h('div', {
+    className: 'p05-stage fx-reveal',
+    style: '--stagger:1',
+    dataset: { m: '', p05Zone: '0' },
   });
 
-  const trackGroup = h('div', { className: 'seg-group', role: 'group', 'aria-label': '双轨模拟' });
-  const trackBtns = new Map();
-  inter.tracks.forEach((tm) => {
-    const btn = h('button', { type: 'button', className: tm.id === 'excel' ? 'seg-btn seg-btn--amber' : 'seg-btn', text: tm.label, onClick: () => store.setState({ p05Track: tm.id }) });
-    trackGroup.appendChild(btn);
-    trackBtns.set(tm.id, btn);
-  });
+  // Z1: Static Base (Zone bg tint + giant watermark)
+  const z1Watermark = h('span', { className: 'p05-watermark', text: b.zones[0].watermark });
+  const z1 = h('div', { className: 'p05-z1', 'aria-hidden': 'true' }, [z1Watermark]);
 
-  const explodeBtn = h('button', {
-    type: 'button',
-    className: 'btn-ghost p05-explode-btn',
-    onClick: () => store.setState({ p05Exploded: !store.getState().p05Exploded }),
+  // Z2: WAAPI Liquid Wave Curtain (starts translate3d(0, -118%, 0))
+  const z2Watermark = h('span', { className: 'p05-watermark', text: b.zones[0].watermark });
+  const z2Fill = h('div', { className: 'p05-z2-fill' }, [z2Watermark]);
+  const wavePrimarySvg = s('svg', {
+    className: 'p05-wave-strip p05-wave-strip--primary',
+    viewBox: '0 0 1440 160',
+    preserveAspectRatio: 'none',
   }, [
-    h('span', { className: 'm-aff-dot', 'aria-hidden': 'true' }),
-    h('span', { text: '立体拆解' }),
+    s('path', {
+      d: 'M0,0 L1440,0 L1440,68 C1320,124 1200,26 1080,84 C960,142 840,32 720,90 C600,148 480,34 360,88 C240,140 120,28 0,76 Z',
+      fill: 'var(--p05-incoming-bg, var(--p05-z0))',
+    }),
   ]);
-  const explodeHost = h('div', { className: 'p05-explode-host' }, [explodeBtn]);
+  const waveSecondarySvg = s('svg', {
+    className: 'p05-wave-strip p05-wave-strip--secondary',
+    viewBox: '0 0 1440 160',
+    preserveAspectRatio: 'none',
+  }, [
+    s('path', {
+      d: 'M0,0 L1440,0 L1440,86 C1300,22 1160,136 1020,70 C880,14 740,134 600,68 C460,12 320,126 180,66 C80,26 36,92 0,62 Z',
+      fill: 'var(--accent-cyan)',
+      'fill-opacity': '0.16',
+    }),
+  ]);
+  const z2Waves = h('div', { className: 'p05-z2-waves' }, [waveSecondarySvg, wavePrimarySvg]);
+  const z2Curtain = h('div', { className: 'p05-z2-curtain', 'aria-hidden': 'true' }, [z2Fill, z2Waves]);
 
-  body.appendChild(h('div', { className: 'p05-toolbar fx-reveal', style: '--stagger:1' }, [
-    layerGroup,
-    h('div', { className: 'p05-toolbar-right' }, [trackGroup, explodeHost]),
-  ]));
+  // Z3: Mid-Ground Architectural Markings & "沃土/脱颖" Flow Dots (1.25x parallax)
+  const z3Svg = s('svg', {
+    className: 'p05-z3-svg',
+    viewBox: '0 0 1200 560',
+    preserveAspectRatio: 'xMidYMid slice',
+  }, [
+    // Architectural reference hairlines
+    s('line', { x1: '40', y1: '52', x2: '1160', y2: '52', stroke: 'var(--line-hairline)', 'stroke-width': '1', 'stroke-dasharray': '4 6' }),
+    s('line', { x1: '40', y1: '508', x2: '1160', y2: '508', stroke: 'var(--line-hairline)', 'stroke-width': '1', 'stroke-dasharray': '4 6' }),
+    s('line', { x1: '330', y1: '24', x2: '330', y2: '536', stroke: 'var(--line-hairline)', 'stroke-width': '1' }),
+    s('line', { x1: '870', y1: '24', x2: '870', y2: '536', stroke: 'var(--line-hairline)', 'stroke-width': '1' }),
+  ]);
+  const trackFertile = s('path', {
+    className: 'p05-z3-path',
+    d: 'M240,420 C410,160 660,150 940,390',
+    fill: 'none',
+    stroke: 'var(--accent-cyan)',
+    'stroke-width': '1.25',
+    'stroke-opacity': '0.26',
+    'stroke-dasharray': '5 6',
+  });
+  const trackExcel = s('path', {
+    className: 'p05-z3-path',
+    d: 'M290,155 C500,395 730,385 920,165',
+    fill: 'none',
+    stroke: 'var(--accent-amber)',
+    'stroke-width': '1.25',
+    'stroke-opacity': '0.26',
+    'stroke-dasharray': '5 6',
+  });
+  z3Svg.append(trackFertile, trackExcel);
 
-  // Main 2-column grid
-  const grid = h('div', { className: 'p05-grid fx-reveal', style: '--stagger:2' });
+  const z3FertileDots = [0, 1].map(() => {
+    const dot = s('circle', { cx: '0', cy: '0', r: '3.2', fill: 'var(--accent-cyan)', opacity: '0' });
+    z3Svg.appendChild(dot);
+    return dot;
+  });
+  const z3ExcelDots = [0, 1].map(() => {
+    const dot = s('circle', { cx: '0', cy: '0', r: '3.2', fill: 'var(--accent-amber)', opacity: '0' });
+    z3Svg.appendChild(dot);
+    return dot;
+  });
+  const z3Track = h('div', { className: 'p05-z3', 'aria-hidden': 'true' }, [z3Svg]);
 
-  // Left: Pure-vector theme-adaptive 2.5D blueprint
-  const bp = h('div', { className: 'p05-blueprint', dataset: { m: '' } });
-  bp.appendChild(h('div', { className: 'p05-blueprint-meta' }, [
-    h('span', {}, ['50m × 20m = ', areaSpan('1000')]),
-    h('span', { className: 'p05-legend' }, [
-      h('span', {}, [h('i', { style: 'background:var(--accent-cyan)' }), '沃土计划']),
-      h('span', {}, [h('i', { style: 'background:var(--accent-amber)' }), '脱颖计划']),
+  // Z5: Foreground Optical DOF Shards (static local blur(5px), 1.7x arc sweep)
+  const shard1 = h('span', { className: 'p05-shard p05-shard--1' });
+  const shard2 = h('span', { className: 'p05-shard p05-shard--2' });
+  const shard3 = h('span', { className: 'p05-shard p05-shard--3' });
+  const z5 = h('div', { className: 'p05-z5', 'aria-hidden': 'true' }, [shard1, shard2, shard3]);
+
+  // 3-Column Stage Grid: Z6 Left Info | Z4 Center 2.5D Viewport | Z6 Right Summary
+  const zoneBadgeEl = h('span', { className: 'p05-z6-badge num-tabular' });
+  const zoneStageTag = h('span', { className: 'meta-tag' });
+  const leftTitleEl = h('h3', { className: 'p05-z6-title' });
+  const leftAreaEl = h('div', { className: 'p05-z6-area' });
+  const leftMetaScale = h('p', { className: 'p05-z6-scale' }, ['总空间 ', areaSpan(b.totalArea), ' · 六区协同']);
+
+  const z6Left = h('div', { className: 'p05-z6-left' }, [
+    h('div', { className: 'p05-z6-kicker-row' }, [zoneBadgeEl, zoneStageTag]),
+    leftTitleEl,
+    leftAreaEl,
+    leftMetaScale,
+  ]);
+
+  // Z4: Dual-Subject Simultaneous Horizontal Glide Slots
+  const outgoingSlot = buildFloorplateSlot('outgoing');
+  const incomingSlot = buildFloorplateSlot('incoming');
+  const outgoingWrap = h('div', { className: 'p05-z4-slot p05-z4-slot--outgoing' }, [outgoingSlot.svg]);
+  const incomingWrap = h('div', { className: 'p05-z4-slot p05-z4-slot--incoming' }, [incomingSlot.svg]);
+  const z4Viewport = h('div', { className: 'p05-z4-viewport' }, [
+    h('div', { className: 'p05-z4-legend', 'aria-hidden': 'true' }, [
+      h('span', {}, [h('i', { className: 'p05-dot-cyan' }), '沃土（普惠）']),
+      h('span', {}, [h('i', { className: 'p05-dot-amber' }), '脱颖（特长）']),
     ]),
-  ]));
-
-  const svg = s('svg', { className: 'p05-svg iso-svg', viewBox: '0 0 680 412', role: 'img', 'aria-label': '1000平方米六大功能区2.5D等轴测建筑蓝图' });
-  svg.appendChild(s('polygon', { points: '340,98 622,242 340,384 58,240', fill: 'var(--svg-surface-receded)', stroke: 'var(--svg-stroke)', 'stroke-width': '1' }));
-
-  const zoneSpecs = [
-    { id: 0, x: 10, y: 10, w: 92, d: 86, h: 24, amber: false, label: '① 展厅', area: '150㎡', explode: 52 },
-    { id: 1, x: 112, y: 10, w: 120, d: 106, h: 36, amber: false, label: '② 2A·2B', area: '250㎡', explode: 34 },
-    { id: 2, x: 10, y: 106, w: 108, d: 112, h: 30, amber: false, label: '③ 创客工坊', area: '200㎡', explode: 20 },
-    { id: 3, x: 128, y: 126, w: 104, d: 92, h: 42, amber: true, label: '④ 孵化竞赛', area: '150㎡', explode: 10 },
-    { id: 4, x: 242, y: 10, w: 68, d: 112, h: 20, amber: false, label: '⑤ 家长区', area: '150㎡', explode: 40 },
-    { id: 5, x: 242, y: 132, w: 68, d: 86, h: 18, amber: false, label: '⑥ 教研区', area: '100㎡', explode: 4 },
-  ];
-
-  const zoneNodes = new Map();
-  const centers = {};
-  [0, 1, 2, 4, 3, 5].forEach((zid, orderIdx) => {
-    const sp = zoneSpecs[zid];
-    const obj = makeIsoBox(sp.x, sp.y, sp.w, sp.d, sp.h, sp.amber, sp.label, sp.area, sp.id, sp.explode, orderIdx);
-    obj.g.addEventListener('click', () => store.setState({ p05Zone: sp.id }));
-    obj.g.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        store.setState({ p05Zone: sp.id });
-      }
-    });
-    svg.appendChild(obj.g);
-    zoneNodes.set(sp.id, obj);
-    centers[sp.id] = obj.center;
-  });
-
-  const fertileD = `M${centers[0][0]},${centers[0][1] - 24} Q${centers[1][0]},${centers[0][1] - 78} ${centers[4][0] + 10},${centers[4][1] - 20} Q${centers[5][0] - 8},${centers[5][1] + 46} ${centers[2][0] - 16},${centers[2][1] + 22}`;
-  const excelD = `M${centers[1][0] - 10},${centers[1][1] - 22} Q${(centers[1][0] + centers[2][0]) / 2 - 20},${centers[2][1] - 54} ${centers[2][0] - 8},${centers[2][1] - 20} Q${centers[3][0] - 22},${centers[3][1] - 56} ${centers[3][0] + 4},${centers[3][1] - 22}`;
-
-  const routeF = s('path', { class: 'iso-route m-dash-flow', d: fertileD, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.8', 'stroke-dasharray': '5 5', 'stroke-linecap': 'round' });
-  const routeE = s('path', { class: 'iso-route m-dash-flow', d: excelD, fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '1.8', 'stroke-dasharray': '5 5', 'stroke-linecap': 'round' });
-  svg.append(routeF, routeE);
-
-  // Flowing visitor dots along both tracks
-  const fertileDots = [0, 1, 2].map(() => {
-    const dot = s('circle', { class: 'iso-flow-dot', cx: '0', cy: '0', r: '3.6', fill: 'var(--accent-cyan)', opacity: '0' });
-    svg.appendChild(dot);
-    return dot;
-  });
-  const excelDots = [0, 1].map(() => {
-    const dot = s('circle', { class: 'iso-flow-dot', cx: '0', cy: '0', r: '3.6', fill: 'var(--accent-amber)', opacity: '0' });
-    svg.appendChild(dot);
-    return dot;
-  });
-
-  bp.appendChild(svg);
-
-  // Right: Interactive 100% Proportional Area Ruler (Desktop) + 2x3 Grid (Mobile)
-  const panel = h('div', { className: 'p05-panel', dataset: { m: '' } });
-  panel.appendChild(h('div', { className: 'p05-ruler-label' }, [
-    h('span', { className: 'p05-ruler-label__desk', text: '自动巡游分区 · 点击标尺可锁定' }),
-    h('span', { className: 'p05-ruler-label__mob', text: '点击分区查看详情' }),
-    h('span', {}, ['合计 ', areaSpan('1000')]),
-  ]));
-
-  const ruler = h('div', { className: 'p05-ruler', role: 'group', 'aria-label': '100% 面积比例选择器' });
-  const mobGrid = h('div', { className: 'p05-mob-grid', role: 'group', 'aria-label': '六大功能分区选择' });
-  const rulerBtns = new Map();
-  const mobBtns = new Map();
-
-  b.zones.forEach((z, idx) => {
-    const rb = h('button', {
-      type: 'button',
-      className: 'p05-ruler-seg m-grow-x',
-      style: `flex:${z.pct} 1 0;--m-delay:${220 + idx * 70}ms`,
-      dataset: { tone: z.tone, active: String(z.id === 0) },
-      title: `${z.numBadge} ${z.name} (${z.area}㎡)`,
-      onClick: () => store.setState({ p05Zone: z.id }),
-    }, [
-      h('span', { text: z.numBadge }),
-      h('span', { text: `${z.pct}%` }),
-      h('span', { className: `m-cycle-bar${z.tone === 'amber' ? ' m-cycle-bar--amber' : ''}`, 'aria-hidden': 'true' }),
-    ]);
-    ruler.appendChild(rb);
-    rulerBtns.set(z.id, rb);
-
-    const mb = h('button', {
-      type: 'button',
-      className: 'p05-mob-btn',
-      dataset: { active: String(z.id === 0) },
-      onClick: () => store.setState({ p05Zone: z.id }),
-    }, [
-      h('span', { text: `${z.numBadge} ${z.shortName}` }),
-      areaSpan(z.area),
-      h('span', { className: `m-cycle-bar${z.tone === 'amber' ? ' m-cycle-bar--amber' : ''}`, 'aria-hidden': 'true' }),
-    ]);
-    mobGrid.appendChild(mb);
-    mobBtns.set(z.id, mb);
-  });
-
-  const detTitle = h('h3', { className: 'p05-detail__title' });
-  const detArea = h('span', { className: 'p05-detail__area' });
-  const detDesc = h('p', { className: 'p05-detail__desc' });
-  const detStage = h('span', { className: 'meta-tag' });
-  const detTrack = h('span', { className: 'meta-tag meta-tag--neutral' });
-  const detLayer = h('span', { className: 'meta-tag meta-tag--neutral' });
-
-  const detail = h('div', { className: 'p05-detail' }, [
-    h('div', { className: 'p05-detail__head' }, [detTitle, detArea]),
-    detDesc,
-    h('div', { className: 'p05-detail__meta' }, [detStage, detLayer, detTrack]),
+    h('div', { className: 'p05-z4-slots' }, [outgoingWrap, incomingWrap]),
   ]);
 
-  panel.append(ruler, mobGrid, detail);
-  grid.append(bp, panel);
-  body.appendChild(grid);
+  // Z6 Right Summary Panel (local DOF blur reset during transition)
+  const rightEyebrow = h('span', { className: 'p05-z6-eyebrow', text: '核心场景' });
+  const rightSummary = h('p', { className: 'p05-z6-summary' });
+  const rightTrackNote = h('p', { className: 'p05-z6-track' });
+  const z6Right = h('div', { className: 'p05-z6-right' }, [
+    rightEyebrow,
+    rightSummary,
+    rightTrackNote,
+  ]);
 
-  body.appendChild(h('div', { className: 'p05-logics fx-reveal m-up', style: '--stagger:3;--m-delay:420ms' },
-    b.logics.map((l) => h('div', { dataset: { tone: l.tone } }, [
-      h('strong', { text: `${l.label}：` }),
-      h('span', { text: l.text }),
-    ]))
-  ));
+  const grid3 = h('div', { className: 'p05-grid-v5' }, [z6Left, z4Viewport, z6Right]);
 
+  // Z7: Non-interactive 01/06 progress dots + tabular counter + Single High-Contrast CTA
+  const dotEls = b.zones.map((z, idx) => h('span', {
+    className: 'p05-progress-dot',
+    dataset: { tone: z.tone, active: String(idx === 0) },
+    'aria-hidden': 'true',
+  }));
+  const counterEl = h('span', { className: 'p05-counter num-tabular', text: '01 / 06' });
+  const progressRow = h('div', { className: 'p05-progress', 'aria-label': '空间分区自动演播进度' }, [
+    h('div', { className: 'p05-progress-dots' }, dotEls),
+    counterEl,
+  ]);
+
+  const expandBtn = h('button', {
+    type: 'button',
+    className: 'btn-primary p05-expand-cta',
+    'aria-pressed': 'false',
+    dataset: { expanded: 'false' },
+    onClick: () => store.setState({ p05Exploded: !store.getState().p05Exploded }),
+  }, [h('span', { text: inter.ctaLabel })]);
+
+  const expandGuideHost = h('div', { className: 'p05-cta-guide hm-cta-guide' }, [expandBtn]);
+  const z7 = h('div', { className: 'p05-z7' }, [progressRow, expandGuideHost]);
+
+  stage.append(z1, z2Curtain, z3Track, z5, grid3, z7);
+  body.appendChild(stage);
   inner.appendChild(body);
   sec.appendChild(inner);
 
-  let lastZone = null;
-  function sync(state) {
-    const z = b.zones[state.p05Zone] || b.zones[0];
-    if (lastZone !== null && lastZone !== state.p05Zone) {
-      retriggerClass(detail, 'p05-detail-swap');
-    }
-    lastZone = state.p05Zone;
+  let currentZone = 0;
+  let outgoingZone = 0;
+  let isTransitioning = false;
+  let activeCtx = null;
 
-    detTitle.textContent = `${z.numBadge} ${z.name}`;
-    detArea.textContent = '';
-    detArea.append(areaSpan(z.area), h('span', { style: 'font-size:13px;color:var(--ink-muted);margin-left:6px', text: `（${z.pct}%）` }));
-    detDesc.textContent = z.desc;
-    detStage.textContent = z.stage;
-    detStage.className = z.tone === 'amber' ? 'meta-tag meta-tag--amber' : z.tone === 'neutral' ? 'meta-tag meta-tag--neutral' : 'meta-tag';
-    detLayer.textContent = `动线：${z.layerLabel}`;
-    detTrack.textContent = z.trackLabel;
+  function renderTextForZone(zoneIdx) {
+    const z = b.zones[zoneIdx] || b.zones[0];
+    zoneBadgeEl.textContent = `${String(zoneIdx + 1).padStart(2, '0')} · ${z.numBadge}`;
+    zoneStageTag.textContent = z.stage;
+    zoneStageTag.className = z.tone === 'amber'
+      ? 'meta-tag meta-tag--amber'
+      : z.tone === 'neutral'
+        ? 'meta-tag meta-tag--neutral'
+        : 'meta-tag';
 
-    layerBtns.forEach((btn, id) => btn.setAttribute('data-active', String(state.p05Layer === id)));
-    trackBtns.forEach((btn, id) => btn.setAttribute('data-active', String(state.p05Track === id)));
-    explodeBtn.setAttribute('aria-pressed', String(state.p05Exploded));
-    explodeBtn.setAttribute('data-active', String(state.p05Exploded));
+    leftTitleEl.textContent = z.name;
+    leftAreaEl.textContent = '';
+    leftAreaEl.append(
+      areaSpan(z.area),
+      h('span', { className: 'p05-z6-pct num-tabular', text: `占 ${z.pct}%` })
+    );
 
-    rulerBtns.forEach((btn, id) => btn.setAttribute('data-active', String(id === state.p05Zone)));
-    mobBtns.forEach((btn, id) => btn.setAttribute('data-active', String(id === state.p05Zone)));
+    rightSummary.textContent = z.summary;
+    rightTrackNote.textContent = z.tone === 'amber'
+      ? '脱颖赛道 · 竞赛与真实课题孵化'
+      : z.tone === 'neutral'
+        ? '专业支撑 · 教研研发与安全运营'
+        : '沃土赛道 · 社区普惠常态开放';
 
-    routeF.classList.toggle('is-dim', state.p05Track === 'excel');
-    routeE.classList.toggle('is-dim', state.p05Track === 'fertile');
-    fertileDots.forEach((d) => { d.style.visibility = state.p05Track === 'excel' ? 'hidden' : 'visible'; });
-    excelDots.forEach((d) => { d.style.visibility = state.p05Track === 'fertile' ? 'hidden' : 'visible'; });
-
-    zoneNodes.forEach(({ g, roof, explodeY }, id) => {
-      const match = state.p05Layer === 'all' || b.zones[id].layer === state.p05Layer;
-      g.classList.toggle('is-dim', !match);
-      const isSel = id === state.p05Zone;
-      roof.setAttribute('stroke-width', isSel ? '2.4' : '1.4');
-      const lift = (state.p05Exploded ? explodeY : 0) + (isSel ? 12 : 0);
-      g.style.transform = `translate3d(0, -${lift}px, 0)`;
-    });
+    dotEls.forEach((d, i) => d.setAttribute('data-active', String(i === zoneIdx)));
+    counterEl.textContent = `${String(zoneIdx + 1).padStart(2, '0')} / 06`;
   }
 
-  sync(store.getState());
+  function syncExplodedState(state) {
+    const exploded = Boolean(state.p05Exploded);
+    expandBtn.setAttribute('aria-pressed', String(exploded));
+    expandBtn.setAttribute('data-expanded', String(exploded));
+    const labelSpan = expandBtn.querySelector('span');
+    if (labelSpan) labelSpan.textContent = exploded ? inter.collapseLabel : inter.ctaLabel;
+    stage.setAttribute('data-p05-exploded', String(exploded));
+    incomingSlot.update(currentZone, exploded);
+    outgoingSlot.update(outgoingZone, exploded);
+  }
+
+  function resetStageCleanly() {
+    isTransitioning = false;
+    stage.removeAttribute('data-p05-transition');
+    stage.dataset.p05Zone = String(currentZone);
+    z1Watermark.textContent = b.zones[currentZone].watermark;
+
+    z2Curtain.style.transform = 'translate3d(0, -118%, 0)';
+    wavePrimarySvg.style.transform = '';
+    waveSecondarySvg.style.transform = '';
+
+    outgoingWrap.style.transform = '';
+    outgoingWrap.style.opacity = '0';
+    incomingWrap.style.transform = '';
+    incomingWrap.style.opacity = '1';
+
+    z3Track.style.transform = '';
+    z3Track.style.opacity = '';
+    [shard1, shard2, shard3].forEach((sh) => {
+      sh.style.transform = '';
+      sh.style.opacity = '';
+    });
+
+    leftTitleEl.style.clipPath = 'none';
+    leftTitleEl.style.opacity = '1';
+    [zoneBadgeEl, zoneStageTag, leftAreaEl, leftMetaScale].forEach((el) => {
+      el.style.transform = '';
+      el.style.opacity = '1';
+    });
+
+    z6Right.style.filter = 'blur(0px)';
+    z6Right.style.opacity = '1';
+    z6Right.style.transform = '';
+
+    const exploded = Boolean(store.getState().p05Exploded);
+    incomingSlot.update(currentZone, exploded);
+    outgoingSlot.update(currentZone, exploded);
+    renderTextForZone(currentZone);
+  }
+
+  function transitionToZone(nextIdx) {
+    if (nextIdx === currentZone) return;
+    const exploded = Boolean(store.getState().p05Exploded);
+
+    if (!activeCtx || activeCtx.mode === 'off' || !motion?.stageMorph) {
+      currentZone = nextIdx;
+      outgoingZone = nextIdx;
+      resetStageCleanly();
+      return;
+    }
+
+    // If a previous transition is somehow still winding down, snap it cleanly first
+    if (isTransitioning) {
+      outgoingZone = currentZone;
+    } else {
+      outgoingZone = currentZone;
+    }
+
+    const prevIdx = currentZone;
+    currentZone = nextIdx;
+    isTransitioning = true;
+
+    const nextZoneData = b.zones[nextIdx];
+    stage.style.setProperty('--p05-incoming-bg', `var(--p05-z${nextIdx})`);
+    z2Watermark.textContent = nextZoneData.watermark;
+
+    outgoingSlot.update(prevIdx, exploded);
+    incomingSlot.update(nextIdx, exploded);
+    outgoingWrap.style.opacity = '1';
+    incomingWrap.style.opacity = '0';
+
+    // Update progress dots immediately so Z7 feels responsive
+    dotEls.forEach((d, i) => d.setAttribute('data-active', String(i === nextIdx)));
+    counterEl.textContent = `${String(nextIdx + 1).padStart(2, '0')} / 06`;
+
+    motion.stageMorph(activeCtx, {
+      stageEl: stage,
+      outgoingEl: outgoingWrap,
+      incomingEl: incomingWrap,
+      z3TrackEl: z3Track,
+      z5Shards: [shard1, shard2, shard3],
+      leftTitleEl,
+      leftMetaEls: [zoneBadgeEl, zoneStageTag, leftAreaEl, leftMetaScale],
+      rightPanelEl: z6Right,
+      curtainOpts: {
+        curtainEl: z2Curtain,
+        wavePrimaryEl: wavePrimarySvg,
+        waveSecondaryEl: waveSecondarySvg,
+        duration: 420,
+        onFinish() {
+          stage.dataset.p05Zone = String(nextIdx);
+          z1Watermark.textContent = nextZoneData.watermark;
+        },
+      },
+      onSwapContent() {
+        renderTextForZone(nextIdx);
+      },
+    });
+
+    activeCtx.later(() => {
+      isTransitioning = false;
+      outgoingWrap.style.opacity = '0';
+      incomingWrap.style.opacity = '1';
+    }, 860);
+  }
+
+  resetStageCleanly();
+  syncExplodedState(store.getState());
+
   store.subscribe((next, prev) => {
-    if (
-      next.p05Zone !== prev.p05Zone ||
-      next.p05Layer !== prev.p05Layer ||
-      next.p05Track !== prev.p05Track ||
-      next.p05Exploded !== prev.p05Exploded
-    ) {
-      sync(next);
+    if (next.p05Exploded !== prev.p05Exploded) {
+      syncExplodedState(next);
     }
   });
 
   motion?.register(sec, {
     onPlay(ctx) {
+      activeCtx = ctx;
+      resetStageCleanly();
+      ctx.onStop(() => {
+        activeCtx = null;
+        resetStageCleanly();
+      });
+
       if (ctx.mode !== 'full') return;
-      fertileDots.forEach((dot, i) => {
-        ctx.flow(dot, routeF, { duration: 5400, delay: 400 + i * 1800, iterations: Infinity, samples: 44 });
+      z3FertileDots.forEach((dot, i) => {
+        ctx.flow(dot, trackFertile, { duration: 5400, delay: 400 + i * 2400, iterations: Infinity, samples: 40 });
       });
-      excelDots.forEach((dot, i) => {
-        ctx.flow(dot, routeE, { duration: 4800, delay: 700 + i * 2400, iterations: Infinity, samples: 40 });
+      z3ExcelDots.forEach((dot, i) => {
+        ctx.flow(dot, trackExcel, { duration: 4800, delay: 900 + i * 2200, iterations: Infinity, samples: 38 });
       });
+    },
+    onStop() {
+      activeCtx = null;
+      resetStageCleanly();
     },
   });
 
   motion?.cycle(sec, {
     count: b.zones.length,
-    get: () => store.getState().p05Zone,
-    set: (i) => store.setState({ p05Zone: i }),
-    interval: 3600,
-    startDelay: 1600,
-    roots: [bp, panel],
-    hoverPause: true,
+    get: () => currentZone,
+    set: (i) => transitionToZone(i),
+    interval: 4500,
+    startDelay: 1400,
+    roots: [stage],
+    interactive: false,
   });
 
   motion?.guide(sec, {
-    host: explodeHost,
-    key: 'p05-explode',
-    text: '查看后高前低的立体分层',
+    host: expandGuideHost,
+    triggerEl: expandBtn,
+    key: 'p05-expand',
+    text: '查看后高前低立体分层',
     gesture: 'tap',
-    x: '50%',
-    y: '50%',
-    chip: 'bottom',
-    delay: 2200,
+    delay: 1800,
   });
 }

@@ -1,5 +1,5 @@
 /**
- * app.js — V4.1.0 Zero-Dependency Bootstrap (+ Living Motion Director)
+ * app.js — V5.0.0 Zero-Dependency Bootstrap (+ Living Motion Director)
  */
 
 import { CHAPTERS } from './data/chapters.js';
@@ -68,7 +68,7 @@ function bootstrap() {
     sec.id = chapter.id;
     sec.className = `scene scene--${chapter.id}`;
     sec.dataset.chapter = chapter.id;
-    sec.setAttribute('aria-label', `P${String(chapter.index).padStart(2, '0')} ${chapter.sectionTitle}：${chapter.title}`);
+    sec.setAttribute('aria-label', `P${String(chapter.index).padStart(2, '0')} ${chapter.sectionTitle}：${chapter.headline || chapter.title}`);
     stageEl.appendChild(sec);
 
     const mounter = MOUNTERS[chapter.id];
