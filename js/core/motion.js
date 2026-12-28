@@ -198,6 +198,47 @@ export function applyWatermarkDrift(wmEl, p, { dx = 0, dy = 0, scaleFrom = 1.032
   wmEl.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
 }
 
+/* ==========================================================================
+   V11.0.0 Kinetic Exhibition Installation Primitives (Zero Deps)
+   ========================================================================== */
+export function easeGravity(t) {
+  const x = clamp01(t);
+  return x * x * (0.2 + 0.8 * x);
+}
+
+export function easeSnapClick(t) {
+  const x = clamp01(t);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  if (x < 0.72) {
+    return 1.035 * (1 - Math.pow(1 - x / 0.72, 3));
+  }
+  return 1.035 - 0.035 * (1 - Math.pow(1 - (x - 0.72) / 0.28, 2));
+}
+
+export function gaussianWave(x, center, sigma = 1) {
+  const d = (x - center) / Math.max(0.0001, sigma);
+  return Math.exp(-0.5 * d * d);
+}
+
+export function lineToRingCoords(i, total, p, cx = 160, cy = 160, r = 118, lineSpan = 236) {
+  const k = clamp01(p);
+  const u = total > 1 ? i / (total - 1) - 0.5 : 0;
+  const spanRatio = total > 1 ? (total - 1) / total : 1;
+  if (k < 0.002) {
+    return { x: cx + u * lineSpan, y: cy - r, angleDeg: 0 };
+  }
+  const halfAngle = k * Math.PI * spanRatio;
+  const arcLen = lerp(lineSpan, 2 * Math.PI * r * spanRatio, k);
+  const R = arcLen / (2 * halfAngle);
+  const phi = 2 * halfAngle * u;
+  return {
+    x: cx + R * Math.sin(phi),
+    y: cy - r + R - R * Math.cos(phi),
+    angleDeg: (phi * 180) / Math.PI,
+  };
+}
+
 export function resolveMotionMode() {
   const p = new URLSearchParams(window.location.search).get('motion');
   return VALID_MOTION.has(p) ? p : 'full';

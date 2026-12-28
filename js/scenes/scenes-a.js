@@ -1,12 +1,20 @@
 /**
- * scenes-a.js — V10.0.0 Organic Architectural Motion Beats P01–P05
+ * scenes-a.js — V11.0.0 Kinetic Exhibition Installations P01–P05
+ * - P01: Architectural Aperture Shutter & Blueprint -> Photo Developing
+ * - P02: Monolith Split-Door & Slit-Scan Optical Refraction on 1000㎡
+ * - P03: Chronos Scissor-Gate clamping 2026–2027 golden window
+ * - P04: Elastica Line-to-Ring Topological Morph + 3D Split-Flap Ledger
+ * - P05: Benchmark Liquid Wave Curtain Stage (UNTOUCHED from v10.0.0)
  * - Zero direct rAF / Zero setInterval inside scenes.
  * - All SVG <defs> IDs globally unique per scene (p01-*, p02-*, p03-*, p05-*).
- * - Zero-black-screen iron rule: headlines, subtitles, rows & prose NEVER drop
- *   below opacity: 1 at p === 0; only graphic / SVG / data layers animate 0→1.
+ * - Zero-black-screen iron rule: headlines, subtitles, rows & prose ALWAYS opacity: 1.
  */
 import {
   easeSpring,
+  easeGravity,
+  easeSnapClick,
+  gaussianWave,
+  lineToRingCoords,
   setGradientSweep,
   lerpColor,
   resolveThemeColor,
@@ -224,8 +232,82 @@ export function mountP01(sec, ch, store, motion) {
     className: 'p01-leader-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true',
   }, [leaderLine, s('circle', { cx: '50', cy: '99', r: '1.1', fill: 'var(--accent-cyan-text)' })]);
 
+  const photoReveal = h('div', { className: 'p01-photo-reveal' }, [imgDark, imgLight]);
+
+  // Architectural wireframe blueprint layer (revealed outside opening iris mask)
+  const bpMaskCircle = s('circle', { cx: '200', cy: '150', r: '49.5', fill: '#000000' });
+  const bpMask = s('mask', { id: 'p01-bp-mask' }, [
+    s('rect', { x: '0', y: '0', width: '400', height: '300', fill: '#FFFFFF' }),
+    bpMaskCircle,
+  ]);
+  const bpLines = s('g', { mask: 'url(#p01-bp-mask)', stroke: 'var(--accent-cyan-text)', fill: 'none' }, [
+    // Subtle blueprint base tone outside developed aperture
+    s('rect', { x: '0', y: '0', width: '400', height: '300', fill: 'var(--bg-canvas)', 'fill-opacity': '0.84', stroke: 'none' }),
+    // Atrium perspective floor & ceiling grids
+    ...[-120, -60, 0, 60, 120].map((off) =>
+      s('line', { x1: String(200 + off * 1.6), y1: '296', x2: String(200 + off * 0.42), y2: '148', 'stroke-opacity': '0.32', 'stroke-width': '0.8' })
+    ),
+    ...[-120, -60, 0, 60, 120].map((off) =>
+      s('line', { x1: String(200 + off * 1.6), y1: '4', x2: String(200 + off * 0.42), y2: '112', 'stroke-opacity': '0.26', 'stroke-width': '0.75' })
+    ),
+    // Horizontal datum & mezzanine railing
+    s('line', { x1: '18', y1: '112', x2: '382', y2: '112', 'stroke-opacity': '0.52', 'stroke-width': '1' }),
+    s('line', { x1: '18', y1: '138', x2: '382', y2: '138', 'stroke-opacity': '0.4', 'stroke-width': '0.8', 'stroke-dasharray': '4 3' }),
+    s('line', { x1: '18', y1: '214', x2: '382', y2: '214', 'stroke-opacity': '0.42', 'stroke-width': '0.8' }),
+    // Vertical architectural louver fins (echoing real atrium)
+    ...Array.from({ length: 13 }, (_, k) => {
+      const x = 36 + k * 27;
+      return s('line', { x1: String(x), y1: '24', x2: String(x), y2: '112', 'stroke-opacity': '0.26', 'stroke-width': '0.7' });
+    }),
+    // Table & robot elevation wireframe
+    s('rect', { x: '110', y: '188', width: '180', height: '14', 'stroke-opacity': '0.5', 'stroke-width': '0.9' }),
+    s('line', { x1: '126', y1: '202', x2: '126', y2: '252', 'stroke-opacity': '0.42', 'stroke-width': '0.85' }),
+    s('line', { x1: '274', y1: '202', x2: '274', y2: '252', 'stroke-opacity': '0.42', 'stroke-width': '0.85' }),
+    s('circle', { cx: '296', cy: '146', r: '14', 'stroke-opacity': '0.46', 'stroke-width': '0.85' }),
+    s('rect', { x: '278', y: '164', width: '36', height: '48', rx: '4', 'stroke-opacity': '0.42', 'stroke-width': '0.85' }),
+    // Structural dimension ticks & framing corners
+    s('circle', { cx: '200', cy: '150', r: '62', 'stroke-opacity': '0.35', 'stroke-width': '0.7', 'stroke-dasharray': '3 4' }),
+    s('line', { x1: '18', y1: '150', x2: '382', y2: '150', 'stroke-opacity': '0.18', 'stroke-width': '0.6', 'stroke-dasharray': '2 6' }),
+    s('line', { x1: '200', y1: '16', x2: '200', y2: '284', 'stroke-opacity': '0.18', 'stroke-width': '0.6', 'stroke-dasharray': '2 6' }),
+    s('rect', { x: '18', y: '16', width: '364', height: '268', 'stroke-opacity': '0.28', 'stroke-width': '0.7' }),
+  ]);
+  const blueprintSvg = s('svg', {
+    className: 'p01-blueprint-svg',
+    viewBox: '0 0 400 300',
+    preserveAspectRatio: 'xMidYMid slice',
+    'aria-hidden': 'true',
+  }, [s('defs', {}, [bpMask]), bpLines]);
+
+  // 6-blade mechanical lens aperture shutter
+  const apertureBlades = Array.from({ length: 6 }, (_, idx) => {
+    const baseAngle = idx * 60;
+    const blade = s('polygon', {
+      'data-aperture-blade': String(idx),
+      points: '0,-42 195,-118 265,68 48,18',
+      fill: 'var(--bg-canvas)',
+      'fill-opacity': '0.32',
+      stroke: 'var(--accent-cyan-text)',
+      'stroke-opacity': '0.58',
+      'stroke-width': '1',
+      transform: `translate(200,150) rotate(${baseAngle - 24}) translate(42,0)`,
+    });
+    return { el: blade, baseAngle };
+  });
+  const apertureRing = s('circle', {
+    cx: '200', cy: '150', r: '50',
+    fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'stroke-opacity': '0.65',
+  });
+  const apertureSvg = s('svg', {
+    className: 'p01-aperture-svg',
+    viewBox: '0 0 400 300',
+    preserveAspectRatio: 'xMidYMid slice',
+    'aria-hidden': 'true',
+  }, [...apertureBlades.map((x) => x.el), apertureRing]);
+
   const media = h('div', { className: 'p01-media' }, [
-    imgDark, imgLight,
+    photoReveal,
+    blueprintSvg,
+    apertureSvg,
     h('div', { className: 'p01-media-fade', 'aria-hidden': 'true' }),
     crossSvg,
     leaderSvg,
@@ -297,21 +379,38 @@ export function mountP01(sec, ch, store, motion) {
   syncAnchor(0, false);
 
   motion?.registerBeat(sec, {
-    duration: 860,
+    duration: 1040,
     render(p) {
-      applyLift(markEl, seg(p, 0, 0.45), 8);
-      applyLift(ctxEl, seg(p, 0.04, 0.48), 8);
-      applyLift(titleEl, seg(p, 0.08, 0.55), 12);
-      applyLift(subEl, seg(p, 0.18, 0.65), 10);
-      applyLift(metaEl, seg(p, 0.30, 0.78), 8);
+      applyLift(markEl, seg(p, 0, 0.36), 8);
+      applyLift(ctxEl, seg(p, 0.04, 0.40), 8);
+      applyLift(titleEl, seg(p, 0.08, 0.48), 12);
+      applyLift(subEl, seg(p, 0.16, 0.56), 10);
+      applyLift(metaEl, seg(p, 0.24, 0.66), 8);
       scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.25, 0.9))).toFixed(3);
 
-      const scale = lerp(1.045, 1.0, easeOut(seg(p, 0, 0.9)));
+      // Kinetic aperture iris + blueprint -> real atrium photo developing
+      const openP = easeOut(seg(p, 0, 0.88));
+      const photoPct = lerp(14, 82, openP);
+      photoReveal.style.clipPath = `circle(${photoPct.toFixed(2)}% at 50% 50%)`;
+      bpMaskCircle.setAttribute('r', ((photoPct / 100) * 353.55).toFixed(1));
+      blueprintSvg.style.opacity = (1 - seg(p, 0.68, 0.92)).toFixed(3);
+
+      const bladeFade = 1 - seg(p, 0.72, 0.92);
+      const bladeRot = lerp(-24, 56, openP);
+      const bladeDist = lerp(42, 260, openP);
+      apertureSvg.style.opacity = bladeFade.toFixed(3);
+      apertureBlades.forEach(({ el, baseAngle }) => {
+        el.setAttribute('transform', `translate(200,150) rotate(${(baseAngle + bladeRot).toFixed(2)}) translate(${bladeDist.toFixed(2)},0)`);
+      });
+      apertureRing.setAttribute('r', lerp(49.5, 290, openP).toFixed(1));
+      apertureRing.setAttribute('stroke-opacity', (bladeFade * 0.65).toFixed(3));
+
+      const scale = lerp(1.06, 1.0, openP);
       imgDark.style.transform = `scale(${scale.toFixed(4)})`;
       imgLight.style.transform = `scale(${scale.toFixed(4)})`;
       media.style.opacity = '1';
 
-      const crossP = easeOut(seg(p, 0.12, 0.76));
+      const crossP = easeOut(seg(p, 0.24, 0.82));
       const crossOffset = (1 - crossP).toFixed(4);
       setGradientSweep(crossGradH, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
       setGradientSweep(crossGradV, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
@@ -321,16 +420,16 @@ export function mountP01(sec, ch, store, motion) {
       });
 
       beaconEls.forEach((el, i) => {
-        const bpRaw = seg(p, 0.26 + i * 0.10, 0.62 + i * 0.10);
+        const bpRaw = seg(p, 0.62 + i * 0.06, 0.86 + i * 0.06);
         const bp = easeSpring(bpRaw, 0.04);
         el.style.opacity = clamp01(bpRaw * 1.6).toFixed(3);
         el.style.transform = `translate(-50%, -50%) scale(${lerp(0.55, 1, bp).toFixed(3)})`;
         beaconMorphPaths[i].setAttribute('d', lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, easeOut(bpRaw)));
-        const ripP = seg(p, 0.34 + i * 0.10, 0.80 + i * 0.10);
+        const ripP = seg(p, 0.68 + i * 0.06, 0.98);
         beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.7).toFixed(3) : '0';
         beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 1.95, easeOut(ripP)).toFixed(3)})`;
       });
-      applyLift(captionBar, seg(p, 0.4, 0.86), 6);
+      applyLift(captionBar, seg(p, 0.42, 0.86), 6);
     },
   });
 
@@ -358,11 +457,20 @@ export function mountP02(sec, ch, _store, motion) {
 
   const hero = h('p', { className: 'p02-hero' });
   const tokenMap = new Map();
+  let lensRefractEl = null;
+  let lensBarEl = null;
   b.heroSegments.forEach((segItem) => {
     const sp = h('span', { className: segItem.key ? 'p02-token' : '' });
     if (segItem.key === 'space') {
       sp.classList.add('is-space');
-      sp.appendChild(areaSpan('1000'));
+      // Aria-hidden slit-scan refractive clone intentionally omits .area-pair class
+      lensRefractEl = h('span', { className: 'p02-lens-refract', 'aria-hidden': 'true' }, [
+        h('span', { className: 'num-tabular', text: '1000' }),
+        h('span', { className: 'area-unit', text: '㎡' }),
+      ]);
+      lensBarEl = h('span', { className: 'p02-lens-bar', 'aria-hidden': 'true' });
+      const lensHost = h('span', { className: 'p02-lens-host' }, [areaSpan('1000'), lensRefractEl, lensBarEl]);
+      sp.appendChild(lensHost);
     } else {
       sp.textContent = segItem.text;
     }
@@ -370,9 +478,14 @@ export function mountP02(sec, ch, _store, motion) {
     hero.appendChild(sp);
     if (segItem.lineBreak) hero.appendChild(h('br'));
   });
+  const doorStage = h('div', { className: 'p02-door-stage', 'aria-hidden': 'true' }, [
+    h('span', { className: 'p02-door-jamb p02-door-jamb--l' }),
+    h('span', { className: 'p02-door-jamb p02-door-jamb--r' }),
+  ]);
+  const doorSeam = h('span', { className: 'p02-door-seam', 'aria-hidden': 'true' });
   const anchorCharge = h('span', { className: 'p02-anchor-charge', 'aria-hidden': 'true' });
   const anchorGlint = h('span', { className: 'm-glint-layer', 'aria-hidden': 'true' });
-  const anchorBox = h('div', { className: 'p02-anchor m-glint-host' }, [anchorCharge, anchorGlint, hero]);
+  const anchorBox = h('div', { className: 'p02-anchor m-glint-host' }, [doorStage, doorSeam, anchorCharge, anchorGlint, hero]);
   body.appendChild(anchorBox);
 
   const convPathsData = [
@@ -427,32 +540,59 @@ export function mountP02(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 860,
+    duration: 1000,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: 12, scaleFrom: 1.032 });
-      applyLift(header, seg(p, 0, 0.36), 8);
+      applyLift(header, seg(p, 0, 0.34), 8);
 
-      // Anchor panel micro-spring settle + radial charge fill + single glint
-      const spA = easeSpring(seg(p, 0.42, 0.88), 0.025);
-      const liftA = easeOut(seg(p, 0.06, 0.42));
+      // Monolith Split-Door: opens symmetrically from a crisp 2px center light slit
+      const doorP = easeOut(seg(p, 0, 0.55));
+      const doorInset = lerp(49.6, 0, doorP);
+      doorStage.style.clipPath = `inset(0 ${doorInset.toFixed(2)}% 0 ${doorInset.toFixed(2)}%)`;
+      doorSeam.style.opacity = (1 - easeOut(seg(p, 0.14, 0.44))).toFixed(3);
       anchorBox.style.opacity = '1';
-      anchorBox.style.transform = `translate3d(0, ${((1 - liftA) * 10).toFixed(2)}px, 0) scale(${lerp(0.985, 1, spA).toFixed(4)})`;
-      const chargeP = seg(p, 0.46, 0.88);
-      anchorCharge.style.opacity = (Math.sin(chargeP * Math.PI) * 0.72).toFixed(3);
-      anchorCharge.style.transform = `scale(${lerp(0.45, 1.85, easeOut(chargeP)).toFixed(3)})`;
-      applyGlint(anchorGlint, p, [0.58, 0.94]);
+      anchorBox.style.transform = 'none';
 
-      const drawP = easeOut(seg(p, 0.14, 0.72));
+      const chargeP = seg(p, 0.42, 0.84);
+      anchorCharge.style.opacity = (Math.sin(chargeP * Math.PI) * 0.65).toFixed(3);
+      anchorCharge.style.transform = `scale(${lerp(0.45, 1.85, easeOut(chargeP)).toFixed(3)})`;
+      applyGlint(anchorGlint, p, [0.62, 0.96]);
+
+      // Optical slit-scan refraction lens sweeping across 1000㎡
+      const lensP = seg(p, 0.42, 0.96);
+      if (lensRefractEl && lensBarEl) {
+        if (lensP <= 0.005 || lensP >= 0.995) {
+          lensRefractEl.style.opacity = '0';
+          lensRefractEl.style.clipPath = 'inset(0 100% 0 0)';
+          lensBarEl.style.opacity = '0';
+        } else {
+          const slitL = lerp(-26, 100, lensP);
+          const clipL = Math.max(0, slitL);
+          const clipR = Math.max(0, 100 - (slitL + 26));
+          lensRefractEl.style.opacity = '1';
+          lensRefractEl.style.clipPath = `inset(0 ${clipR.toFixed(1)}% 0 ${clipL.toFixed(1)}%)`;
+          lensBarEl.style.opacity = '0.9';
+          lensBarEl.style.left = `${Math.max(0, Math.min(100, slitL + 13)).toFixed(1)}%`;
+        }
+      }
+
+      const drawP = easeOut(seg(p, 0.16, 0.72));
       convWrap.style.clipPath = `inset(${((1 - drawP) * 100).toFixed(2)}% 0 0 0)`;
       convWrap.style.opacity = drawP > 0.01 ? '1' : '0';
       convGrads.forEach((gr, i) => {
-        const gp = easeOut(seg(p, 0.14 + i * 0.05, 0.74 + i * 0.05));
+        const gp = easeOut(seg(p, 0.16 + i * 0.05, 0.74 + i * 0.05));
         setGradientSweep(gr, gp, { type: 'beam', tail: 0.42, tip: 0.08 });
       });
       convPaths.forEach((cp) => { cp.style.opacity = drawP <= 0.01 ? '0' : '1'; });
       convHub.style.opacity = seg(p, 0.56, 0.88).toFixed(3);
 
-      colEls.forEach((el, i) => applyLift(el, seg(p, 0.25 + i * 0.12, 0.68 + i * 0.12), 10));
+      // Columns push symmetrically outward synced with split door
+      const pushP = easeOut(seg(p, 0.04, 0.58));
+      colEls.forEach((el, i) => {
+        const dx = i === 0 ? lerp(22, 0, pushP) : i === 2 ? lerp(-22, 0, pushP) : 0;
+        el.style.opacity = '1';
+        el.style.transform = `translate3d(${dx.toFixed(2)}px, 0, 0)`;
+      });
       scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.3, 0.9))).toFixed(3);
     },
   });
@@ -580,52 +720,60 @@ export function mountP03(sec, ch, _store, motion) {
     axisNodes.set(a.key, { dot, txt, x: a.x });
   });
 
-  chartWrap.appendChild(svg);
+  const gateLeft = h('div', { className: 'p03-gate p03-gate--left' });
+  const gateRight = h('div', { className: 'p03-gate p03-gate--right' });
+  const gatesLayer = h('div', { className: 'p03-gates', 'aria-hidden': 'true' }, [gateLeft, gateRight]);
+
+  chartWrap.append(svg, gatesLayer);
   body.appendChild(chartWrap);
   const scrollCue = makeScrollCue('继续向下滑动', motion);
   inner.append(body, scrollCue);
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 960,
+    duration: 1080,
     render(p) {
-      applyWatermarkDrift(watermark, p, { dx: -16, scaleFrom: 1.028 });
-      applyLift(header, seg(p, 0, 0.38), 8);
-      colNodes.forEach((c, i) => applyLift(c, seg(p, 0.05 + i * 0.08, 0.45 + i * 0.08), 10));
+      applyWatermarkDrift(watermark, p, { dx: -16, scaleFrom: 1.04 });
+      applyLift(header, seg(p, 0, 0.34), 8);
+      colNodes.forEach((c, i) => applyLift(c, seg(p, 0.04 + i * 0.08, 0.40 + i * 0.08), 10));
 
-      const axisP = easeOut(seg(p, 0.14, 0.42));
+      // Chronos Scissor-Gate: physically clamps timeline into 2026–2027 bright window
+      const gateP = easeOut(seg(p, 0, 0.72));
+      gateLeft.style.transform = `translate3d(${lerp(-100, 0, gateP).toFixed(2)}%, 0, 0)`;
+      gateRight.style.transform = `translate3d(${lerp(100, 0, gateP).toFixed(2)}%, 0, 0)`;
+
+      const axisP = easeOut(seg(p, 0.14, 0.44));
       axisLine.style.opacity = axisP > 0.01 ? '1' : '0';
       axisLine.style.strokeDashoffset = (1 - axisP).toFixed(4);
-      const drawP = easeOut(seg(p, 0.22, 0.72));
+      const drawP = easeOut(seg(p, 0.28, 0.80));
       const curveOp = drawP > 0.01 ? '1' : '0';
       cyanCurve.style.opacity = curveOp;
       amberCurve.style.opacity = curveOp;
       cyanCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
       amberCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
       areaClipRect.setAttribute('width', (drawP * 840).toFixed(1));
-      const areaOp = drawP > 0.01 ? seg(p, 0.28, 0.68).toFixed(3) : '0';
+      const areaOp = drawP > 0.01 ? seg(p, 0.32, 0.72).toFixed(3) : '0';
       cyanArea.style.opacity = areaOp;
       amberArea.style.opacity = areaOp;
 
-      // Amber optical window band drops vertically with soft vertical gradient
       const bandP = easeOut(seg(p, 0.38, 0.74));
       goldenRect.style.transform = `scaleY(${bandP.toFixed(4)})`;
       goldenRect.style.opacity = bandP > 0.01 ? bandP.toFixed(3) : '0';
-      zLbl.style.opacity = seg(p, 0.54, 0.80).toFixed(3);
+      zLbl.style.opacity = seg(p, 0.56, 0.84).toFixed(3);
 
-      const crossOp = seg(p, 0.54, 0.76);
-      const morphP = seg(p, 0.56, 0.90);
+      const crossOp = seg(p, 0.58, 0.80);
+      const morphP = seg(p, 0.60, 0.94);
       intersectDot.style.opacity = crossOp.toFixed(3);
       intersectMorph.setAttribute('d', lerpPathPoints(INTERSECT_DIAMOND, INTERSECT_CIRCLE, easeOut(morphP)));
       intersectMorph.style.opacity = (crossOp * (1 - morphP * 0.82)).toFixed(3);
-      intersectRing.style.opacity = (seg(p, 0.70, 0.96) * 0.72).toFixed(3);
+      intersectRing.style.opacity = (seg(p, 0.74, 0.98) * 0.72).toFixed(3);
 
-      const probeP = easeOut(seg(p, 0.45, 0.98));
+      const probeP = easeOut(seg(p, 0.48, 0.98));
       const px = lerp(118, 325, probeP);
       probe.style.transform = `translate3d(${px.toFixed(2)}px, 0, 0)`;
-      probe.style.opacity = seg(p, 0.36, 0.56).toFixed(3);
+      probe.style.opacity = seg(p, 0.40, 0.58).toFixed(3);
 
-      let activeKey = p > 0.6 ? '2026-2027' : null;
+      let activeKey = p > 0.62 ? '2026-2027' : null;
       axisNodes.forEach(({ dot, txt }, k) => {
         dot.setAttribute('r', k === activeKey ? '6.5' : '4.5');
         txt.setAttribute('fill', k === activeKey ? 'var(--svg-ink)' : 'var(--svg-muted)');
@@ -679,33 +827,26 @@ export function mountP04(sec, ch, store, motion) {
     fill: 'none', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-dasharray': '3 6',
   }));
 
-  const arcCircle = s('circle', {
-    className: 'p04-arc-v6', cx: '160', cy: '160', r: '118', pathLength: '1',
-    fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '3', 'stroke-linecap': 'round',
-    'stroke-dasharray': '1 1', 'stroke-dashoffset': '0.96', transform: 'rotate(-90 160 160)',
-  });
-  const summerArcHint = s('circle', {
-    cx: '160', cy: '160', r: '118', pathLength: '1',
+  const arcSpine = s('path', {
+    className: 'p04-arc-v6',
+    d: 'M42,42 L278,42',
     fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '3', 'stroke-linecap': 'round',
-    'stroke-dasharray': '0.24 1', 'stroke-dashoffset': '0.12', transform: 'rotate(-90 160 160)',
   });
-  svg.append(arcCircle, summerArcHint);
+  svg.appendChild(arcSpine);
 
   const nodes = [];
   for (let i = 0; i < 11; i++) {
-    const startDeg = -58 + (i / 10) * 116;
-    const endDeg = (i / 11) * 360;
     const isAmber = i % 3 === 0;
     const nodeG = s('g', { className: 'p04-gpu-node' });
     const spoke = s('line', {
-      x1: '0', y1: '-48', x2: '0', y2: '-114',
-      stroke: isAmber ? 'var(--accent-amber)' : 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0.28',
+      x1: '0', y1: '0', x2: '0', y2: '60',
+      stroke: isAmber ? 'var(--accent-amber)' : 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0',
     });
-    const halo = s('circle', { cx: '0', cy: '-118', r: '10', fill: isAmber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)' });
-    const dot = s('circle', { cx: '0', cy: '-118', r: '5.5', fill: isAmber ? 'var(--accent-amber)' : 'var(--accent-cyan)' });
+    const halo = s('circle', { cx: '0', cy: '0', r: '10', fill: isAmber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)' });
+    const dot = s('circle', { cx: '0', cy: '0', r: '5.5', fill: isAmber ? 'var(--accent-amber)' : 'var(--accent-cyan)', style: 'transform-origin:center;transform-box:fill-box' });
     nodeG.append(spoke, halo, dot);
     svg.appendChild(nodeG);
-    nodes.push({ g: nodeG, spoke, dot, startDeg, endDeg });
+    nodes.push({ g: nodeG, spoke, dot, idx: i });
   }
 
   const hubCircle = s('circle', { cx: '160', cy: '160', r: '48', fill: 'var(--svg-surface)', stroke: 'var(--accent-amber)', 'stroke-width': '1.6' });
@@ -736,16 +877,23 @@ export function mountP04(sec, ch, store, motion) {
     ]),
   ]);
   const rowWashes = [];
+  const flapLeaves = [];
+  const flapCreases = [];
   const rowEls = b.rows.map((r) => {
     const wash = h('span', { className: 'p04-row-wash', 'aria-hidden': 'true' });
+    const flapLeaf = h('span', { className: 'p04-flap-leaf' }, [renderTextWithArea(r.newVal)]);
+    const flapCrease = h('span', { className: 'p04-flap-crease', 'aria-hidden': 'true' });
+    const flapStage = h('span', { className: 'p04-flap-stage' }, [flapLeaf, flapCrease]);
     rowWashes.push(wash);
+    flapLeaves.push(flapLeaf);
+    flapCreases.push(flapCrease);
     const row = h('div', { className: 'p04-row p04-row--v6' }, [
       wash,
       h('span', { className: 'p04-dim', text: r.dim }),
       h('span', { className: 'p04-old-v6', text: r.oldVal }),
       h('span', { className: 'p04-new-v6' }, [
         h('span', { className: 'p04-arrow', 'aria-hidden': 'true', text: '→' }),
-        h('span', {}, [renderTextWithArea(r.newVal)]),
+        flapStage,
       ]),
     ]);
     ledger.appendChild(row);
@@ -776,32 +924,55 @@ export function mountP04(sec, ch, store, motion) {
     const cyanHex = resolveThemeColor('--accent-cyan', '#3BB8C3');
     const blendedHue = lerpColor(amberHex, cyanHex, p);
 
-    arcCircle.style.strokeDashoffset = (1 - (0.04 + 0.96 * p)).toFixed(4);
-    arcCircle.style.stroke = blendedHue;
-    arcCircle.style.opacity = clamp01(p * 1.4).toFixed(3);
-    summerArcHint.style.opacity = (1 - p * 0.92).toFixed(3);
+    // True elastica line -> closed 360° ring topological morph
+    const bendP = easeOut(seg(p, 0, 0.85));
+    const samples = 36;
+    let spineD = '';
+    for (let k = 0; k <= samples; k++) {
+      const pt = lineToRingCoords(k, samples + 1, bendP, 160, 160, 118, 236);
+      spineD += `${k === 0 ? 'M' : 'L'}${pt.x.toFixed(1)},${pt.y.toFixed(1)} `;
+    }
+    if (p >= 0.84) spineD += 'Z';
+    arcSpine.setAttribute('d', spineD.trim());
+    arcSpine.style.stroke = blendedHue;
+    arcSpine.style.opacity = '1';
 
     hubCircle.style.stroke = blendedHue;
-    hubSummer.style.opacity = clamp01(1 - p * 2.1).toFixed(3);
-    hubFull.style.opacity = clamp01((p - 0.35) * 2.1).toFixed(3);
+    hubSummer.style.opacity = clamp01(1 - p / 0.40).toFixed(3);
+    hubFull.style.opacity = clamp01((p - 0.48) / 0.32).toFixed(3);
 
-    const spokeScale = (0.72 + 0.28 * p).toFixed(3);
+    const spokeOp = (seg(p, 0.35, 0.92) * 0.56).toFixed(3);
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      const deg = lerp(n.startDeg, n.endDeg, p);
-      // Staggered spring micro-bounce wave around the ring as each node settles
-      const nodeWave = seg(p, 0.28 + (i / 11) * 0.44, 0.56 + (i / 11) * 0.44);
+      const pt = lineToRingCoords(i, 11, bendP, 160, 160, 118, 236);
+      const dxHub = 160 - pt.x;
+      const dyHub = 160 - pt.y;
+      const dist = Math.hypot(dxHub, dyHub) || 1;
+      const endScale = Math.max(0, (dist - 50) / dist);
+      const nodeWave = seg(p, 0.30 + (i / 11) * 0.42, 0.58 + (i / 11) * 0.42);
       const bounce = nodeWave > 0 && nodeWave < 1 ? Math.sin(nodeWave * Math.PI) * 0.24 : 0;
-      n.g.style.transform = `translate(160px, 160px) rotate(${deg.toFixed(2)}deg)`;
-      n.spoke.style.transform = `scaleY(${spokeScale})`;
-      n.spoke.style.opacity = (0.28 + 0.52 * p).toFixed(3);
-      n.dot.style.transform = `scale(${(0.86 + 0.14 * p + bounce).toFixed(3)})`;
+      n.g.setAttribute('transform', `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`);
+      n.g.dataset.ny = pt.y.toFixed(1);
+      n.spoke.setAttribute('x2', (dxHub * endScale).toFixed(1));
+      n.spoke.setAttribute('y2', (dyHub * endScale).toFixed(1));
+      n.spoke.setAttribute('stroke-opacity', spokeOp);
+      n.dot.style.transform = `scale(${(0.90 + 0.10 * p + bounce).toFixed(3)})`;
     }
 
+    // 3D Split-Flap Ledger rows
     rowEls.forEach((el, i) => {
-      const rw = easeOut(seg(p, 0.12 + i * 0.16, 0.40 + i * 0.16));
+      const rw = easeOut(seg(p, 0.18 + i * 0.12, 0.46 + i * 0.12));
       rowWashes[i].style.transform = `scaleX(${rw.toFixed(4)})`;
-      el.classList.toggle('is-upgraded', p >= 0.16 + i * 0.16);
+      el.classList.toggle('is-upgraded', p >= 0.22 + i * 0.12);
+      const ft = seg(p, 0.22 + i * 0.12, 0.48 + i * 0.12);
+      if (ft <= 0.005 || ft >= 0.995) {
+        flapLeaves[i].style.transform = 'rotateX(0deg)';
+        flapCreases[i].style.opacity = '0';
+      } else {
+        const ang = lerp(-88, 0, easeSnapClick(ft));
+        flapLeaves[i].style.transform = `rotateX(${ang.toFixed(1)}deg)`;
+        flapCreases[i].style.opacity = (Math.sin(ft * Math.PI) * 0.72).toFixed(3);
+      }
     });
   }
 
@@ -844,10 +1015,10 @@ export function mountP04(sec, ch, store, motion) {
   });
 
   motion?.registerBeat(sec, {
-    duration: 1000,
+    duration: 1120,
     render(p) {
       applyWatermarkDrift(watermark, p, { dy: -10, scaleFrom: 1.036 });
-      applyLift(header, seg(p, 0, 0.38), 8);
+      applyLift(header, seg(p, 0, 0.34), 8);
       applyMorph(p);
     },
   });

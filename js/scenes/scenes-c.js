@@ -1,11 +1,18 @@
 /**
- * scenes-c.js — V10.0.0 Organic Architectural Motion Beats P10–P14
+ * scenes-c.js — V11.0.0 Kinetic Exhibition Installations P10–P14
+ * - P10: Gallery Vertical Louvers (rotateY) + Kinetic Split-Type Watermarks
+ * - P11: Full-Width X-Ray Security Scan + Top-Down Elevation Reveal (<= 0.5px center)
+ * - P12: Brass Slide-Rule Docked Bars + Gaussian Magnifying Month Cursor
+ * - P13: Vernier Caliper Bracket Lock across 01–04 (dwells & latches on 02)
+ * - P14: Gravitational Drop-Impact + Radial Phase Wave + Seedling Morph
  * - Zero direct rAF / Zero setInterval inside scenes.
  * - All SVG <defs> IDs globally unique per scene (p10-*, p11-*, p14-*).
- * - Zero-black-screen iron rule: headlines, rows, cards & closing copy stay opacity: 1.
  */
 import {
   easeSpring,
+  easeGravity,
+  easeSnapClick,
+  gaussianWave,
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
@@ -147,18 +154,25 @@ export function mountP10(sec, ch, _store, motion) {
 
   b.outcomes.forEach((o, idx) => {
     const { svg: iconSvg, drawEls, fillRect } = makeOutcomeIcon(idx, o.tone === 'amber');
-    const colWm = h('span', { className: 'p10-col-wm num-tabular', 'aria-hidden': 'true', text: o.num });
+    const slats = Array.from({ length: 5 }, () => h('span', { className: 'p10-louver-slat' }));
+    const louverWin = h('div', { className: 'p10-louver-win' }, [
+      iconSvg,
+      h('div', { className: 'p10-louver-grid', 'aria-hidden': 'true' }, slats),
+    ]);
+    const wmTop = h('span', { className: 'p10-wm-half p10-wm-half--top num-tabular', text: o.num });
+    const wmBot = h('span', { className: 'p10-wm-half p10-wm-half--bot num-tabular', text: o.num });
+    const colWm = h('div', { className: 'p10-wm-split', 'aria-hidden': 'true' }, [wmTop, wmBot]);
     const col = h('article', { className: 'p10-col p10-col--v7', dataset: { tone: o.tone } }, [
       colWm,
       h('div', { className: 'p10-col__meta' }, [
-        h('div', { className: 'p10-col__icon-num' }, [iconSvg, h('span', { className: 'p10-col__num', text: o.num })]),
+        h('div', { className: 'p10-col__icon-num' }, [louverWin, h('span', { className: 'p10-col__num', text: o.num })]),
       ]),
       h('h3', { className: 'p10-col__title', text: o.title }),
       h('p', { className: 'p10-col__action', text: o.how }),
       h('div', { className: 'p10-value' }, [h('strong', { text: '街道收获' }), h('span', { text: o.value })]),
     ]);
     cols.appendChild(col);
-    colItems.push({ col, colWm, drawEls, fillRect });
+    colItems.push({ col, wmTop, wmBot, slats, drawEls, fillRect });
   });
 
   body.appendChild(cols);
@@ -166,18 +180,29 @@ export function mountP10(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 880,
+    duration: 1020,
     render(p) {
-      applyLift(header, seg(p, 0, 0.35), 8);
-      colItems.forEach(({ col, colWm, drawEls, fillRect }, i) => {
-        applyLift(col, seg(p, 0.08 + i * 0.12, 0.54 + i * 0.12), 10);
-        applyWatermarkDrift(colWm, p, { dx: i === 1 ? 0 : (i === 0 ? -8 : 8), scaleFrom: 1.03, fadeEnd: 0.6 });
-        const dp = easeOut(seg(p, 0.18 + i * 0.13, 0.68 + i * 0.13));
+      applyLift(header, seg(p, 0, 0.34), 8);
+      colItems.forEach(({ col, wmTop, wmBot, slats, drawEls, fillRect }, i) => {
+        applyLift(col, seg(p, 0.04 + i * 0.10, 0.44 + i * 0.10), 10);
+        // Kinetic Split-Type Watermark: top/bottom halves snap into alignment
+        const alignP = easeOut(seg(p, 0.18 + i * 0.08, 0.86));
+        wmTop.style.transform = `translate3d(${lerp(-14, 0, alignP).toFixed(2)}px, 0, 0)`;
+        wmBot.style.transform = `translate3d(${lerp(14, 0, alignP).toFixed(2)}px, 0, 0)`;
+
+        // Gallery Vertical Architectural Louvers swing open
+        slats.forEach((slat, sIdx) => {
+          const sp = easeOut(seg(p, 0.04 + i * 0.08 + sIdx * 0.045, 0.46 + i * 0.08 + sIdx * 0.045));
+          slat.style.transform = `rotateY(${lerp(72, 0, sp).toFixed(1)}deg)`;
+          slat.style.opacity = ((1 - sp) * 0.88).toFixed(3);
+        });
+
+        const dp = easeOut(seg(p, 0.20 + i * 0.12, 0.72 + i * 0.10));
         drawEls.forEach((el) => {
           el.style.opacity = dp <= 0.01 ? '0' : '1';
           el.style.strokeDashoffset = (1 - dp).toFixed(4);
         });
-        const fp = easeOut(seg(p, 0.52 + i * 0.12, 0.96));
+        const fp = easeOut(seg(p, 0.54 + i * 0.10, 0.96));
         const hFill = fp * 36;
         fillRect.setAttribute('y', (36 - hFill).toFixed(2));
         fillRect.setAttribute('height', hFill.toFixed(2));
@@ -247,8 +272,14 @@ function buildFloorSvg() {
     (() => { const t = s('text', { x: '78', y: '27', fill: 'var(--ink-secondary)', 'font-size': '11.5', 'font-weight': '500' }); t.textContent = '4 层及以上 · 禁设低龄培训区（消防疏散红线）'; return t; })(),
   ]);
 
-  svg.append(axis, tierB1, tier12, tier3, tier4);
-  return { svg, axis, safeClipRect, louverRects: [b1Hatch, t4Hatch], tiersBottomUp: [tierB1, tier12, tier3, tier4] };
+  const bpGrid = s('g', { className: 'p11-bp-grid', 'clip-path': 'url(#p11-clip-safe)', stroke: 'var(--accent-cyan)', 'stroke-opacity': '0.16', 'stroke-width': '0.6' }, [
+    ...[96, 140, 184, 228, 272, 316, 360].map((x) => s('line', { x1: String(x), y1: '36', x2: String(x), y2: '96' })),
+    s('line', { x1: '62', y1: '51', x2: '410', y2: '51', 'stroke-dasharray': '2 4' }),
+    s('line', { x1: '62', y1: '81', x2: '410', y2: '81', 'stroke-dasharray': '2 4' }),
+  ]);
+
+  svg.append(axis, tierB1, tier12, tier3, bpGrid, tier4);
+  return { svg, axis, safeClipRect, bpGrid, louverRects: [t4Hatch, b1Hatch], tiersTopDown: [tier4, tier3, tier12, tierB1] };
 }
 
 export function mountP11(sec, ch, _store, motion) {
@@ -264,9 +295,13 @@ export function mountP11(sec, ch, _store, motion) {
   let floorRef = null;
 
   const accentBars = [];
+  const scanTicks = [];
+  const defenseKws = [];
   b.risks.forEach((r) => {
+    const kwEl = h('strong', { className: 'p11-defense-kw', text: r.defenseKeyword });
+    defenseKws.push(kwEl);
     const fixText = h('p', { className: 'p11-fix-text' }, [
-      h('strong', { className: 'p11-defense-kw', text: r.defenseKeyword }),
+      kwEl,
       document.createTextNode('：'),
       renderTextWithArea(r.fix),
     ]);
@@ -280,10 +315,13 @@ export function mountP11(sec, ch, _store, motion) {
     }
 
     const accentBar = h('span', { className: 'p11-accent-bar', 'aria-hidden': 'true' });
+    const scanTick = h('span', { className: 'p11-scan-tick', 'aria-hidden': 'true' });
     accentBars.push(accentBar);
+    scanTicks.push(scanTick);
     const row = h('article', { className: 'p11-row p11-row--v6' }, [
       h('div', { className: 'p11-risk-cell p11-risk-cell--v6' }, [
         accentBar,
+        scanTick,
         h('span', { className: 'p11-risk-label', text: r.risk }),
       ]),
       h('div', { className: 'p11-fix-cell p11-fix-cell--v6' }, [fixText, extra]),
@@ -292,33 +330,60 @@ export function mountP11(sec, ch, _store, motion) {
     rowEls.push(row);
   });
 
+  const xrayLaser = h('div', { className: 'p11-xray-laser', 'aria-hidden': 'true' }, [
+    h('span', { className: 'p11-xray-tail' }),
+    h('span', { className: 'p11-xray-core' }),
+  ]);
+  ledger.appendChild(xrayLaser);
+
   body.appendChild(ledger);
   inner.appendChild(body);
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 940,
+    duration: 1080,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: -12, scaleFrom: 1.03 });
-      applyLift(header, seg(p, 0, 0.35), 8);
+      applyLift(header, seg(p, 0, 0.32), 8);
+
+      // Full-Width Architectural X-Ray Laser Scanner sweeping top -> bottom
+      const scanP = seg(p, 0.04, 0.92);
+      const ledgerH = ledger.offsetHeight || 380;
+      if (p <= 0.02 || p >= 0.95) {
+        xrayLaser.style.opacity = '0';
+        xrayLaser.style.transform = `translate3d(0, ${(p >= 0.95 ? ledgerH : 0).toFixed(1)}px, 0)`;
+      } else {
+        xrayLaser.style.opacity = '1';
+        xrayLaser.style.transform = `translate3d(0, ${(scanP * Math.max(0, ledgerH - 28)).toFixed(1)}px, 0)`;
+      }
+
+      const rowTriggers = [0.10, 0.28, 0.46, 0.62];
       rowEls.forEach((row, i) => {
-        applyLift(row, seg(p, 0.06 + i * 0.1, 0.42 + i * 0.1), 10);
-        accentBars[i].style.transform = `scaleY(${easeOut(seg(p, 0.1 + i * 0.1, 0.48 + i * 0.1)).toFixed(4)})`;
+        row.style.opacity = '1';
+        row.style.transform = 'none';
+        const rp = easeOut(seg(p, rowTriggers[i] - 0.04, rowTriggers[i] + 0.16));
+        accentBars[i].style.transform = `scaleY(${rp.toFixed(4)})`;
+        scanTicks[i].style.opacity = p >= rowTriggers[i] ? '0.9' : '0';
+        const kwPulse = seg(p, rowTriggers[i], rowTriggers[i] + 0.18);
+        defenseKws[i].style.opacity = (0.78 + 0.22 * (kwPulse > 0 ? 1 : 0)).toFixed(2);
       });
 
       if (floorRef) {
-        const axP = easeOut(seg(p, 0.30, 0.66));
+        const axP = easeOut(seg(p, 0.42, 0.88));
         floorRef.axis.style.opacity = axP <= 0.01 ? '0' : '1';
         floorRef.axis.style.strokeDashoffset = (1 - axP).toFixed(4);
-        floorRef.tiersBottomUp.forEach((g, i) => {
-          const tp = easeOut(seg(p, 0.34 + i * 0.10, 0.62 + i * 0.10));
-          g.style.opacity = tp.toFixed(3);
-          g.style.transform = `translate3d(0, ${((1 - tp) * 8).toFixed(2)}px, 0)`;
+        // Top-down X-ray reveal synced with laser descending through 4F+ -> 3F -> 1F-2F -> B1
+        floorRef.tiersTopDown.forEach((g, i) => {
+          const tp = easeOut(seg(p, 0.54 + i * 0.08, 0.72 + i * 0.08));
+          g.style.opacity = (0.28 + 0.72 * tp).toFixed(3);
+          g.style.transform = 'none';
         });
-        const safeW = easeOut(seg(p, 0.48, 0.94)) * 348;
+        const safeW = easeOut(seg(p, 0.62, 0.88)) * 348;
         floorRef.safeClipRect.setAttribute('width', safeW.toFixed(1));
+        floorRef.bpGrid.style.opacity = seg(p, 0.66, 0.90).toFixed(3);
         floorRef.louverRects.forEach((lr, i) => {
-          const lp = easeOut(seg(p, 0.38 + i * 0.24, 0.72 + i * 0.24));
+          const start = i === 0 ? 0.54 : 0.76;
+          const lp = easeOut(seg(p, start, start + 0.16));
           lr.style.clipPath = lp <= 0.01 ? 'polygon(0 0, 0 0, 0 100%, 0 100%)' : `polygon(0 0, ${(Math.min(1, lp * 1.15) * 100).toFixed(1)}% 0, ${(Math.max(0, lp * 1.15 - 0.15) * 100).toFixed(1)}% 100%, 0 100%)`;
         });
       }
@@ -382,7 +447,7 @@ export function mountP12(sec, ch, _store, motion) {
       className: `${ph.tone === 'amber' ? 'p12-bar p12-bar--amber' : 'p12-bar'} p12-scrub-el`,
       style: `margin-left:${leftPct}%;width:${widthPct}%;transform-origin:left center`,
     });
-    barEls.push({ el: barEl, ph });
+    barEls.push({ el: barEl, ph, leftPct, widthPct });
     track.appendChild(barEl);
     track.appendChild(h('div', { className: 'p12-inline-action', text: ph.action }));
 
@@ -420,34 +485,43 @@ export function mountP12(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 980,
+    duration: 1100,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: 14, scaleFrom: 1.03 });
-      applyLift(header, seg(p, 0, 0.32), 8);
-      applyLift(ganttWrap, seg(p, 0.04, 0.32), 8);
+      applyLift(header, seg(p, 0, 0.30), 8);
+      applyLift(ganttWrap, seg(p, 0.04, 0.30), 8);
 
-      const monthFloat = seg(p, 0.08, 1.0) * 12;
-      const currentMonth = Math.max(1, Math.min(12, Math.ceil(monthFloat || 1)));
-      const probePct = Math.max(0, (monthFloat - 0.5) / 12) * 100;
-      const probeOp = seg(p, 0.06, 0.16);
+      // Phase 1 (0 -> 0.52): Brass Slide-Rule bars slide out from M1 left parking line
+      barEls.forEach(({ el, ph, leftPct, widthPct }, i) => {
+        const dx0 = ph.startMonth === 1 ? -18 : -(leftPct / widthPct) * 100;
+        const slideP = easeSpring(seg(p, 0.02 + i * 0.05, 0.34 + i * 0.05), 0.03);
+        const dx = dx0 * (1 - slideP);
+        el.style.transform = Math.abs(dx) < 0.05 ? 'translate3d(0%, 0, 0)' : `translate3d(${dx.toFixed(2)}%, 0, 0)`;
+      });
+
+      // Phase 2 (0.45 -> 0.98): Magnifying optical month cursor with Gaussian wave
+      const cursorP = seg(p, 0.45, 0.96);
+      const cursorM = 1 + easeOut(cursorP) * 11;
+      const currentMonth = Math.max(1, Math.min(12, Math.round(cursorM)));
+      const probePct = Math.max(0, ((cursorM - 0.5) / 12) * 100);
+      const probeOp = seg(p, 0.44, 0.54);
 
       probeTracks.forEach((pt) => {
         pt.style.opacity = probeOp.toFixed(3);
         pt.style.transform = `translate3d(${probePct.toFixed(2)}%, 0, 0)`;
       });
       overlapBgs.forEach(({ el, startM, endM }) => {
-        const hit = monthFloat >= startM - 0.6 && monthFloat <= endM + 1.2;
-        el.style.opacity = hit ? '0.68' : monthFloat > endM + 1.2 ? '0.32' : '0.12';
+        const hit = cursorM >= startM - 0.6 && cursorM <= endM + 1.2 && p > 0.44;
+        el.style.opacity = hit ? '0.68' : (p > 0.44 && cursorM > endM + 1.2) ? '0.32' : '0.12';
       });
       mobProgressFill.style.transform = `scaleY(${p.toFixed(3)})`;
-      mTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
-      mobMTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
-
-      barEls.forEach(({ el, ph }) => {
-        const span = Math.max(1, ph.endMonth - ph.startMonth + 1);
-        const localP = clamp01((monthFloat - (ph.startMonth - 1)) / span);
-        el.style.transform = `scaleX(${localP.toFixed(4)})`;
+      const waveActive = p > 0.45 && p < 0.99 ? 1 : 0;
+      mTags.forEach((el, i) => {
+        el.setAttribute('data-active', String(i + 1 === currentMonth));
+        const w = gaussianWave(i + 1, cursorM, 1.35) * waveActive;
+        el.style.transform = w > 0.01 ? `scale(${(1 + 0.32 * w).toFixed(3)})` : '';
       });
+      mobMTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
 
       const hits = b.phases.filter((ph) => currentMonth >= ph.startMonth && currentMonth <= ph.endMonth);
       activeBadge.textContent = hits.length > 1 ? `M${currentMonth} · 并行 ${hits.length} 项` : `M${currentMonth} · ${hits[0]?.name || ''}`;
@@ -491,7 +565,17 @@ export function mountP13(sec, ch, _store, motion) {
   ]);
 
   const spineLine = h('span', { className: 'p13-spine-fill', 'aria-hidden': 'true' });
-  const list = h('div', { className: 'p13-list p13-list--v7' }, [spineLine]);
+  const calPinTop = h('span', { className: 'p13-caliper__pin p13-caliper__pin--top' });
+  const calPinBot = h('span', { className: 'p13-caliper__pin p13-caliper__pin--bot' });
+  const caliper = h('div', { className: 'p13-caliper', 'aria-hidden': 'true' }, [
+    h('span', { className: 'p13-caliper__beam' }),
+    h('span', { className: 'p13-caliper__ticks' }),
+    h('span', { className: 'p13-caliper__jaw p13-caliper__jaw--top' }),
+    h('span', { className: 'p13-caliper__jaw p13-caliper__jaw--bot' }),
+    calPinTop,
+    calPinBot,
+  ]);
+  const list = h('div', { className: 'p13-list p13-list--v7' }, [spineLine, caliper]);
   const rowEls = [];
   const branchLines = [];
   let shackleEl = null;
@@ -526,21 +610,67 @@ export function mountP13(sec, ch, _store, motion) {
   inner.appendChild(grid);
   sec.appendChild(inner);
 
+  function rowBox(idx) {
+    const el = rowEls[idx];
+    const hVal = el?.offsetHeight || 96;
+    const tVal = el?.offsetTop ?? idx * 100;
+    return { t: tVal, h: hVal };
+  }
+
   motion?.registerBeat(sec, {
-    duration: 900,
+    duration: 1080,
     render(p) {
-      applyLift(aside, seg(p, 0, 0.38), 8);
-      spineLine.style.transform = `scaleY(${easeOut(seg(p, 0.08, 0.78)).toFixed(4)})`;
+      applyLift(aside, seg(p, 0, 0.34), 8);
+      spineLine.style.transform = `scaleY(${easeOut(seg(p, 0.04, 0.72)).toFixed(4)})`;
       rowEls.forEach((row, i) => {
-        applyLift(row, seg(p, 0.08 + i * 0.12, 0.48 + i * 0.12), 10);
-        branchLines[i].style.transform = `scaleX(${easeOut(seg(p, 0.18 + i * 0.13, 0.46 + i * 0.13)).toFixed(4)})`;
+        row.style.opacity = '1';
+        row.style.transform = 'none';
+        branchLines[i].style.transform = `scaleX(${easeOut(seg(p, 0.14 + i * 0.13, 0.42 + i * 0.13)).toFixed(4)})`;
       });
+
+      // Dynamic Vernier Caliper Bracket Lock across 01 -> 02 (dwell+pin) -> 03 -> 04 -> All
+      const b0 = rowBox(0);
+      const b1 = rowBox(1);
+      const b2 = rowBox(2);
+      const b3 = rowBox(3);
+      let cTop = b0.t;
+      let cH = b0.h;
+      let pinOp = 0;
+
+      if (p < 0.14) {
+        cTop = b0.t; cH = b0.h;
+      } else if (p < 0.30) {
+        const k = easeOut(seg(p, 0.14, 0.30));
+        cTop = lerp(b0.t, b1.t, k); cH = lerp(b0.h, b1.h, k);
+      } else if (p < 0.44) {
+        // Dwell & pinch tighten on Item 02 (precondition)
+        const pinch = Math.sin(seg(p, 0.30, 0.44) * Math.PI) * 3;
+        cTop = b1.t + pinch; cH = Math.max(24, b1.h - pinch * 2);
+        pinOp = Math.sin(seg(p, 0.30, 0.44) * Math.PI);
+      } else if (p < 0.58) {
+        const k = easeOut(seg(p, 0.44, 0.58));
+        cTop = lerp(b1.t, b2.t, k); cH = lerp(b1.h, b2.h, k);
+      } else if (p < 0.72) {
+        const k = easeOut(seg(p, 0.58, 0.72));
+        cTop = lerp(b2.t, b3.t, k); cH = lerp(b2.h, b3.h, k);
+      } else {
+        const k = easeSpring(seg(p, 0.72, 1.0), 0.025);
+        const fullH = Math.max(b3.t + b3.h - b0.t, b0.h);
+        cTop = lerp(b3.t, b0.t, k);
+        cH = lerp(b3.h, fullH, k);
+      }
+
+      caliper.style.transform = `translate3d(0, ${cTop.toFixed(1)}px, 0)`;
+      caliper.style.height = `${cH.toFixed(1)}px`;
+      calPinTop.style.opacity = pinOp.toFixed(3);
+      calPinBot.style.opacity = pinOp.toFixed(3);
+
       if (shackleEl) {
-        const lockP = easeSpring(seg(p, 0.42, 0.86), 0.05);
+        const lockP = easeSpring(seg(p, 0.32, 0.46), 0.05);
         shackleEl.setAttribute('d', lerpPathPoints(LOCK_SHACKLE_OPEN, LOCK_SHACKLE_CLOSED, lockP));
       }
       if (badgeGlint) {
-        applyGlint(badgeGlint, p, [0.74, 1.0]);
+        applyGlint(badgeGlint, p, [0.36, 0.58]);
       }
     },
   });
@@ -619,45 +749,65 @@ export function mountP14(sec, ch, store, motion) {
     }),
   ]);
 
+  const quotesEl = h('div', { className: 'p14-quotes' }, [line1El, line2El]);
+  const line1Ref = quotesEl.firstChild;
+  const gravityDrop = h('span', { className: 'p14-gravity-drop', 'aria-hidden': 'true' });
+  line2El.querySelector('.p14-drop-wrap')?.appendChild(gravityDrop);
+  void line1Ref;
+
   const wrap = h('div', { className: 'p14-wrap' }, [
-    arcs, kickerEl, h('div', { className: 'p14-quotes' }, [line1El, line2El]), bottomEl,
+    arcs, kickerEl, quotesEl, bottomEl,
   ]);
   inner.appendChild(wrap);
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 920,
+    duration: 1100,
     render(p) {
-      applyLift(kickerEl, seg(p, 0, 0.32), 6);
+      applyLift(kickerEl, seg(p, 0, 0.30), 6);
 
+      // Phase 1 (0 -> 0.30): Gravitational Light Drop accelerates into anchor dot
+      const fallT = seg(p, 0, 0.30);
+      if (p <= 0.01 || p >= 0.31) {
+        gravityDrop.style.opacity = '0';
+        gravityDrop.style.transform = `translate3d(0, ${(p >= 0.31 ? 0 : -230).toFixed(1)}px, 0) scaleY(1)`;
+      } else {
+        gravityDrop.style.opacity = '1';
+        const fy = lerp(-230, 0, easeGravity(fallT));
+        const fSy = lerp(2.2, 0.9, fallT);
+        gravityDrop.style.transform = `translate3d(0, ${fy.toFixed(1)}px, 0) scaleY(${fSy.toFixed(2)})`;
+      }
+      dropDot.style.opacity = p >= 0.29 ? '1' : '0';
+
+      // Phase 2 (0.30 -> 0.94): Concentric rings ride outward Gaussian phase wave
+      const waveCenter = lerp(-0.15, 1.35, seg(p, 0.30, 0.94));
+      const waveActive = p >= 0.30 && p < 0.99 ? 1 : 0;
       arcRings.forEach((rg, i) => {
-        const ap = easeOut(seg(p, 0.04 + i * 0.08, 0.62 + i * 0.08));
-        rg.style.opacity = (ap * 0.85).toFixed(3);
-        rg.style.transform = `scale(${lerp(0.84, 1.0, ap).toFixed(3)})`;
+        const w = gaussianWave(i * 0.26, waveCenter, 0.24) * waveActive;
+        rg.style.opacity = (0.72 + 0.28 * w).toFixed(3);
+        rg.style.transform = `scale(${(1 + 0.085 * w).toFixed(4)})`;
       });
 
-      // Zero-black-screen rule: closing poetic lines stay permanently opacity: 1 with subtle lift
-      applyLift(line1El, seg(p, 0.08, 0.5), 10);
-      applyLift(line2El, seg(p, 0.2, 0.66), 12);
+      // Closing poetic lines stay permanently opacity: 1 with subtle symmetric impact breathe
+      const impK = seg(p, 0.30, 0.66);
+      const qScale = impK > 0 && impK < 1 ? 1 + 0.012 * Math.sin(impK * Math.PI) : 1;
+      quotesEl.style.opacity = '1';
+      quotesEl.style.transform = qScale !== 1 ? `scale(${qScale.toFixed(4)})` : '';
 
-      const dotP = easeSpring(seg(p, 0.44, 0.68), 0.04);
-      dropDot.style.opacity = clamp01(dotP).toFixed(3);
-      dropDot.style.transform = `translate3d(0, ${lerp(-14, 0, dotP).toFixed(2)}px, 0)`;
+      const ripP = easeOut(seg(p, 0.30, 0.88));
+      dropRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.92 : 0).toFixed(3);
+      dropRipple.style.transform = `scale(${lerp(0.6, 2.6, ripP).toFixed(3)})`;
 
-      const ripP = easeOut(seg(p, 0.56, 0.98));
-      dropRipple.style.opacity = (ripP > 0 && ripP < 1 ? (1 - ripP) * 0.9 : 0).toFixed(3);
-      dropRipple.style.transform = `scale(${lerp(0.6, 2.5, ripP).toFixed(3)})`;
-
-      applyLift(bottomEl, seg(p, 0.38, 0.82), 10);
-      // Organic seedling sprout: stem springs up, then both leaves unfurl via Bezier morph + soft fill!
-      const stemP = easeSpring(seg(p, 0.08, 0.52), 0.05);
-      const leafLP = easeSpring(seg(p, 0.45, 0.86), 0.04);
-      const leafRP = easeSpring(seg(p, 0.55, 0.96), 0.04);
+      applyLift(bottomEl, seg(p, 0.34, 0.82), 10);
+      // Organic seedling sprout triggered by drop impact energy
+      const stemP = easeSpring(seg(p, 0.32, 0.68), 0.05);
+      const leafLP = easeSpring(seg(p, 0.56, 0.90), 0.04);
+      const leafRP = easeSpring(seg(p, 0.64, 0.98), 0.04);
       sStem.setAttribute('d', lerpPathPoints(STEM_BUD, STEM_FULL, stemP));
       sLeafL.setAttribute('d', lerpPathPoints(LEAF_L_BUD, LEAF_L_FULL, leafLP));
       sLeafR.setAttribute('d', lerpPathPoints(LEAF_R_BUD, LEAF_R_FULL, leafRP));
-      sLeafL.style.opacity = seg(p, 0.44, 0.58).toFixed(3);
-      sLeafR.style.opacity = seg(p, 0.54, 0.68).toFixed(3);
+      sLeafL.style.opacity = seg(p, 0.54, 0.68).toFixed(3);
+      sLeafR.style.opacity = seg(p, 0.62, 0.76).toFixed(3);
     },
   });
 }

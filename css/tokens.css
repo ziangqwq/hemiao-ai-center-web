@@ -105,6 +105,16 @@ html[data-theme="dark"] {
   --glint-sheen: rgba(255, 255, 255, 0.19);
   --glint-cyan: rgba(98, 208, 218, 0.24);
   --glint-amber: rgba(240, 169, 96, 0.24);
+
+  /* Kinetic installation surface tokens (V11.0.0) */
+  --shutter-veil: rgba(8, 10, 13, 0.52);
+  --shutter-edge: rgba(98, 208, 218, 0.52);
+  --invert-bg: #F5F7F8;
+  --invert-ink: #080A0D;
+  --invert-muted: #374C50;
+  --invert-accent: #0B4650;
+  --invert-amber: #B45309;
+  --laser-core: #62D0DA;
 }
 
 /* --------------------------------------------------------------------------
@@ -168,6 +178,16 @@ html[data-theme="light"] {
   --glint-sheen: rgba(14, 107, 119, 0.16);
   --glint-cyan: rgba(14, 107, 119, 0.20);
   --glint-amber: rgba(217, 119, 36, 0.20);
+
+  /* Kinetic installation surface tokens (V11.0.0) */
+  --shutter-veil: rgba(17, 34, 38, 0.14);
+  --shutter-edge: rgba(14, 107, 119, 0.55);
+  --invert-bg: #0B4650;
+  --invert-ink: #FFFFFF;
+  --invert-muted: #C8DCE0;
+  --invert-accent: #7EE2EC;
+  --invert-amber: #F0A960;
+  --laser-core: #0E6B77;
 }
 
 html {

@@ -1,11 +1,15 @@
 /**
- * scenes-b.js — V10.0.0 Organic Architectural Motion Beats P06–P09
+ * scenes-b.js — V11.0.0 Kinetic Exhibition Installations P06–P09
+ * - P06: Polarity-Inversion Relay Capsule sweeping 01 -> 04
+ * - P07: 3D Architectural Pop-Up Book hinged pedestals (rotateX 56° -> 0°)
+ * - P08: Scatter-to-Grid Magnetic Calibration + UNTOUCHED yellow highlighter
+ * - P09: Tectonic Cleave Blade + Vermilion Seal 3D Stamp (18 cells opacity: 1)
  * - Zero direct rAF / Zero setInterval inside scenes.
  * - All SVG <defs> IDs globally unique per scene (p06-*, p08-*, p09-*).
- * - Zero-black-screen iron rule: headlines, cards, table rows & prose stay opacity: 1.
  */
 import {
   easeSpring,
+  easeSnapClick,
   setGradientSweep,
   lerpPathPoints,
   applyGlint,
@@ -117,7 +121,13 @@ export function mountP06(sec, ch, _store, motion) {
     track.appendChild(col);
     return col;
   });
-  body.appendChild(track);
+  // Polarity-Inversion Relay Capsule clone (exact pixel match, aria-hidden)
+  const invertTrack = track.cloneNode(true);
+  invertTrack.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+  const invertOverlay = h('div', { className: 'p06-invert-overlay', 'aria-hidden': 'true' }, [invertTrack]);
+  const capsuleRim = h('div', { className: 'p06-capsule-rim', 'aria-hidden': 'true' });
+  const trackStage = h('div', { className: 'p06-track-stage' }, [track, invertOverlay, capsuleRim]);
+  body.appendChild(trackStage);
 
   const closedPathD = 'M125,12 L875,12 C875,48 125,48 125,12 Z';
   const flowGrad = s('linearGradient', { id: 'p06-grad-flow', x1: '0%', y1: '0%', x2: '100%', y2: '0%' }, [
@@ -179,35 +189,56 @@ export function mountP06(sec, ch, _store, motion) {
   }
 
   motion?.registerBeat(sec, {
-    duration: 920,
+    duration: 1080,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: 14, scaleFrom: 1.03 });
-      applyLift(header, seg(p, 0, 0.38), 8);
+      applyLift(header, seg(p, 0, 0.32), 8);
+
+      // Polarity-Inversion Relay Capsule sweeping steadily across 01 -> 04
+      const capP = seg(p, 0.02, 0.72);
+      if (capP <= 0.005 || capP >= 0.995) {
+        invertOverlay.style.opacity = '0';
+        invertOverlay.style.clipPath = 'inset(4% 100% 4% 0% round 14px)';
+        capsuleRim.style.opacity = '0';
+      } else {
+        const capW = 24;
+        const leftRaw = -capW + capP * (100 + capW);
+        const clipL = Math.max(0, leftRaw);
+        const clipR = Math.max(0, 100 - (leftRaw + capW));
+        invertOverlay.style.opacity = '1';
+        invertOverlay.style.clipPath = `inset(4% ${clipR.toFixed(2)}% 4% ${clipL.toFixed(2)}% round 14px)`;
+        capsuleRim.style.opacity = '0.9';
+        capsuleRim.style.left = `${clipL.toFixed(2)}%`;
+        capsuleRim.style.right = `${clipR.toFixed(2)}%`;
+      }
+
       colEls.forEach((col, i) => {
-        applyLift(col, seg(p, 0.08 + i * 0.11, 0.44 + i * 0.11), 10);
-        const isHit = p >= 0.18 + i * 0.16 && (p < 0.34 + i * 0.16 || (i === 3 && p >= 0.72));
+        col.style.opacity = '1';
+        const isHit = p >= 0.14 + i * 0.14 && (p < 0.30 + i * 0.14 || (i === 3 && p >= 0.68));
         col.setAttribute('data-active', String(isHit));
-        const popP = seg(p, 0.16 + i * 0.15, 0.42 + i * 0.15);
-        const pop = popP > 0 && popP < 1 ? Math.sin(popP * Math.PI) * 0.12 : 0;
+        const popP = seg(p, 0.12 + i * 0.14, 0.36 + i * 0.14);
+        const pop = popP > 0 && popP < 1 ? Math.sin(popP * Math.PI) * 0.14 : 0;
         nodeBadges[i].style.transform = pop > 0.002 ? `scale(${(1 + pop).toFixed(3)})` : '';
       });
 
-      const arcP = easeOut(seg(p, 0.32, 0.90));
+      const arcP = easeOut(seg(p, 0.44, 0.96));
       loopPath.style.strokeDashoffset = (1 - arcP).toFixed(4);
       loopPath.style.opacity = arcP <= 0.01 ? '0' : '1';
       setGradientSweep(flowGrad, arcP, { type: 'fill', tail: 0.45, tip: 0.08 });
-      const sheenP = seg(p, 0.80, 1.0);
+      const sheenP = seg(p, 0.82, 1.0);
       loopSheen.setAttribute('opacity', sheenP > 0.01 && sheenP < 0.99 ? Math.sin(sheenP * Math.PI).toFixed(3) : '0');
       const len = ensureLen();
       if (len > 0) {
         const pt = loopPath.getPointAtLength(len * arcP);
         loopDot.style.transform = `translate3d(${pt.x.toFixed(2)}px, ${pt.y.toFixed(2)}px, 0)`;
-        loopDot.style.opacity = seg(p, 0.3, 0.44).toFixed(3);
+        loopDot.style.opacity = seg(p, 0.42, 0.56).toFixed(3);
       }
-      returnDash.style.opacity = seg(p, 0.62, 0.92).toFixed(3);
+      returnDash.style.opacity = seg(p, 0.66, 0.94).toFixed(3);
 
       roleCards.forEach(({ card, stepIds }, i) => {
-        applyLift(card, seg(p, 0.45 + i * 0.1, 0.8 + i * 0.1), 12);
+        const rp = easeSpring(seg(p, 0.66 + i * 0.08, 0.96), 0.04);
+        card.style.opacity = '1';
+        card.style.transform = `translate3d(0, ${((1 - rp) * 10).toFixed(2)}px, 0)`;
         const activeStep = Math.min(4, Math.max(1, Math.ceil(p * 4)));
         card.setAttribute('data-step-hit', String(p > 0.25 && stepIds.includes(activeStep)));
       });
@@ -270,6 +301,7 @@ export function mountP07(sec, ch, store, motion) {
   const pedestals = h('div', { className: 'p07-pedestals p07-gallery' });
   const cardEls = [];
   const tierTints = [];
+  const groundShadows = [];
   b.stages.forEach((st) => {
     const poolEl = st.topicPool
       ? h('div', { className: 'p07-topic-pool p07-topic-pool--clean' }, [
@@ -279,7 +311,9 @@ export function mountP07(sec, ch, store, motion) {
       : null;
 
     const tint = h('span', { className: `p07-tier-tint p07-tier-tint--${st.id}`, 'aria-hidden': 'true' });
+    const shadow = h('span', { className: 'p07-ground-shadow', 'aria-hidden': 'true' });
     tierTints.push(tint);
+    groundShadows.push(shadow);
     const ped = h('article', {
       className: `p07-ped p07-card-v6 p07-card-v7 p07-ped--${st.id}`,
       dataset: { tone: st.tone },
@@ -301,10 +335,10 @@ export function mountP07(sec, ch, store, motion) {
         h('p', { className: 'p07-goal__text', text: st.goalQuote }),
       ]),
     ]);
-    pedestals.appendChild(ped);
+    pedestals.appendChild(h('div', { className: 'p07-ped-slot' }, [shadow, ped]));
     cardEls.push(ped);
   });
-  body.appendChild(pedestals);
+  body.appendChild(h('div', { className: 'p07-popup-stage' }, [pedestals]));
 
   const ctaBtn = h('button', {
     type: 'button', className: 'btn-ghost p07-lab-trigger',
@@ -318,24 +352,30 @@ export function mountP07(sec, ch, store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 880,
+    duration: 1040,
     render(p) {
-      applyLift(header, seg(p, 0, 0.38), 8);
+      applyLift(header, seg(p, 0, 0.34), 8);
+      const startDeg = window.innerWidth <= 860 ? 28 : 56;
       cardEls.forEach((card, i) => {
-        const sp = easeSpring(seg(p, 0.08 + i * 0.12, 0.62 + i * 0.12), 0.03);
+        const t = seg(p, 0.04 + i * 0.14, 0.56 + i * 0.14);
+        const sp = easeSpring(t, 0.035);
+        const deg = startDeg * (1 - sp);
         card.style.opacity = '1';
-        card.style.transform = `translate3d(0, ${((1 - sp) * 16).toFixed(2)}px, 0)`;
-        tierTints[i].style.transform = `scaleY(${easeOut(seg(p, 0.20 + i * 0.12, 0.78 + i * 0.10)).toFixed(4)})`;
+        card.style.transform = Math.abs(deg) < 0.05 ? 'rotateX(0deg)' : `rotateX(${deg.toFixed(2)}deg)`;
+        card.dataset.rotX = deg.toFixed(1);
+        groundShadows[i].style.transform = `scaleX(${(1.06 - 0.18 * clamp01(sp)).toFixed(3)})`;
+        groundShadows[i].style.opacity = (0.52 - 0.36 * clamp01(sp)).toFixed(3);
+        tierTints[i].style.transform = `scaleY(${easeOut(seg(p, 0.24 + i * 0.12, 0.84 + i * 0.08)).toFixed(4)})`;
       });
-      const lineP = easeOut(seg(p, 0.25, 0.85));
+      const lineP = easeOut(seg(p, 0.42, 0.90));
       risePath.style.opacity = lineP <= 0.01 ? '0' : '1';
       risePath.style.strokeDashoffset = (1 - lineP).toFixed(4);
       riseDots.forEach((d, i) => {
-        const dp = seg(p, 0.32 + i * 0.15, 0.64 + i * 0.15);
+        const dp = seg(p, 0.48 + i * 0.12, 0.78 + i * 0.10);
         d.style.opacity = easeOut(dp).toFixed(3);
         riseMorphPaths[i].setAttribute('d', lerpPathPoints(RISE_DOT_SH, RISE_DIAMOND, easeOut(dp)));
       });
-      applyLift(ctaArea, seg(p, 0.45, 0.90), 8);
+      applyLift(ctaArea, seg(p, 0.52, 0.92), 8);
     },
   });
 
@@ -549,23 +589,31 @@ export function mountP08(sec, ch, _store, motion) {
   const grid = h('div', { className: 'p08-grid' });
 
   const emblem = s('svg', { className: 'p08-emblem', viewBox: '0 0 80 80', 'aria-hidden': 'true' });
+  const radarCross = s('g', { className: 'p08-radar-cross' }, [
+    s('line', { x1: '40', y1: '4', x2: '40', y2: '76', stroke: '#7EE2EC', 'stroke-width': '0.6', 'stroke-opacity': '0.5', 'stroke-dasharray': '2 3' }),
+    s('line', { x1: '4', y1: '40', x2: '76', y2: '40', stroke: '#7EE2EC', 'stroke-width': '0.6', 'stroke-opacity': '0.5', 'stroke-dasharray': '2 3' }),
+  ]);
+  emblem.appendChild(radarCross);
   const ga = 2.399963229728653;
   const dotNodes = [];
   const mainRings = [];
   for (let i = 0; i < 47; i++) {
-    const r = 4 + Math.sqrt((i + 1) / 47) * 31;
+    const r = 4 + Math.sqrt((i + 1) / 47) * 30;
     const ang = i * ga;
-    const cx = 40 + Math.cos(ang) * r;
-    const cy = 40 + Math.sin(ang) * r;
+    const tx = 40 + Math.cos(ang) * r;
+    const ty = 40 + Math.sin(ang) * r;
+    // Deterministic scatter offsets clamped strictly inside viewBox
+    const sx = Math.max(8, Math.min(72, tx + Math.sin(i * 12.9898) * 14));
+    const sy = Math.max(8, Math.min(72, ty + Math.cos(i * 78.233) * 14));
     const isMain = i === 4 || i === 12 || i === 21;
     if (isMain) {
-      const ring = s('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: '5.5', fill: 'none', stroke: '#F0A960', 'stroke-width': '1' });
+      const ring = s('circle', { cx: tx.toFixed(1), cy: ty.toFixed(1), r: '5.5', fill: 'none', stroke: '#F0A960', 'stroke-width': '1' });
       emblem.appendChild(ring);
       mainRings.push(ring);
     }
-    const dot = s('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: isMain ? '2.9' : '1.45', fill: isMain ? '#F0A960' : '#7EE2EC', opacity: '0' });
+    const dot = s('circle', { cx: sx.toFixed(1), cy: sy.toFixed(1), r: isMain ? '2.9' : '1.45', fill: isMain ? '#F0A960' : '#7EE2EC', opacity: '0.45' });
     emblem.appendChild(dot);
-    dotNodes.push({ dot, distNorm: r / 35, isMain });
+    dotNodes.push({ dot, tx, ty, sx, sy, idx: i, isMain });
   }
 
   const poster = h('div', { className: 'p08-poster' }, [
@@ -616,29 +664,37 @@ export function mountP08(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 960,
+    duration: 1020,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: -12, scaleFrom: 1.036 });
       applyLift(header, seg(p, 0, 0.35), 8);
       applyLift(poster, seg(p, 0.06, 0.45), 10);
 
-      dotNodes.forEach(({ dot, distNorm, isMain }) => {
-        const start = 0.08 + distNorm * 0.40;
-        const dpRaw = seg(p, start, start + 0.22);
-        const dp = easeSpring(dpRaw, 0.06);
-        dot.setAttribute('opacity', (isMain ? clamp01(dpRaw * 1.4) : clamp01(dpRaw * 1.4) * 0.74).toFixed(3));
-        const baseR = isMain ? 2.9 : 1.45;
-        dot.setAttribute('r', (baseR * (0.55 + 0.45 * dp)).toFixed(2));
+      // Scatter-to-Grid magnetic radar lock for 47 dots
+      dotNodes.forEach(({ dot, tx, ty, sx, sy, idx, isMain }) => {
+        const start = 0.02 + (idx % 7) * 0.025;
+        const dpRaw = seg(p, start, start + 0.42);
+        const dp = easeSpring(dpRaw, 0.04);
+        const cx = sx + (tx - sx) * dp;
+        const cy = sy + (ty - sy) * dp;
+        dot.setAttribute('cx', cx.toFixed(2));
+        dot.setAttribute('cy', cy.toFixed(2));
+        const targetOp = isMain ? 1 : 0.78;
+        dot.setAttribute('opacity', (0.45 + (targetOp - 0.45) * clamp01(dpRaw * 1.4)).toFixed(3));
       });
-      const ringP = easeSpring(seg(p, 0.44, 0.80), 0.05);
+      const radarP = seg(p, 0.16, 0.72);
+      radarCross.style.transform = `rotate(${(radarP * 90).toFixed(1)}deg)`;
+      radarCross.style.opacity = radarP > 0.02 && radarP < 0.98 ? (Math.sin(radarP * Math.PI) * 0.85).toFixed(3) : '0';
+
+      const ringP = easeSpring(seg(p, 0.46, 0.82), 0.05);
       mainRings.forEach((rg) => {
-        rg.setAttribute('opacity', (clamp01(ringP) * 0.9).toFixed(3));
+        rg.setAttribute('opacity', (clamp01(ringP) * 0.92).toFixed(3));
         rg.setAttribute('r', (3.6 + ringP * 2.6).toFixed(2));
       });
 
       pRows.forEach((r, i) => applyLift(r, seg(p, 0.32 + i * 0.14, 0.64 + i * 0.14), 14));
       applyLift(promiseBox, seg(p, 0.55, 0.85), 12);
-      // Diagonal chisel-tip highlighter sweep (keeps #F5C842 / #FDE047 & outer soft amber intact!)
+      // UNTOUCHED benchmark: diagonal chisel-tip highlighter sweep on #F5C842 / #FDE047
       const hlP = easeOut(seg(p, 0.64, 0.92));
       const topX = Math.min(100, hlP * 108);
       const botX = Math.max(0, hlP * 108 - 8);
@@ -666,35 +722,47 @@ export function mountP09(sec, ch, _store, motion) {
   }, [h('span', { text: hd })]));
   const tbody = h('tbody');
   const rowBeams = [];
+  const streetInners = [];
+  const companyInners = [];
   const trEls = b.duties.map((d) => {
     const beam = h('span', { className: 'p09-row-beam', 'aria-hidden': 'true' });
+    const sIn = h('span', { className: 'p09-cell-inner' }, [renderTextWithArea(d.street)]);
+    const cIn = h('span', { className: 'p09-cell-inner' }, [renderTextWithArea(d.company)]);
     rowBeams.push(beam);
+    streetInners.push(sIn);
+    companyInners.push(cIn);
     const topicTd = h('td', { className: 'p09-col-topic p09-row-v10' }, [beam, document.createTextNode(d.topic)]);
     const tr = h('tr', {}, [
       topicTd,
-      h('td', { className: 'p09-col-street' }, [renderTextWithArea(d.street)]),
-      h('td', { className: 'p09-col-company' }, [renderTextWithArea(d.company)]),
+      h('td', { className: 'p09-col-street' }, [sIn]),
+      h('td', { className: 'p09-col-company' }, [cIn]),
     ]);
     tbody.appendChild(tr);
     return tr;
   });
+  const cleaveBlade = h('span', { className: 'p09-cleave-blade', 'aria-hidden': 'true' });
   const tableWrap = h('div', { className: 'p09-table-wrap' }, [
+    cleaveBlade,
     h('table', { className: 'p09-table p09-table--v6' }, [h('thead', {}, [h('tr', {}, thEls)]), tbody]),
   ]);
   body.appendChild(tableWrap);
 
   const grFrameRects = [];
   const grSeals = [];
+  const grRings = [];
   const grCards = b.guardrails.map((g) => {
     const frameRect = s('rect', {
       className: 'p09-gr-frame-v7', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
       x: '1', y: '1', width: '98', height: '98', rx: '4', fill: 'none', stroke: 'var(--alert-red)', 'stroke-width': '1.4', 'vector-effect': 'non-scaling-stroke',
     });
     const seal = h('span', { className: 'p09-gr-seal', 'aria-hidden': 'true' });
+    const ring = h('span', { className: 'p09-seal-ring', 'aria-hidden': 'true' });
     grFrameRects.push(frameRect);
     grSeals.push(seal);
+    grRings.push(ring);
     return h('div', { className: 'p09-gr-card p09-gr-card--v6' }, [
       seal,
+      ring,
       s('svg', { className: 'p09-gr-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [frameRect]),
       h('div', { className: 'p09-gr-head' }, [h('strong', { text: `底线 ${g.num}` }), h('span', { className: 'p09-gr-title', text: g.title })]),
       h('span', { className: 'p09-gr-text', text: g.text }),
@@ -710,30 +778,52 @@ export function mountP09(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 880,
+    duration: 1040,
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: 10, scaleFrom: 1.03 });
-      applyLift(header, seg(p, 0, 0.35), 8);
-      applyLift(tableWrap, seg(p, 0.04, 0.34), 8);
+      applyLift(header, seg(p, 0, 0.30), 8);
+      applyLift(tableWrap, seg(p, 0.02, 0.28), 6);
 
-      // Zero-black-screen rule: ALL 18 cells stay opacity: 1 permanently!
+      // Tectonic Cleave Blade splitting Street vs Operator (18 cells ALWAYS opacity: 1)
+      const bladeP = easeOut(seg(p, 0.02, 0.44));
+      cleaveBlade.style.transform = `scaleY(${bladeP.toFixed(4)})`;
+      cleaveBlade.style.opacity = bladeP <= 0.01 ? '0' : (1 - seg(p, 0.48, 0.80) * 0.82).toFixed(3);
+
       trEls.forEach((tr, i) => {
-        const rp = easeOut(seg(p, 0.1 + i * 0.06, 0.42 + i * 0.06));
+        const splitP = easeOut(seg(p, 0.06 + i * 0.04, 0.46 + i * 0.04));
         tr.style.opacity = '1';
-        tr.style.transform = `translate3d(${((1 - rp) * -10).toFixed(2)}px, 0, 0)`;
-        const bp = seg(p, 0.12 + i * 0.06, 0.46 + i * 0.06);
+        tr.style.transform = 'none';
+        streetInners[i].style.transform = `translate3d(${((1 - splitP) * 10).toFixed(2)}px, 0, 0)`;
+        companyInners[i].style.transform = `translate3d(${((1 - splitP) * -10).toFixed(2)}px, 0, 0)`;
+        const bp = seg(p, 0.10 + i * 0.05, 0.44 + i * 0.05);
         rowBeams[i].style.transform = `scaleX(${easeOut(bp).toFixed(4)})`;
         rowBeams[i].style.opacity = bp > 0.01 && bp < 0.99 ? Math.sin(bp * Math.PI).toFixed(3) : '0';
       });
 
-      applyLift(grWrap, seg(p, 0.36, 0.68), 8);
-      grCards.forEach((c, i) => applyLift(c, seg(p, 0.4 + i * 0.08, 0.72 + i * 0.08), 6));
+      // 3D Vermilion Official Seal Stamps on 4 Guardrails
+      grCards.forEach((c, i) => {
+        const t = seg(p, 0.42 + i * 0.10, 0.72 + i * 0.10);
+        if (t <= 0.005) {
+          c.style.opacity = '1';
+          c.style.transform = 'scale(1.18) translate3d(0, -6px, 0)';
+        } else {
+          const k = easeSnapClick(t);
+          const sc = 1.18 + (1 - 1.18) * k;
+          const dy = -6 + 6 * k;
+          c.style.opacity = '1';
+          c.style.transform = `scale(${sc.toFixed(4)}) translate3d(0, ${dy.toFixed(2)}px, 0)`;
+        }
+        const ringP = seg(p, 0.62 + i * 0.08, 0.98);
+        grRings[i].style.opacity = ringP > 0.01 && ringP < 0.99 ? ((1 - ringP) * 0.7).toFixed(3) : '0';
+        grRings[i].style.transform = `scale(${(1 + ringP * 0.09).toFixed(3)})`;
+      });
+
       grFrameRects.forEach((rect, i) => {
-        const fp = easeOut(seg(p, 0.46 + i * 0.08, 0.76 + i * 0.08));
+        const fp = easeOut(seg(p, 0.44 + i * 0.08, 0.76 + i * 0.08));
         rect.style.opacity = fp <= 0.01 ? '0' : '1';
         rect.style.strokeDasharray = fp >= 0.99 ? 'none' : '1 1';
         rect.style.strokeDashoffset = (1 - fp).toFixed(4);
-        grSeals[i].style.opacity = seg(p, 0.68 + i * 0.06, 0.98).toFixed(3);
+        grSeals[i].style.opacity = seg(p, 0.62 + i * 0.07, 0.96).toFixed(3);
       });
     },
   });

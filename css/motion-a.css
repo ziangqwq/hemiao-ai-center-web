@@ -6,7 +6,22 @@
    ========================================================================== */
 
 /* ------------------------------------------------------------------- P01 */
-.p01-cross-svg {
+.p01-photo-reveal {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  clip-path: circle(80% at 50% 50%);
+}
+.p01-blueprint-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.p01-aperture-svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -14,13 +29,24 @@
   pointer-events: none;
   z-index: 3;
 }
+.p01-media-fade {
+  z-index: 4;
+}
+.p01-cross-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
 .p01-leader-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 3;
+  z-index: 5;
 }
 .p01-leader-line {
   stroke-dasharray: 1 1;
@@ -37,7 +63,7 @@
   width: 24px;
   height: 24px;
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -190,6 +216,74 @@
 .p02-anchor {
   position: relative;
   overflow: hidden;
+  background: #0C0F13;
+}
+html[data-theme="light"] .p02-anchor {
+  background: #133138;
+}
+.p02-anchor .p02-hero {
+  position: relative;
+  z-index: 3;
+}
+.p02-door-stage {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-anchor);
+  z-index: 1;
+  pointer-events: none;
+  clip-path: inset(0 0% 0 0%);
+}
+.p02-door-jamb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--accent-cyan-text);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 2;
+}
+.p02-door-jamb--l { left: 0; }
+.p02-door-jamb--r { right: 0; }
+.p02-door-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--accent-cyan-text);
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+}
+.p02-lens-host {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: baseline;
+}
+.p02-lens-refract {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: scaleY(1.24);
+  transform-origin: center;
+  color: #9FF2FA;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+}
+.p02-lens-bar {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 0;
+  width: 2px;
+  background: var(--accent-cyan-text);
+  opacity: 0;
+  pointer-events: none;
 }
 .p02-anchor-charge {
   position: absolute;
@@ -197,6 +291,66 @@
   background: radial-gradient(circle at 50% 50%, var(--glint-cyan) 0%, transparent 68%);
   opacity: 0;
   transform: scale(0.4);
+  pointer-events: none;
+  z-index: 2;
+}
+/* P03 Scissor Gates */
+.p03-chart-wrap {
+  position: relative;
+  overflow: hidden;
+}
+.p03-gates {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 26px;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+.p03-gate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--shutter-veil);
+  will-change: transform;
+}
+.p03-gate--left {
+  left: 0;
+  width: 12.3%;
+  border-right: 1.5px solid var(--shutter-edge);
+  background-image: repeating-linear-gradient(180deg, transparent 0 22px, var(--line-hairline) 22px 23px);
+}
+.p03-gate--right {
+  right: 0;
+  width: 55.8%;
+  border-left: 1.5px solid var(--shutter-edge);
+  background-image: repeating-linear-gradient(180deg, transparent 0 22px, var(--line-hairline) 22px 23px);
+}
+/* P04 Split-Flap Ledger */
+.p04-flap-stage {
+  position: relative;
+  perspective: 420px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+}
+.p04-flap-leaf {
+  display: inline-block;
+  transform-origin: center center;
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.p04-flap-crease {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--line-hairline);
+  opacity: 0;
   pointer-events: none;
 }
 .p04-row--v6 {
