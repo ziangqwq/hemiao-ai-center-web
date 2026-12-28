@@ -217,11 +217,10 @@
   line-height: 0.94;
   letter-spacing: 0.04em;
   color: var(--ink-primary);
-  opacity: 0.065;
+  opacity: var(--wm-opacity-p05, 0.13);
   user-select: none;
   white-space: nowrap;
 }
-html[data-theme="light"] .p05-watermark { opacity: 0.05; }
 
 /* Bidirectional Z2 Liquid Wave Curtain */
 .p05-z2-curtain {
@@ -299,6 +298,7 @@ html[data-theme="light"] .p05-watermark { opacity: 0.05; }
 .p05-z4-slot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .p05-z4-slot--outgoing { opacity: 0; }
 .p05-iso-svg { width: 100%; height: 100%; display: block; }
+.p05-iso-svg.is-instant .p05-iso-zone { transition: none !important; }
 .p05-iso-zone { transition: transform 420ms var(--m-ease-out), opacity 260ms ease; }
 .p05-iso-zone[data-focus="false"] { opacity: 0.56; }
 .p05-iso-zone[data-focus="true"] { opacity: 1; }
@@ -352,7 +352,7 @@ html[data-theme="light"] .p05-watermark { opacity: 0.05; }
   .p02-converge-wrap { height: 28px; }
 
   .p05-stage--bleed { padding: 18px 4vw; gap: 14px; }
-  .p05-watermark { font-size: 36px; right: 12px; top: 8px; opacity: 0.036; }
+  .p05-watermark { font-size: 36px; right: 12px; top: 8px; opacity: 0.08; }
   .p05-grid-v6 { grid-template-columns: 1fr; gap: 12px; }
   .p05-z6-title { font-size: 20px; }
   .p05-z6-area { font-size: 26px; }

@@ -119,11 +119,9 @@ export function mountP06(sec, ch, _store, motion) {
     'stroke-width': '1.1', 'stroke-opacity': '0.6', 'stroke-dasharray': '5 6',
   });
   const loopDot = s('circle', { className: 'p06-loop-dot', cx: '0', cy: '0', r: '5', fill: 'var(--accent-cyan-text)' });
-  const loopLbl = s('text', { x: '500', y: '51', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '11.5', 'font-weight': '600' });
-  loopLbl.textContent = '↺ 每学期闭环迭代 · 持续回流';
 
-  const loopSvg = s('svg', { className: 'p06-loop-svg', viewBox: '0 0 1000 58', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }, [
-    loopTrack, loopPath, returnDash, loopDot, loopLbl,
+  const loopSvg = s('svg', { className: 'p06-loop-svg', viewBox: '0 0 1000 48', preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true' }, [
+    loopTrack, loopPath, returnDash, loopDot,
   ]);
   [125, 375, 625, 875].forEach((x, idx) => {
     loopSvg.appendChild(s('circle', { cx: String(x), cy: '12', r: '3.2', fill: idx === 3 ? 'var(--accent-amber)' : 'var(--accent-cyan)' }));
@@ -158,7 +156,7 @@ export function mountP06(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 900,
     render(p) {
-      watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.38), 8);
       colEls.forEach((col, i) => {
         applyLift(col, seg(p, 0.08 + i * 0.11, 0.44 + i * 0.11), 10);
@@ -548,11 +546,15 @@ export function mountP08(sec, ch, _store, motion) {
   body.appendChild(grid);
 
   const promiseHl = h('span', { className: 'p08-promise__hl p08-hl-v7', 'aria-hidden': 'true' });
+  const promiseHlWrap = h('span', { className: 'p08-promise__hl-wrap' }, [
+    promiseHl,
+    h('span', { className: 'p08-promise__verbatim', text: ch.footerNote.body }),
+  ]);
   const promiseBox = h('div', { className: 'p08-promise' }, [
     h('div', { className: 'p08-promise__top' }, [
       h('span', { className: 'p08-promise__text' }, [
         h('strong', { text: ch.footerNote.label }),
-        h('span', { className: 'p08-promise__hl-wrap' }, [promiseHl, h('span', { className: 'p08-promise__verbatim', text: ch.footerNote.body })]),
+        promiseHlWrap,
       ]),
     ]),
     h('div', { className: 'p08-redline-panel' }, b.redlineWarnings.map((w) => h('span', { text: `· ${w}` }))),
@@ -564,7 +566,7 @@ export function mountP08(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 940,
     render(p) {
-      watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.35), 8);
       applyLift(poster, seg(p, 0.06, 0.45), 10);
 
@@ -581,7 +583,9 @@ export function mountP08(sec, ch, _store, motion) {
 
       pRows.forEach((r, i) => applyLift(r, seg(p, 0.32 + i * 0.14, 0.64 + i * 0.14), 14));
       applyLift(promiseBox, seg(p, 0.55, 0.85), 12);
-      promiseHl.style.transform = `scaleX(${easeOut(seg(p, 0.68, 1.0)).toFixed(4)})`;
+      const hlP = easeOut(seg(p, 0.68, 1.0));
+      promiseHl.style.transform = `scaleX(${hlP.toFixed(4)})`;
+      promiseHlWrap.classList.toggle('is-highlighted', hlP >= 0.35);
     },
   });
 }
@@ -641,7 +645,7 @@ export function mountP09(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 880,
     render(p) {
-      watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.35), 8);
       applyLift(tableWrap, seg(p, 0.04, 0.34), 8);
 

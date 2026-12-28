@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V9.1.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V9.2.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,15 @@
 - **明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V9.2.0 视觉与交互精修亮点
+
+- **背景大字水印提亮并移除 P01 被遮水印**：新增双主题令牌 `--wm-opacity`（`dark`: `0.11` / `light`: `0.085`）与 `--wm-opacity-p05`（`0.13` / `0.10`），删除 P01 被照片遮挡的 `AI 2026`。
+- **修复 P05 切区板块跳动 bug**：瞬时快照隔离双槽位 SVG 2.5D 模型（`.p05-iso-svg.is-instant`），切区期间零多余 CSS 过渡抖动。
+- **去除多余小字说明**：移除 P05 `滚轮 / 点选切换六区`、`轻点建筑模型...` 与 P06 SVG 内 `↺ 每学期闭环迭代 · 持续回流`。
+- **重塑 P08 对外承诺句高亮黄矩形**：保持 `.p08-promise` 外框浅琥珀底不变，承诺句后底色升级为规整高亮黄圆角矩形（`#F5C842` / 亮主题 `#FDE047` + `#16120B` 加粗字）。
 
 ---
 
@@ -66,5 +75,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v9.1.0）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v9.2.0）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)

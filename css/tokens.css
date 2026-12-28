@@ -98,6 +98,10 @@ html[data-theme="dark"] {
   --p05-z3: #081615;
   --p05-z4: #14100C;
   --p05-z5: #0E1114;
+
+  /* Architectural watermark opacity tokens (V9.2.0) */
+  --wm-opacity: 0.11;
+  --wm-opacity-p05: 0.13;
 }
 
 /* --------------------------------------------------------------------------
@@ -154,6 +158,10 @@ html[data-theme="light"] {
   --p05-z3: #ECF4F1;
   --p05-z4: #F7F3EC;
   --p05-z5: #F1F3F5;
+
+  /* Architectural watermark opacity tokens (V9.2.0) */
+  --wm-opacity: 0.085;
+  --wm-opacity-p05: 0.10;
 }
 
 html {

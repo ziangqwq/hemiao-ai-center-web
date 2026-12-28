@@ -144,7 +144,6 @@ function makeScrollCue(label, motion) {
 export function mountP01(sec, ch, store, motion) {
   const b = ch.blocks;
   const inter = ch.interactive;
-  const watermark = h('span', { className: 'scene-watermark', 'aria-hidden': 'true', text: 'AI 2026' });
   const inner = h('div', { className: 'scene-inner' });
   const grid = h('div', { className: 'p01-grid' });
 
@@ -235,7 +234,7 @@ export function mountP01(sec, ch, store, motion) {
   grid.append(left, right);
   const scrollCue = makeScrollCue('向下滑动 · 开启汇报', motion);
   inner.append(grid, scrollCue);
-  sec.append(watermark, inner);
+  sec.appendChild(inner);
 
   let activeIdx = 0;
   function syncAnchor(nextIdx, animateSwap = true) {
@@ -257,7 +256,6 @@ export function mountP01(sec, ch, store, motion) {
   motion?.registerBeat(sec, {
     duration: 840,
     render(p) {
-      watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(markEl, seg(p, 0, 0.45), 8);
       applyLift(ctxEl, seg(p, 0.04, 0.48), 8);
       applyLift(titleEl, seg(p, 0.08, 0.55), 12);
@@ -364,7 +362,7 @@ export function mountP02(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 840,
     render(p) {
-      watermark.style.opacity = (0.05 * seg(p, 0, 0.55)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.55).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.4), 8);
       applyLift(anchorBox, seg(p, 0.06, 0.48), 10);
 
@@ -491,7 +489,7 @@ export function mountP03(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 940,
     render(p) {
-      watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.38), 8);
       colNodes.forEach((c, i) => applyLift(c, seg(p, 0.05 + i * 0.08, 0.45 + i * 0.08), 10));
 
@@ -729,7 +727,7 @@ export function mountP04(sec, ch, store, motion) {
   motion?.registerBeat(sec, {
     duration: 980,
     render(p) {
-      watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.38), 8);
       applyMorph(p);
     },
@@ -788,7 +786,8 @@ function buildFloorplateSlot(slotRole) {
     nodes.set(zid, node);
   });
 
-  function update(activeZoneId, exploded) {
+  function update(activeZoneId, exploded, { instant = false } = {}) {
+    if (instant) svg.classList.add('is-instant');
     nodes.forEach(({ g, roof, explodeY }, id) => {
       const isFocus = id === activeZoneId;
       g.setAttribute('data-focus', String(isFocus));
@@ -796,6 +795,10 @@ function buildFloorplateSlot(slotRole) {
       const lift = (exploded ? explodeY : 0) + (isFocus ? 16 : 0);
       g.style.transform = `translate3d(0, -${lift}px, 0)`;
     });
+    if (instant) {
+      void svg.getBoundingClientRect();
+      svg.classList.remove('is-instant');
+    }
   }
   return { svg, update };
 }
@@ -869,7 +872,6 @@ export function mountP05(sec, ch, store, motion) {
       h('span', {}, [h('i', { className: 'p05-dot-amber' }), '脱颖（特长）']),
     ]),
     z4Slots,
-    h('p', { className: 'p05-blueprint-hint', text: '轻点建筑模型，切换平面 / 立体分层透视' }),
   ]);
 
   const flatBtn = h('button', { type: 'button', className: 'p05-view-pill__btn', 'aria-pressed': 'true', text: inter.flatLabel || '平面视图', onClick: () => store.setState({ p05Exploded: false }) });
@@ -912,7 +914,6 @@ export function mountP05(sec, ch, store, motion) {
       counterEl,
     ]),
     h('div', { className: 'p05-z7-actions' }, [
-      h('span', { className: 'p05-z7-hint', text: '滚轮 / 点选切换六区' }),
       skipBtn,
     ]),
     z7LineFill,
@@ -947,8 +948,8 @@ export function mountP05(sec, ch, store, motion) {
     flatBtn.setAttribute('aria-pressed', String(!exploded));
     explodeBtn.setAttribute('aria-pressed', String(exploded));
     stage.setAttribute('data-p05-exploded', String(exploded));
-    incomingSlot.update(currentZone, exploded);
-    outgoingSlot.update(outgoingZone, exploded);
+    incomingSlot.update(currentZone, exploded, { instant: false });
+    outgoingSlot.update(outgoingZone, exploded, { instant: true });
   }
 
   function resetStageCleanly(zoneIdx = currentZone) {
@@ -978,8 +979,8 @@ export function mountP05(sec, ch, store, motion) {
     z6Right.style.transform = '';
 
     const exploded = Boolean(store.getState().p05Exploded);
-    incomingSlot.update(currentZone, exploded);
-    outgoingSlot.update(currentZone, exploded);
+    incomingSlot.update(currentZone, exploded, { instant: true });
+    outgoingSlot.update(currentZone, exploded, { instant: true });
     renderTextForZone(currentZone);
   }
 
@@ -1003,10 +1004,12 @@ export function mountP05(sec, ch, store, motion) {
 
     stage.style.setProperty('--p05-incoming-bg', `var(--p05-z${clamped})`);
     z2Watermark.textContent = nextZoneData.watermark;
-    outgoingSlot.update(prevIdx, exploded);
-    incomingSlot.update(clamped, exploded);
+    // Stage outgoing as an instant frozen snapshot of prevIdx BEFORE revealing it
+    outgoingSlot.update(prevIdx, exploded, { instant: true });
     outgoingWrap.style.opacity = '1';
     incomingWrap.style.opacity = '0';
+    // Stage incoming instantly while hidden so zero CSS block-jump occurs!
+    incomingSlot.update(clamped, exploded, { instant: true });
 
     const morph = motion.stageMorph(activeCtx, {
       stageEl: stage,
@@ -1055,7 +1058,7 @@ export function mountP05(sec, ch, store, motion) {
     render(p) {
       applyLift(header, seg(p, 0, 0.36), 8);
       // Keep left/right prose permanently opacity: 1; animate graphic layer 0→1!
-      z1Watermark.style.opacity = (0.065 * seg(p, 0, 0.55)).toFixed(3);
+      z1Watermark.style.opacity = `calc(var(--wm-opacity-p05) * ${seg(p, 0, 0.55).toFixed(3)})`;
       const targetRatio = (currentZone + 1) / b.zones.length;
       z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.12, 0.96))).toFixed(4)})`;
 

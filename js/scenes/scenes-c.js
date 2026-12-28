@@ -260,7 +260,7 @@ export function mountP11(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 920,
     render(p) {
-      watermark.style.opacity = (0.04 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.35), 8);
       rowEls.forEach((row, i) => applyLift(row, seg(p, 0.06 + i * 0.1, 0.42 + i * 0.1), 10));
 
@@ -369,7 +369,7 @@ export function mountP12(sec, ch, _store, motion) {
   motion?.registerBeat(sec, {
     duration: 980,
     render(p) {
-      watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
+      watermark.style.opacity = `calc(var(--wm-opacity) * ${seg(p, 0, 0.5).toFixed(3)})`;
       applyLift(header, seg(p, 0, 0.32), 8);
       applyLift(ganttWrap, seg(p, 0.04, 0.32), 8);
 

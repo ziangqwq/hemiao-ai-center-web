@@ -343,21 +343,18 @@ html[data-motion="off"] .scroll-cue__chev {
   line-height: 0.9;
   letter-spacing: 0.04em;
   color: var(--ink-primary);
-  opacity: 0.048;
+  opacity: var(--wm-opacity, 0.11);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
   z-index: 0;
-}
-html[data-theme="light"] .scene-watermark {
-  opacity: 0.036;
 }
 @media (max-width: 860px) {
   .scene-watermark {
     font-size: clamp(44px, 14vw, 72px);
     top: 18px;
     right: 12px;
-    opacity: 0.034;
+    opacity: 0.075;
   }
 }
 
