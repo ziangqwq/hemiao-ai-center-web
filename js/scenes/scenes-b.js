@@ -1,5 +1,5 @@
 /**
- * scenes-b.js — V8.0.0 Zero-Black-Screen Architectural Beats P06–P09
+ * scenes-b.js — V9.0.0 Zero-Black-Screen Architectural Beats P06–P09
  * - Zero direct rAF / Zero setInterval inside scenes.
  * - Zero-black-screen iron rule: headlines, cards, table rows & prose stay opacity: 1.
  */
@@ -156,7 +156,7 @@ export function mountP06(sec, ch, _store, motion) {
   }
 
   motion?.registerBeat(sec, {
-    duration: 880,
+    duration: 900,
     render(p) {
       watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.38), 8);
@@ -276,7 +276,7 @@ export function mountP07(sec, ch, store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 840,
+    duration: 860,
     render(p) {
       applyLift(header, seg(p, 0, 0.38), 8);
       cardEls.forEach((card, i) => applyLift(card, seg(p, 0.08 + i * 0.12, 0.56 + i * 0.12), 14));
@@ -449,9 +449,15 @@ export function mountP07(sec, ch, store, motion) {
   function closeLab() {
     if (!store.getState().p07ActiveLab) return;
     store.setState({ p07ActiveLab: null });
-    (lastLabTrigger || ctaBtn)?.focus?.({ preventScroll: true });
-    lastLabTrigger = null;
   }
+
+  store.subscribe((next, prev) => {
+    if (prev.p07ActiveLab && !next.p07ActiveLab && lastLabTrigger) {
+      const target = lastLabTrigger;
+      lastLabTrigger = null;
+      target.focus?.({ preventScroll: true });
+    }
+  });
 
   if (labDialog && !labDialog.dataset.bound) {
     labDialog.dataset.bound = 'true';
@@ -556,7 +562,7 @@ export function mountP08(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 920,
+    duration: 940,
     render(p) {
       watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.35), 8);
@@ -633,7 +639,7 @@ export function mountP09(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 860,
+    duration: 880,
     render(p) {
       watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.35), 8);

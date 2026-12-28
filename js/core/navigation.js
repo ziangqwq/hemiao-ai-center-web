@@ -1,13 +1,7 @@
 /**
- * navigation.js — V5.0.0 Dual-Engine Controller (Deck ⇄ Scroll)
- * - V5.0.0: zero rAF (uses queueMicrotask for mode-switch scrollIntoView);
- *   section ticks on the progress hairline; scene play/stop lifecycle
- *   owned by js/core/motion.js
- * - Pure GPU visibility/opacity/translate3d transitions (zero blur)
- * - Fixed Scroll Reveal (threshold: 0.01 + adjacent pre-reveal + 300ms safety net)
- * - Mid-band ScrollSpy (-40% 0px -40% 0px, threshold: 0)
- * - Whisper Bar 3s idle fade (forced 1 on hover/focus-within/drawer/reduced-motion)
- * - Accessible modal inert manager (applies inert to stage, whisperBar AND scrollTopbar)
+ * navigation.js — V9.0.0 Dual-Engine Controller (Atomic 6-Step Vertical Stage ⇄ Scroll)
+ * - Delegates ALL deck-mode stepping, jumps, wheel & touch routing to AtomicStageDirector.
+ * - Includes `.arch-rail` in background `inert` lock and unifies global `Esc` closing.
  */
 
 import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js';
@@ -38,7 +32,6 @@ export function createNavigationEngine({ store, stageEl, motion }) {
   let drawerRows = new Map();
   let railTicks = new Map();
   let lastTriggerEl = null;
-  let exitTimer = null;
   let idleTimer = null;
   let revealSafetyTimer = null;
   let revealObserver = null;
@@ -51,7 +44,7 @@ export function createNavigationEngine({ store, stageEl, motion }) {
      Inert Background Management for Both #chapter-drawer and #p07-lab-dialog
      ------------------------------------------------------------------------ */
   function setBackgroundInert(isInert) {
-    [stageEl, whisperBar, scrollTopbar].forEach((el) => {
+    [stageEl, whisperBar, scrollTopbar, archRail].forEach((el) => {
       if (!el) return;
       if (isInert) el.setAttribute('inert', '');
       else el.removeAttribute('inert');
@@ -217,7 +210,6 @@ export function createNavigationEngine({ store, stageEl, motion }) {
   }
 
   function cleanupDeckStateForScroll() {
-    clearTimeout(exitTimer);
     sceneEls.forEach((s) => {
       s.removeAttribute('inert');
       s.removeAttribute('data-state');
@@ -231,32 +223,18 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     const dir = nextIdx >= prevIdx ? 1 : -1;
     html.style.setProperty('--nav-dir', String(dir));
 
-    clearTimeout(exitTimer);
     sceneEls.forEach((s) => {
       const id = s.dataset.chapter;
+      s.removeAttribute('data-state');
       if (id === nextId) {
-        s.removeAttribute('data-state');
         s.setAttribute('data-active', 'true');
         s.removeAttribute('inert');
         s.classList.add('is-revealed');
-      } else if (id === prevId && prevId !== nextId) {
-        s.setAttribute('data-active', 'false');
-        s.setAttribute('data-state', 'exit');
-        s.setAttribute('inert', '');
       } else {
         s.setAttribute('data-active', 'false');
-        s.removeAttribute('data-state');
         s.setAttribute('inert', '');
       }
     });
-
-    exitTimer = setTimeout(() => {
-      sceneEls.forEach((s) => {
-        if (s.dataset.chapter !== store.getState().activeChapter) {
-          s.removeAttribute('data-state');
-        }
-      });
-    }, 340);
   }
 
   function updateHUD(state) {
@@ -521,6 +499,9 @@ export function createNavigationEngine({ store, stageEl, motion }) {
         if (store.getState().drawerOpen) {
           e.preventDefault();
           closeDrawer();
+        } else if (store.getState().p07ActiveLab) {
+          e.preventDefault();
+          store.setState({ p07ActiveLab: null });
         }
         return;
       }
@@ -603,7 +584,9 @@ export function createNavigationEngine({ store, stageEl, motion }) {
         if (e.target.closest?.('input[type="range"], button, .iso-svg, .p04-svg')) return;
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (Math.abs(dy) > 52 && Math.abs(dy) >= Math.abs(dx) * 1.2) {
+          step(dy < 0 ? 1 : -1);
+        } else if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
           step(dx < 0 ? 1 : -1);
         }
       },

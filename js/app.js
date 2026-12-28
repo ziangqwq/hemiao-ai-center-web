@@ -1,5 +1,5 @@
 /**
- * app.js — V5.0.0 Zero-Dependency Bootstrap (+ Living Motion Director)
+ * app.js — V9.0.0 Zero-Dependency Bootstrap (Atomic 6-Step Vertical Stage)
  */
 
 import { CHAPTERS } from './data/chapters.js';
@@ -33,7 +33,8 @@ function resolveInitialConfig() {
   const validIds = new Set(CHAPTERS.map((c) => c.id));
 
   const paramMode = params.get('mode');
-  const mode = paramMode === 'deck' || paramMode === 'scroll'
+  const explicitMode = paramMode === 'deck' || paramMode === 'scroll';
+  const mode = explicitMode
     ? paramMode
     : window.innerWidth <= 860
       ? 'scroll'
@@ -47,21 +48,27 @@ function resolveInitialConfig() {
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
-  return { mode, theme, activeChapter, reducedMotion, motionMode: resolveMotionMode() };
+  return { mode, explicitMode, theme, activeChapter, reducedMotion, motionMode: resolveMotionMode() };
 }
 
 function bootstrap() {
   const stageEl = document.getElementById('exhibition-stage');
   if (!stageEl) return;
 
-  const store = createStore(resolveInitialConfig());
+  const { explicitMode, ...initialState } = resolveInitialConfig();
+  const store = createStore(initialState);
 
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     mq.addEventListener?.('change', (e) => store.setState({ reducedMotion: e.matches }));
   }
 
-  const motion = createMotionDirector({ store, stageEl });
+  const trackEl = document.createElement('div');
+  trackEl.className = 'stage-track';
+  trackEl.dataset.stageTrack = '';
+  stageEl.appendChild(trackEl);
+
+  const motion = createMotionDirector({ store, stageEl, trackEl, explicitMode });
 
   CHAPTERS.forEach((chapter) => {
     const sec = document.createElement('section');
@@ -69,7 +76,7 @@ function bootstrap() {
     sec.className = `scene scene--${chapter.id}`;
     sec.dataset.chapter = chapter.id;
     sec.setAttribute('aria-label', `P${String(chapter.index).padStart(2, '0')} ${chapter.sectionTitle}：${chapter.headline || chapter.title}`);
-    stageEl.appendChild(sec);
+    trackEl.appendChild(sec);
 
     const mounter = MOUNTERS[chapter.id];
     if (typeof mounter === 'function') {
@@ -77,7 +84,7 @@ function bootstrap() {
     }
   });
 
-  const nav = createNavigationEngine({ store, stageEl, motion });
+  const nav = createNavigationEngine({ store, stageEl, trackEl, motion });
   nav.start();
   motion.start();
 }

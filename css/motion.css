@@ -209,7 +209,7 @@ html[data-motion="calm"] [data-lead="focus"] > * {
   opacity: 1 !important;
 }
 
-/* Subtle V7.0.0 beat progress micro-bar (2px bottom edge during lock-and-play) */
+/* V9.0.0 bidirectional beat progress micro-bar (2px bottom edge, zero transform transition) */
 .beat-progress-bar {
   position: absolute;
   left: 0;
@@ -222,7 +222,7 @@ html[data-motion="calm"] [data-lead="focus"] > * {
   opacity: 0;
   pointer-events: none;
   z-index: 20;
-  transition: opacity 220ms ease;
+  transition: opacity 180ms ease;
 }
 
 /* Oversized low-opacity architectural watermark echoing 02 CLASSROOM */

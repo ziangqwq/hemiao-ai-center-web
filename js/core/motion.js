@@ -1,5 +1,5 @@
 /**
- * motion.js — V8.0.0 FixedBeatStageDirector (Desktop Zero-Inertia Stepping × Mobile Lock-Free Scroll)
+ * motion.js — V9.0.0 AtomicStageDirector (Zero-Lag 6-Step Atomic Vertical Stage)
  *
  * Architecture
  * 1. Single on-demand requestAnimationFrame loop:
@@ -7,38 +7,53 @@
  *    - Calls cancelAnimationFrame immediately once activeTweens.size === 0
  *      → guarantees IDLE_RAF_CALLS_600MS === 0 at rest.
  * 2. Desktop `deck` mode (default > 860px):
- *    - Root viewport is locked to 100dvh with overflow: hidden (zero native scrollbar, zero OS inertia).
- *    - FixedBeatStageDirector owns wheel (`{ passive: false }`), keyboard & Whisper Prev/Next steps:
- *        • 1 swipe / wheel = strictly 1 beat.
- *        • phase === 'playing': swallows ALL wheel / key / touch events (no queuing, no speeding up).
- *        • phase === 'tail-guard': requires BOTH >= 180ms quiet buffer AND inertia decay
- *          (gap > 120ms silence OR clear new flick wave peak) before returning to 'idle'.
- *        • P05 seamlessly embeds 6 sub-steps (01→06 top→bottom wave 760ms; 06→01 bottom→top 720ms).
- *    - Zero-black-screen iron rule: text / headers / cards are NEVER hidden at p === 0;
- *      only graphic / SVG / data layers animate smoothly from 0 → 1.
+ *    - Root viewport locked to 100dvh, overflow: hidden (`scrollHeight === innerHeight`).
+ *    - 14 scenes stacked vertically inside `.stage-track` sliding via single GPU property:
+ *        `transform: translate3d(0, calc(var(--stage-index) * -100dvh), 0)`
+ *    - Monotonic `epoch` guard cancels stale rAF / timers / WAAPI callbacks on interrupt.
+ *    - Strict 6-step atomic flow:
+ *        1. PREPARE   — reset target graphic layer to progress=0 (text ALWAYS opacity: 1!)
+ *        2. SLIDING   — 380ms cubic-bezier(0.22, 1, 0.36, 1) vertical GPU slide
+ *        3. SETTLED   — 100ms hold at rest showing title + 0% initial graphic
+ *        4. ANIMATING — fixed-speed 0→1 play (800–1050ms fwd / ~0.8x rev) + bidirectional bar
+ *        5. UNLOCK    — 0ms fixed delay! Returns to IDLE on the EXACT frame progress reaches 1.
+ *                       Non-extending <= 70ms trackpad residual-wave filter ONLY ignores
+ *                       strictly decaying same-direction micro-events (<45ms gap, <18 |deltaY|).
+ *        6. IDLE      — immediately ready for next input.
+ *    - Bidirectional `.beat-progress-bar` (`transform-origin: left center`):
+ *        • Forward: scaleX 0 → 1
+ *        • Reverse: scaleX 1 → 0 (shrinks smoothly right-to-left)
+ *    - Self-healing: visibilitychange / blur / resize / Esc / drawer / dialog + 2200ms watchdog.
  * 3. Mobile `scroll` mode (≤ 860px default) & optional `?mode=scroll`:
- *    - 100% pure native lock-free scroll (ZERO wheel/touchmove preventDefault, ZERO smoothScrollToY).
- *    - IntersectionObserver (threshold: 0.15) triggers graphic beats independently without blocking.
- *    - P05 switches zones locally via dots / model click / pill without hijacking vertical scroll.
+ *    - 100% pure native lock-free scroll (ZERO wheel/touchmove preventDefault).
+ *    - Offscreen beats start at progress=0 (text opacity: 1); IntersectionObserver (0.30)
+ *      plays each beat independently from 0 → 1 on entry and resets when scrolled far out.
  * Zero external dependencies; zero rAF / setInterval inside `js/scenes/`.
  */
 
 const VALID_MOTION = new Set(['full', 'calm', 'off']);
 const WAVE_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const MORPH_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const SLIDE_MS = 380;
+const SETTLE_MS = 100;
+const WATCHDOG_MS = 2200;
+const TAIL_HARD_CAP_MS = 70;
+const TAIL_GAP_MS = 45;
+const TAIL_MAX_DELTA = 18;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function resolveMotionMode() {
   const p = new URLSearchParams(window.location.search).get('motion');
   return VALID_MOTION.has(p) ? p : 'full';
 }
 
-export function createMotionDirector({ store, stageEl }) {
+export function createMotionDirector({ store, stageEl, trackEl, explicitMode = false }) {
   const html = document.documentElement;
+  const resolvedTrack = trackEl || stageEl.querySelector('[data-stage-track]') || stageEl;
+
   const registry = new Map(); // sec -> { hooks: [], ctx, cycles: [] }
   const playing = new Set();
   const beats = new Map(); // sec -> beat record
@@ -46,6 +61,8 @@ export function createMotionDirector({ store, stageEl }) {
 
   let sceneIO = null;
   let scrollBeatIO = null;
+  const scrollTweens = new Map(); // beat -> active scroll tween
+  let scrollInitialTimer = null;
   let started = false;
 
   // Single on-demand rAF loop
@@ -53,20 +70,28 @@ export function createMotionDirector({ store, stageEl }) {
   let rafId = 0;
   let pausedAt = 0;
 
-  // Desktop `deck` FixedBeatStageDirector state machine
-  // phase: 'idle' | 'playing' | 'tail-guard'
-  let phase = 'idle';
+  // AtomicStageDirector state machine (deck mode)
+  // phase: 'IDLE' | 'PREPARE' | 'SLIDING' | 'SETTLED' | 'ANIMATING'
+  let phase = 'IDLE';
+  let epoch = 0;
   let activeBeatTween = null;
-  let playTimer = null;
-  let tailTimer = null;
-  let tailStartedAt = 0;
+  let stageTimer = null;      // pausable timer for SLIDING / SETTLED
+  let watchdogTimer = null;   // pausable 2200ms safety watchdog
+  let cancelActiveMorph = null; // optional P05 morph cleanup callback
+
+  // Non-extending <= 70ms trackpad inertia tail filter telemetry
+  let unlockAt = 0;
+  let unlockDir = 0;
   let tailLastWheelAt = 0;
   let tailLastAbsDelta = 0;
+  let lastWheelEventAt = 0;
+  let lastWheelAbsDelta = 0;
+  let lastWheelDir = 0;
   let wheelAccum = 0;
   let lastAccumAt = 0;
 
-  // Pending deck navigation meta so reverse lands at p=1 & forward plays 0→1
-  let pendingDeckEntry = null; // { id, playFresh: boolean, p05Step?: number }
+  // Track whether we are mutating store.activeChapter inside AtomicStageDirector
+  let directorOwnsChapterUpdate = false;
 
   /* ------------------------------------------------------------------------
      Mode & State Helpers
@@ -75,8 +100,11 @@ export function createMotionDirector({ store, stageEl }) {
     if (state.reducedMotion) return 'off';
     return state.motionMode || 'full';
   }
+  function isOverlayOpen(state = store.getState()) {
+    return Boolean(state.drawerOpen) || Boolean(state.p07ActiveLab);
+  }
   function isPaused(state = store.getState()) {
-    return Boolean(state.motionPaused) || document.hidden || Boolean(state.drawerOpen) || Boolean(state.p07ActiveLab);
+    return Boolean(state.motionPaused) || document.hidden || isOverlayOpen(state);
   }
   function applyHtmlFlags(state = store.getState()) {
     html.setAttribute('data-motion', effectiveMode(state));
@@ -95,7 +123,82 @@ export function createMotionDirector({ store, stageEl }) {
     return registry.get(sec);
   }
   function sceneEls() {
-    return Array.from(stageEl.querySelectorAll('.scene'));
+    return Array.from(resolvedTrack.querySelectorAll('.scene'));
+  }
+  function currentBeat() {
+    const id = store.getState().activeChapter;
+    return beatList.find((b) => b.id === id) || beatList[0];
+  }
+  function snapTrackToIndex(idx) {
+    resolvedTrack.classList.add('is-instant');
+    resolvedTrack.style.setProperty('--stage-index', String(idx));
+    void resolvedTrack.offsetHeight;
+    resolvedTrack.classList.remove('is-instant');
+  }
+
+  /* ------------------------------------------------------------------------
+     Pausable Stage & Watchdog Timers
+     ------------------------------------------------------------------------ */
+  function createPausableTimer(ms, fn, token) {
+    const rec = {
+      fn,
+      token,
+      remaining: Math.max(0, ms),
+      startedAt: 0,
+      timer: null,
+      cancelled: false,
+    };
+    const arm = () => {
+      if (rec.cancelled || rec.timer !== null || token !== epoch) return;
+      rec.startedAt = performance.now();
+      rec.timer = setTimeout(() => {
+        rec.timer = null;
+        if (rec.cancelled || token !== epoch) return;
+        rec.fn();
+      }, rec.remaining);
+    };
+    rec.pause = () => {
+      if (rec.cancelled || rec.timer === null) return;
+      clearTimeout(rec.timer);
+      rec.timer = null;
+      rec.remaining = Math.max(0, rec.remaining - (performance.now() - rec.startedAt));
+    };
+    rec.resume = () => {
+      if (rec.cancelled || rec.timer !== null || token !== epoch) return;
+      arm();
+    };
+    rec.cancel = () => {
+      rec.cancelled = true;
+      if (rec.timer !== null) {
+        clearTimeout(rec.timer);
+        rec.timer = null;
+      }
+    };
+    if (!Boolean(store.getState().motionPaused) && !document.hidden) {
+      arm();
+    }
+    return rec;
+  }
+
+  function clearStageTimer() {
+    if (stageTimer) {
+      stageTimer.cancel();
+      stageTimer = null;
+    }
+  }
+  function clearWatchdog() {
+    if (watchdogTimer) {
+      watchdogTimer.cancel();
+      watchdogTimer = null;
+    }
+  }
+  function armWatchdog(token, ms = WATCHDOG_MS) {
+    clearWatchdog();
+    watchdogTimer = createPausableTimer(ms, () => {
+      if (token !== epoch) return;
+      watchdogTimer = null;
+      settleAndUnlockNow();
+    }, token);
   }
 
   /* ------------------------------------------------------------------------
@@ -168,22 +271,23 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Beat Registry & Progress Micro-Bar
+     Beat Registry & Bidirectional Progress Micro-Bar
      ------------------------------------------------------------------------ */
-  function showBar(beat, p, visible) {
+  function showBar(beat, scaleVal, visible) {
     if (!beat?.barEl) return;
-    beat.barEl.style.transform = `scaleX(${clamp01(p).toFixed(4)})`;
-    beat.barEl.style.opacity = visible ? '0.72' : '0';
+    beat.barEl.style.transform = `scaleX(${clamp01(scaleVal).toFixed(4)})`;
+    beat.barEl.style.opacity = visible ? '0.84' : '0';
   }
   function hideAllBars() {
     beatList.forEach((b) => { if (b.barEl) b.barEl.style.opacity = '0'; });
   }
-  function setBeatProgress(beat, p, { show = false } = {}) {
+  function setBeatProgress(beat, p, { show = false, dir = 1 } = {}) {
     if (!beat) return;
     const clamped = clamp01(p);
     beat.progress = clamped;
     try { beat.render(clamped); } catch (err) { console.error(err); }
-    showBar(beat, clamped, show);
+    const barScale = dir >= 0 ? clamped : 1 - clamped;
+    showBar(beat, barScale, show);
   }
 
   function registerBeat(sec, cfg = {}) {
@@ -197,8 +301,8 @@ export function createMotionDirector({ store, stageEl }) {
       id: sec.id || sec.dataset.chapter,
       duration: Number(cfg.duration) || 880,
       steps: Number(cfg.steps) || 1,
-      stepDuration: Number(cfg.stepDuration) || 760,
-      reverseStepDuration: Number(cfg.reverseStepDuration) || 720,
+      stepDuration: Number(cfg.stepDuration) || 740,
+      reverseStepDuration: Number(cfg.reverseStepDuration) || 700,
       render: typeof cfg.render === 'function' ? cfg.render : () => {},
       onStep: cfg.onStep || null,
       onStepInstant: cfg.onStepInstant || null,
@@ -211,13 +315,11 @@ export function createMotionDirector({ store, stageEl }) {
     beatList.push(beat);
     sec.dataset.beatReady = 'true';
 
-    // Always render initial graphic cleanly; text stays opacity: 1 permanently
-    if (effectiveMode() === 'off' || store.getState().mode === 'scroll') {
-      setBeatProgress(beat, 1, { show: false });
-    } else if (beat.id === store.getState().activeChapter) {
-      setBeatProgress(beat, 1, { show: false });
+    // Text always stays opacity: 1. Graphics initialize at 0 unless motion=off.
+    if (effectiveMode() === 'off') {
+      setBeatProgress(beat, 1, { show: false, dir: 1 });
     } else {
-      setBeatProgress(beat, 0, { show: false });
+      setBeatProgress(beat, 0, { show: false, dir: 1 });
     }
 
     return {
@@ -226,130 +328,298 @@ export function createMotionDirector({ store, stageEl }) {
       setStepExternal(nextStep) {
         if (beat.steps <= 1) return;
         const clamped = Math.max(0, Math.min(beat.steps - 1, nextStep));
-        if (clamped === beat.step) return;
-        const prev = beat.step;
-        const dir = clamped > prev ? 1 : -1;
-        beat.step = clamped;
-        beat.onStep?.(clamped, prev, dir);
+        if (clamped === beat.step && phase === 'IDLE') return;
+        jumpToP05Step(clamped);
       },
       skip: () => skipCurrentScene(sec),
     };
   }
 
   /* ------------------------------------------------------------------------
-     FixedBeatStageDirector State Machine (Desktop `deck` mode ONLY)
+     Epoch Cancellation & Instant Self-Heal
      ------------------------------------------------------------------------ */
-  function clearStageTimers() {
-    clearTimeout(playTimer);
-    playTimer = null;
-    clearTimeout(tailTimer);
-    tailTimer = null;
-    activeBeatTween?.cancel?.();
-    activeBeatTween = null;
-  }
-
-  function releaseLock() {
-    clearStageTimers();
-    phase = 'idle';
-    wheelAccum = 0;
-    tailLastWheelAt = 0;
-    tailLastAbsDelta = 0;
+  function beginEpoch() {
+    epoch += 1;
+    clearStageTimer();
+    clearWatchdog();
+    if (activeBeatTween) {
+      activeBeatTween.cancel();
+      activeBeatTween = null;
+    }
+    if (cancelActiveMorph) {
+      const fn = cancelActiveMorph;
+      cancelActiveMorph = null;
+      try { fn(); } catch {}
+    }
     hideAllBars();
+    return epoch;
   }
 
-  function enterTailGuard(minQuietMs = 180) {
-    clearTimeout(tailTimer);
-    phase = 'tail-guard';
-    tailStartedAt = performance.now();
+  function armTailFilter(dir) {
+    unlockAt = performance.now();
+    unlockDir = dir >= 0 ? 1 : -1;
+    tailLastWheelAt = lastWheelEventAt;
+    tailLastAbsDelta = lastWheelAbsDelta;
+  }
+
+  function clearTailFilter() {
+    unlockAt = 0;
+    unlockDir = 0;
     tailLastWheelAt = 0;
     tailLastAbsDelta = 0;
-    tailTimer = setTimeout(() => {
-      tailTimer = null;
-      phase = 'idle';
-      wheelAccum = 0;
-      tailLastAbsDelta = 0;
-    }, minQuietMs);
   }
 
-  function lockPlayingFor(ms, { minTailMs = 180 } = {}) {
-    clearTimeout(playTimer);
-    clearTimeout(tailTimer);
-    phase = 'playing';
+  function settleAndUnlockNow() {
+    beginEpoch();
     wheelAccum = 0;
-    playTimer = setTimeout(() => {
-      playTimer = null;
-      enterTailGuard(minTailMs);
-    }, Math.max(0, ms));
+    clearTailFilter();
+    const state = store.getState();
+    const cur = currentBeat();
+    if (state.mode === 'deck' && cur) {
+      snapTrackToIndex(cur.idx);
+      setBeatProgress(cur, 1, { show: false, dir: 1 });
+    }
+    phase = 'IDLE';
+    if (activeTweens.size === 0) sleepLoopNow();
   }
 
-  function currentBeat() {
-    const id = store.getState().activeChapter;
-    return beatList.find((b) => b.id === id) || beatList[0];
+  function clearScrollTweens() {
+    clearTimeout(scrollInitialTimer);
+    scrollInitialTimer = null;
+    scrollTweens.forEach((tw) => tw.cancel());
+    scrollTweens.clear();
   }
 
-  function runSubStep(beat, dir) {
-    const nextStep = beat.step + dir;
-    if (nextStep < 0 || nextStep >= beat.steps) return false;
-    const prevStep = beat.step;
-    const dur = dir > 0 ? beat.stepDuration : beat.reverseStepDuration;
+  /* ------------------------------------------------------------------------
+     6-Step Atomic Transition Pipeline (Desktop `deck` mode)
+     ------------------------------------------------------------------------ */
+  function runAtomicTransition({ targetBeat, dir = 1, instantSlide = false, p05Step = null } = {}) {
+    if (!targetBeat) return false;
+    const d = dir >= 0 ? 1 : -1;
 
-    clearStageTimers();
-    beat.step = nextStep;
-    const barP = (nextStep + 1) / beat.steps;
-    showBar(beat, barP, true);
-    beat.onStep?.(nextStep, prevStep, dir);
+    // High-priority jump while paused cleanly unpauses first
+    if (store.getState().motionPaused) {
+      store.setState({ motionPaused: false });
+    }
 
-    phase = 'playing';
-    playTimer = setTimeout(() => {
-      playTimer = null;
-      showBar(beat, barP, false);
-      enterTailGuard(180);
-    }, dur);
+    const token = beginEpoch();
+    clearTailFilter();
+    wheelAccum = 0;
+    phase = 'PREPARE';
+
+    const mode = effectiveMode();
+    if (targetBeat.steps > 1 && typeof p05Step === 'number') {
+      targetBeat.step = Math.max(0, Math.min(targetBeat.steps - 1, p05Step));
+      targetBeat.onStepInstant?.(targetBeat.step);
+    }
+
+    // Reduced-motion / motion=off: snap instantaneously & unlock
+    if (mode === 'off') {
+      snapTrackToIndex(targetBeat.idx);
+      directorOwnsChapterUpdate = true;
+      store.setState({ activeChapter: targetBeat.id, direction: d });
+      directorOwnsChapterUpdate = false;
+      sceneEls().forEach((s) => { if (s !== targetBeat.sec) stopScene(s); });
+      playScene(targetBeat.sec);
+      setBeatProgress(targetBeat, 1, { show: false, dir: d });
+      phase = 'IDLE';
+      return true;
+    }
+
+    // Step 1 — PREPARE: reset target graphics to 0% (title/body remain opacity: 1!)
+    setBeatProgress(targetBeat, 0, { show: false, dir: d });
+    showBar(targetBeat, d >= 0 ? 0 : 1, false);
+    armWatchdog(token, WATCHDOG_MS);
+
+    if (instantSlide) {
+      snapTrackToIndex(targetBeat.idx);
+    }
+
+    // Sync HUD / activeChapter / aria-current without re-entering playScene
+    directorOwnsChapterUpdate = true;
+    store.setState({ activeChapter: targetBeat.id, direction: d });
+    directorOwnsChapterUpdate = false;
+
+    const enterAnimating = () => {
+      if (token !== epoch) return;
+      // Step 4 — ANIMATING (fixed speed 0% → 100%, bidirectional progress bar)
+      phase = 'ANIMATING';
+      const animDur = d >= 0 ? targetBeat.duration : Math.round(targetBeat.duration * 0.8);
+      showBar(targetBeat, d >= 0 ? 0 : 1, true);
+
+      activeBeatTween = tween({
+        from: 0,
+        to: 1,
+        duration: animDur,
+        ease: easeOutCubic,
+        onUpdate(val, rawT) {
+          if (token !== epoch) return;
+          targetBeat.progress = val;
+          try { targetBeat.render(val); } catch (err) { console.error(err); }
+          showBar(targetBeat, d >= 0 ? rawT : 1 - rawT, true);
+        },
+        onDone() {
+          if (token !== epoch) return;
+          activeBeatTween = null;
+          targetBeat.progress = 1;
+          try { targetBeat.render(1); } catch (err) { console.error(err); }
+          showBar(targetBeat, d >= 0 ? 1 : 0, false);
+          // Step 5 — 0ms fixed delay! Unlock immediately on completion frame!
+          clearWatchdog();
+          phase = 'IDLE';
+          armTailFilter(d);
+          // Step 6 — IDLE
+        },
+      });
+    };
+
+    const enterSettled = () => {
+      if (token !== epoch) return;
+      // Step 3 — SETTLED (100ms hold showing title + 0% graphic)
+      phase = 'SETTLED';
+      sceneEls().forEach((s) => { if (s !== targetBeat.sec) stopScene(s); });
+      playScene(targetBeat.sec);
+      setBeatProgress(targetBeat, 0, { show: false, dir: d });
+      stageTimer = createPausableTimer(SETTLE_MS, () => {
+        stageTimer = null;
+        enterAnimating();
+      }, token);
+    };
+
+    if (instantSlide) {
+      enterSettled();
+    } else {
+      // Step 2 — SLIDING (380ms GPU vertical translate3d)
+      phase = 'SLIDING';
+      resolvedTrack.style.setProperty('--stage-index', String(targetBeat.idx));
+      stageTimer = createPausableTimer(SLIDE_MS, () => {
+        stageTimer = null;
+        enterSettled();
+      }, token);
+    }
+
     return true;
+  }
+
+  /* ------------------------------------------------------------------------
+     P05 Internal Bidirectional Sub-Step Transition
+     ------------------------------------------------------------------------ */
+  function runSubStep(beat, nextStep, dir) {
+    if (!beat || beat.steps <= 1) return false;
+    const clamped = Math.max(0, Math.min(beat.steps - 1, nextStep));
+    const prevStep = beat.step;
+    if (clamped === prevStep && phase === 'IDLE') return false;
+
+    if (store.getState().motionPaused) {
+      store.setState({ motionPaused: false });
+    }
+
+    const d = dir >= 0 ? 1 : -1;
+    const token = beginEpoch();
+    clearTailFilter();
+    wheelAccum = 0;
+
+    // Ensure P05 scene is active and entrance settled cleanly before morphing
+    setBeatProgress(beat, 1, { show: false, dir: d });
+    if (!playing.has(beat.sec)) playScene(beat.sec);
+
+    beat.step = clamped;
+    const mode = effectiveMode();
+    if (mode === 'off') {
+      beat.onStepInstant?.(clamped);
+      phase = 'IDLE';
+      return true;
+    }
+
+    const dur = d >= 0 ? beat.stepDuration : beat.reverseStepDuration;
+    phase = 'ANIMATING';
+    armWatchdog(token, WATCHDOG_MS);
+    showBar(beat, d >= 0 ? 0 : 1, true);
+
+    try {
+      const morphHandle = beat.onStep?.(clamped, prevStep, d, () => token !== epoch);
+      if (morphHandle && typeof morphHandle.cancel === 'function') {
+        cancelActiveMorph = () => morphHandle.cancel();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+
+    activeBeatTween = tween({
+      from: 0,
+      to: 1,
+      duration: dur,
+      ease: (t) => t, // linear sync with bidirectional progress bar
+      onUpdate(_val, rawT) {
+        if (token !== epoch) return;
+        showBar(beat, d >= 0 ? rawT : 1 - rawT, true);
+      },
+      onDone() {
+        if (token !== epoch) return;
+        activeBeatTween = null;
+        cancelActiveMorph = null;
+        showBar(beat, d >= 0 ? 1 : 0, false);
+        clearWatchdog();
+        phase = 'IDLE';
+        armTailFilter(d);
+      },
+    });
+    return true;
+  }
+
+  function jumpToP05Step(nextStep) {
+    const beat = beatList.find((b) => b.steps > 1);
+    if (!beat) return;
+    const state = store.getState();
+    const clamped = Math.max(0, Math.min(beat.steps - 1, nextStep));
+    const dir = clamped >= beat.step ? 1 : -1;
+
+    if (state.mode !== 'deck') {
+      const prev = beat.step;
+      if (clamped === prev) return;
+      beat.step = clamped;
+      beat.onStep?.(clamped, prev, dir, () => false);
+      return;
+    }
+
+    // If not currently on P05, jump directly to P05 at requested step
+    if (state.activeChapter !== beat.id) {
+      runAtomicTransition({ targetBeat: beat, dir: 1, instantSlide: false, p05Step: clamped });
+      return;
+    }
+    runSubStep(beat, clamped, dir);
   }
 
   function stepBeat(dir) {
     const state = store.getState();
     const beat = currentBeat();
     if (!beat) return false;
+    const d = dir > 0 ? 1 : -1;
 
     if (state.mode !== 'deck') {
-      const nextIdx = Math.max(0, Math.min(beatList.length - 1, beat.idx + (dir > 0 ? 1 : -1)));
+      const nextIdx = Math.max(0, Math.min(beatList.length - 1, beat.idx + d));
       if (nextIdx !== beat.idx) jumpToChapter(beatList[nextIdx].id);
       return true;
     }
 
     if (isPaused(state)) return false;
-    if (phase !== 'idle') return false; // Strictly swallow while playing / tail-guard!
+    if (phase !== 'IDLE') return false; // Steps 1–4 strictly swallow all extra input
 
-    const d = dir > 0 ? 1 : -1;
-
-    // 1. Inside P05 multi-step sub-stage
+    // 1. P05 internal 6-zone bidirectional sub-steps
     if (d > 0 && beat.steps > 1 && beat.step < beat.steps - 1) {
-      return runSubStep(beat, +1);
+      return runSubStep(beat, beat.step + 1, +1);
     }
     if (d < 0 && beat.steps > 1 && beat.step > 0) {
-      return runSubStep(beat, -1);
+      return runSubStep(beat, beat.step - 1, -1);
     }
 
-    // 2. Scene-to-scene fixed-speed stepping
+    // 2. Scene-to-scene atomic 6-step vertical slide
     const nextIdx = beat.idx + d;
     if (nextIdx < 0 || nextIdx >= beatList.length) return false;
 
     const targetBeat = beatList[nextIdx];
-    const mode = effectiveMode(state);
-
-    // Zero-black-screen rule:
-    // • Stepping forward plays the target graphic beat 0→1 at fixed golden duration (P05 enters 01/06).
-    // • Stepping backward lands cleanly on previous scene at p=1 (P05 enters 06/06!), brief 320ms lock.
-    pendingDeckEntry = d > 0
-      ? { id: targetBeat.id, playFresh: mode !== 'off', p05Step: targetBeat.steps > 1 ? 0 : undefined }
-      : { id: targetBeat.id, playFresh: false, p05Step: targetBeat.steps > 1 ? targetBeat.steps - 1 : undefined };
-
-    const lockDur = mode === 'off' ? 60 : (d > 0 ? targetBeat.duration : 320);
-    lockPlayingFor(lockDur, { minTailMs: 180 });
-    store.setState({ activeChapter: targetBeat.id, direction: d });
-    return true;
+    const p05Step = targetBeat.steps > 1 ? (d > 0 ? 0 : targetBeat.steps - 1) : null;
+    return runAtomicTransition({ targetBeat, dir: d, instantSlide: false, p05Step });
   }
 
   function jumpToChapter(chapterId) {
@@ -360,18 +630,13 @@ export function createMotionDirector({ store, stageEl }) {
     const dir = targetIdx >= curIdx ? 1 : -1;
     const targetBeat = beatList[targetIdx];
 
-    releaseLock();
-
     if (state.mode === 'deck') {
-      pendingDeckEntry = {
-        id: chapterId,
-        playFresh: effectiveMode(state) !== 'off',
-        p05Step: targetBeat.steps > 1 ? 0 : undefined,
-      };
-      store.setState({ activeChapter: chapterId, direction: dir });
+      const p05Step = targetBeat.steps > 1 ? 0 : null;
+      runAtomicTransition({ targetBeat, dir, instantSlide: false, p05Step });
     } else {
+      clearScrollTweens();
       store.setState({ activeChapter: chapterId, direction: dir });
-      setBeatProgress(targetBeat, 1, { show: false });
+      setBeatProgress(targetBeat, 1, { show: false, dir: 1 });
       targetBeat.sec.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
   }
@@ -379,15 +644,15 @@ export function createMotionDirector({ store, stageEl }) {
   function skipCurrentScene(sec) {
     const beat = beats.get(sec);
     if (!beat) return;
-    releaseLock();
+    const nextIdx = beat.idx + 1;
     if (beat.steps > 1) {
       beat.step = beat.steps - 1;
       beat.onStepInstant?.(beat.step);
     }
-    setBeatProgress(beat, 1, { show: false });
-    const nextIdx = beat.idx + 1;
     if (nextIdx < beatList.length) {
       jumpToChapter(beatList[nextIdx].id);
+    } else {
+      settleAndUnlockNow();
     }
   }
 
@@ -399,12 +664,12 @@ export function createMotionDirector({ store, stageEl }) {
     const anims = new Set();
     const tweens = new Set();
     const stopCallbacks = new Set();
-    let paused = isPaused();
+    let paused = Boolean(store.getState().motionPaused) || document.hidden;
     let disposed = false;
 
     function scheduleLater(entry) {
       if (disposed) return;
-      entry.startedAt = Date.now();
+      entry.startedAt = performance.now();
       entry.timer = setTimeout(() => {
         entry.timer = null;
         laterEntries.delete(entry);
@@ -466,7 +731,7 @@ export function createMotionDirector({ store, stageEl }) {
       _pause() {
         if (paused || disposed) return;
         paused = true;
-        const now = Date.now();
+        const now = performance.now();
         laterEntries.forEach((entry) => {
           if (entry.timer !== null) {
             clearTimeout(entry.timer);
@@ -510,6 +775,7 @@ export function createMotionDirector({ store, stageEl }) {
       duration = 400,
       easing = WAVE_EASE,
       dir = 1,
+      isStale = () => false,
       onFinish,
     } = opts;
 
@@ -519,14 +785,18 @@ export function createMotionDirector({ store, stageEl }) {
       untrack: () => {},
     };
 
-    if (animTarget.mode === 'off' || !cEl) {
+    const resetCurtain = () => {
       if (cEl) {
         cEl.classList.remove('is-reverse');
         cEl.style.transform = 'translate3d(0, -118%, 0)';
       }
       if (wavePrimaryEl) wavePrimaryEl.style.transform = '';
       if (waveSecondaryEl) waveSecondaryEl.style.transform = '';
-      onFinish?.();
+    };
+
+    if (animTarget.mode === 'off' || !cEl) {
+      resetCurtain();
+      if (!isStale()) onFinish?.();
       return [];
     }
 
@@ -566,17 +836,14 @@ export function createMotionDirector({ store, stageEl }) {
     const handles = [aMain, aWave1, aWave2].filter(Boolean);
     if (aMain) {
       aMain.addEventListener('finish', () => {
-        onFinish?.();
+        if (!isStale()) onFinish?.();
         handles.forEach((a) => {
           try { a.cancel(); } catch {}
           animTarget.untrack?.(a);
         });
-        cEl.classList.remove('is-reverse');
-        cEl.style.transform = 'translate3d(0, -118%, 0)';
-        if (wavePrimaryEl) wavePrimaryEl.style.transform = '';
-        if (waveSecondaryEl) waveSecondaryEl.style.transform = '';
+        resetCurtain();
       }, { once: true });
-    } else {
+    } else if (!isStale()) {
       onFinish?.();
     }
     return handles;
@@ -595,14 +862,15 @@ export function createMotionDirector({ store, stageEl }) {
       curtainOpts,
       onSwapContent,
       dir = 1,
+      isStale = () => false,
     } = opts;
 
     const sign = dir >= 0 ? 1 : -1;
 
     const clearInlineStyles = () => {
       if (p05Stage) p05Stage.removeAttribute('data-p05-transition');
-      if (outgoingEl) { outgoingEl.style.transform = ''; outgoingEl.style.opacity = ''; }
-      if (incomingEl) { incomingEl.style.transform = ''; incomingEl.style.opacity = ''; }
+      if (outgoingEl) { outgoingEl.style.transform = ''; outgoingEl.style.opacity = '0'; }
+      if (incomingEl) { incomingEl.style.transform = ''; incomingEl.style.opacity = '1'; }
       if (z3TrackEl) { z3TrackEl.style.transform = ''; z3TrackEl.style.opacity = ''; }
       z5Shards.forEach((sh) => { if (sh) { sh.style.transform = ''; sh.style.opacity = ''; } });
       if (leftTitleEl) { leftTitleEl.style.clipPath = ''; leftTitleEl.style.opacity = '1'; }
@@ -616,18 +884,22 @@ export function createMotionDirector({ store, stageEl }) {
 
     const mode = ctx ? ctx.mode : effectiveMode();
     if (mode === 'off') {
-      curtainOpts?.onFinish?.();
-      onSwapContent?.();
+      if (!isStale()) {
+        curtainOpts?.onFinish?.();
+        onSwapContent?.();
+      }
       clearInlineStyles();
       return { cancel: clearInlineStyles };
     }
 
     const transientHandles = new Set();
-    const timers = new Set();
+    const ctxTimers = new Set();
+    const rawTimers = new Set();
     let cancelled = false;
+    const stale = () => cancelled || isStale();
 
     const runAnim = (el, frames, animOpts) => {
-      if (!el || typeof el.animate !== 'function' || cancelled) return null;
+      if (!el || typeof el.animate !== 'function' || stale()) return null;
       const a = ctx?.animate ? ctx.animate(el, frames, animOpts) : el.animate(frames, animOpts);
       if (a) {
         transientHandles.add(a);
@@ -642,13 +914,24 @@ export function createMotionDirector({ store, stageEl }) {
       ctx?.untrack?.(a);
     };
     const schedule = (fn, ms) => {
-      const id = setTimeout(() => { timers.delete(id); if (!cancelled) fn(); }, ms);
-      timers.add(id);
+      if (ctx?.later) {
+        const entry = ctx.later(() => {
+          ctxTimers.delete(entry);
+          if (!stale()) fn();
+        }, ms);
+        if (entry) ctxTimers.add(entry);
+      } else {
+        const id = setTimeout(() => {
+          rawTimers.delete(id);
+          if (!stale()) fn();
+        }, ms);
+        rawTimers.add(id);
+      }
     };
 
     p05Stage?.setAttribute('data-p05-transition', 'wiping');
 
-    // Crisp readability: right panel dips lightly to blur(4px) & opacity >= 0.60 for 140ms only!
+    // Right panel dips softly to blur(4px) & opacity >= 0.60 for 140ms only
     const aRightDip = rightPanelEl
       ? runAnim(
           rightPanelEl,
@@ -665,7 +948,7 @@ export function createMotionDirector({ store, stageEl }) {
       : null;
 
     schedule(() => {
-      const wHandles = waveCurtain(ctx, { ...curtainOpts, dir, duration: 400 });
+      const wHandles = waveCurtain(ctx, { ...curtainOpts, dir, duration: 400, isStale: stale });
       wHandles.forEach((h) => transientHandles.add(h));
 
       if (outgoingEl) {
@@ -717,7 +1000,6 @@ export function createMotionDirector({ store, stageEl }) {
       }
     }, 85);
 
-    // Midline swap (200ms) — sharpens right panel cleanly to opacity:1; filter:none by 420ms
     schedule(() => {
       onSwapContent?.();
       cancelHandle(aRightDip);
@@ -758,14 +1040,16 @@ export function createMotionDirector({ store, stageEl }) {
     schedule(() => {
       Array.from(transientHandles).forEach(cancelHandle);
       clearInlineStyles();
-    }, 680);
+    }, 660);
 
     return {
       cancel() {
         if (cancelled) return;
         cancelled = true;
-        timers.forEach((id) => clearTimeout(id));
-        timers.clear();
+        ctxTimers.forEach((entry) => ctx?.cancelLater?.(entry));
+        ctxTimers.clear();
+        rawTimers.forEach((id) => clearTimeout(id));
+        rawTimers.clear();
         Array.from(transientHandles).forEach(cancelHandle);
         clearInlineStyles();
       },
@@ -773,7 +1057,7 @@ export function createMotionDirector({ store, stageEl }) {
   }
 
   /* ------------------------------------------------------------------------
-     Scene Lifecycle (deck / scroll)
+     Scene Ambient Lifecycle (deck / scroll)
      ------------------------------------------------------------------------ */
   function setBlockFlags(el, on, loop) {
     if (on) {
@@ -800,34 +1084,6 @@ export function createMotionDirector({ store, stageEl }) {
       entry.hooks.forEach((h) => { try { h.onPlay?.(entry.ctx); } catch (err) { console.error(err); } });
     }
     entry.cycles.forEach((c) => c._onScenePlay());
-
-    const beat = beats.get(sec);
-    if (beat && store.getState().mode === 'deck') {
-      const meta = pendingDeckEntry && pendingDeckEntry.id === beat.id ? pendingDeckEntry : null;
-      if (meta) pendingDeckEntry = null;
-
-      if (beat.steps > 1 && meta && typeof meta.p05Step === 'number') {
-        beat.step = meta.p05Step;
-        beat.onStepInstant?.(beat.step);
-      }
-
-      if (mode === 'off' || (meta && meta.playFresh === false)) {
-        setBeatProgress(beat, 1, { show: false });
-      } else {
-        setBeatProgress(beat, 0, { show: true });
-        activeBeatTween = entry.ctx.tween({
-          from: 0,
-          to: 1,
-          duration: beat.duration,
-          ease: easeOutCubic,
-          onUpdate: (v) => setBeatProgress(beat, v, { show: true }),
-          onDone: () => {
-            activeBeatTween = null;
-            setBeatProgress(beat, 1, { show: false });
-          },
-        });
-      }
-    }
   }
 
   function stopScene(sec) {
@@ -847,6 +1103,30 @@ export function createMotionDirector({ store, stageEl }) {
     scrollBeatIO?.disconnect();
     sceneIO = null;
     scrollBeatIO = null;
+    clearScrollTweens();
+  }
+
+  function playScrollBeat(beat, dir = 1) {
+    if (!beat || effectiveMode() === 'off') return;
+    if (scrollTweens.has(beat) || beat.progress >= 0.995) return;
+    const tw = tween({
+      from: beat.progress,
+      to: 1,
+      duration: Math.max(120, Math.round(beat.duration * (1 - beat.progress))),
+      ease: easeOutCubic,
+      onUpdate(val, rawT) {
+        beat.progress = val;
+        try { beat.render(val); } catch (err) { console.error(err); }
+        showBar(beat, dir >= 0 ? rawT : 1 - rawT, false);
+      },
+      onDone() {
+        scrollTweens.delete(beat);
+        beat.progress = 1;
+        try { beat.render(1); } catch (err) { console.error(err); }
+        showBar(beat, 1, false);
+      },
+    });
+    scrollTweens.set(beat, tw);
   }
 
   function setupScrollIO() {
@@ -859,59 +1139,93 @@ export function createMotionDirector({ store, stageEl }) {
     }, { threshold: 0 });
     sceneEls().forEach((s) => sceneIO.observe(s));
 
-    // Lock-free graphic beat observer for scroll mode (both mobile & ?mode=scroll)
+    // Lock-free graphic beat observer for mobile & ?mode=scroll (anti-swallow!)
     scrollBeatIO = new IntersectionObserver((entries) => {
       if (effectiveMode() === 'off' || store.getState().mode !== 'scroll') return;
       entries.forEach((en) => {
         const beat = beats.get(en.target);
         if (!beat) return;
-        if (en.isIntersecting) {
-          if (beat.progress < 0.85) {
-            tween({
-              from: beat.progress,
-              to: 1,
-              duration: beat.duration,
-              ease: easeOutCubic,
-              onUpdate: (v) => setBeatProgress(beat, v, { show: false }),
-            });
+        const vh = window.innerHeight || 844;
+        if (en.isIntersecting && (en.intersectionRatio >= 0.30 || en.intersectionRect.height >= vh * 0.45)) {
+          playScrollBeat(beat, 1);
+        } else if (!en.isIntersecting) {
+          if (en.boundingClientRect.bottom < -40 || en.boundingClientRect.top > vh + 40) {
+            const existing = scrollTweens.get(beat);
+            if (existing) {
+              existing.cancel();
+              scrollTweens.delete(beat);
+            }
+            setBeatProgress(beat, 0, { show: false, dir: 1 });
           }
-        } else if (en.boundingClientRect.top > window.innerHeight + 80) {
-          setBeatProgress(beat, 0, { show: false });
         }
       });
-    }, { threshold: 0.15 });
+    }, { threshold: [0, 0.30] });
     sceneEls().forEach((s) => scrollBeatIO.observe(s));
   }
 
   function syncPlaying() {
     const state = store.getState();
-    releaseLock();
+    beginEpoch();
+    clearTailFilter();
+    phase = 'IDLE';
+
     if (state.mode === 'deck') {
       disconnectIO();
-      const active = stageEl.querySelector(`.scene[data-chapter="${state.activeChapter}"]`);
-      sceneEls().forEach((s) => { if (s !== active) stopScene(s); });
-      if (active) playScene(active);
+      const target = currentBeat();
+      if (!target) return;
+      // Start initial deck scene cleanly: instant snap + 100ms hold + fixed-speed play!
+      runAtomicTransition({
+        targetBeat: target,
+        dir: 1,
+        instantSlide: true,
+        p05Step: target.steps > 1 ? 0 : null,
+      });
     } else {
+      resolvedTrack.style.removeProperty('--stage-index');
       sceneEls().forEach((s) => stopScene(s));
-      // Scroll mode: keep all scenes crisp & visible; never block scrolling
-      beatList.forEach((b) => setBeatProgress(b, 1, { show: false }));
-      setupScrollIO();
+      clearScrollTweens();
+
+      if (effectiveMode(state) === 'off') {
+        beatList.forEach((b) => setBeatProgress(b, 1, { show: false, dir: 1 }));
+      } else {
+        // Keep ALL scenes at progress=0 initially (text stays opacity: 1!)
+        beatList.forEach((b) => setBeatProgress(b, 0, { show: false, dir: 1 }));
+        setupScrollIO();
+        // Auto-play whichever beat is initially in view after a crisp 100ms settle
+        scrollInitialTimer = setTimeout(() => {
+          scrollInitialTimer = null;
+          if (store.getState().mode !== 'scroll' || effectiveMode() === 'off') return;
+          const vh = window.innerHeight || 844;
+          beatList.forEach((b) => {
+            const r = b.sec.getBoundingClientRect();
+            const visH = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+            const ratio = r.height > 0 ? visH / r.height : 0;
+            if (ratio >= 0.30 || visH >= vh * 0.45) {
+              playScrollBeat(b, 1);
+            }
+          });
+        }, SETTLE_MS);
+      }
     }
   }
 
   /* ------------------------------------------------------------------------
-     Pause / Resume
+     Pause / Resume (freezes rAF, WAAPI, ctx.later, stageTimer & watchdog)
      ------------------------------------------------------------------------ */
   function propagatePause() {
     const paused = Boolean(store.getState().motionPaused) || document.hidden;
     if (paused) {
       pausedAt = performance.now();
       sleepLoopNow();
+      stageTimer?.pause();
+      watchdogTimer?.pause();
     } else if (pausedAt) {
       const delta = Math.max(0, performance.now() - pausedAt);
       pausedAt = 0;
       activeTweens.forEach((tw) => { if (tw.start !== null) tw.start += delta; });
       if (activeTweens.size > 0) wakeLoop();
+      stageTimer?.resume();
+      watchdogTimer?.resume();
     }
     registry.forEach((entry) => {
       if (paused) entry.ctx?._pause();
@@ -934,7 +1248,7 @@ export function createMotionDirector({ store, stageEl }) {
     const o = { interval: 3800, startDelay: 1400, roots: [], enabled: () => true, ...opts };
     let timer = null;
     let scenePlaying = false;
-    const canRun = () => scenePlaying && !Boolean(store.getState().motionPaused) && !document.hidden && effectiveMode() === 'full' && o.enabled();
+    const canRun = () => scenePlaying && !Boolean(store.getState().motionPaused) && !document.hidden && !isOverlayOpen() && effectiveMode() === 'full' && o.enabled();
     const clear = () => { clearTimeout(timer); timer = null; };
     const schedule = (delay) => {
       clear();
@@ -964,13 +1278,13 @@ export function createMotionDirector({ store, stageEl }) {
 
   function onDeckWheel(e) {
     const state = store.getState();
-    // Scroll mode (mobile & optional ?mode=scroll): 100% pure native lock-free scroll!
+    // Mobile & optional ?mode=scroll: 100% pure native lock-free scroll!
     if (state.mode !== 'deck') return;
-    if (isPaused(state)) return;
+    if (isOverlayOpen(state)) return;
     const innerScroll = e.target.closest?.('.drawer-panel, [data-allow-scroll]');
     if (innerScroll && innerScroll.scrollHeight > innerScroll.clientHeight) return;
 
-    // Prevent native scroll / browser overscroll bounce completely in deck mode
+    // Eliminate native scroll / overscroll bounce completely in deck mode
     e.preventDefault();
 
     const absY = Math.abs(e.deltaY);
@@ -979,53 +1293,56 @@ export function createMotionDirector({ store, stageEl }) {
     const rawD = absY >= absX ? e.deltaY : e.deltaX;
     if (absD < 1) return;
 
+    const dir = rawD > 0 ? 1 : -1;
     const now = performance.now();
 
-    if (phase === 'playing') {
-      // Strictly swallow ALL wheel events during fixed-speed animation
+    if (Boolean(state.motionPaused) || document.hidden) return;
+
+    // Steps 1–4 strictly swallow ALL wheel events (no queue, no speed-up, no interrupt)
+    if (phase !== 'IDLE') {
+      lastWheelEventAt = now;
+      lastWheelAbsDelta = absD;
+      lastWheelDir = dir;
       return;
     }
 
-    if (phase === 'tail-guard') {
-      const elapsedTail = now - tailStartedAt;
-      const gap = tailLastWheelAt > 0 ? now - tailLastWheelAt : 999;
-      const isNewWavePeak = elapsedTail >= 180 && gap > 0 && absD >= 24 && tailLastAbsDelta > 0 && absD > tailLastAbsDelta * 1.65;
-
-      tailLastWheelAt = now;
-      tailLastAbsDelta = absD;
-
-      if (isNewWavePeak) {
-        clearTimeout(tailTimer);
-        tailTimer = null;
-        phase = 'idle';
-        wheelAccum = 0;
-        stepBeat(rawD > 0 ? 1 : -1);
-        return;
+    // Step 5/6: Non-extending <= 70ms residual-wave filter ONLY ignores strictly
+    // decaying same-direction trackpad inertia tails. NEVER extends `unlockAt`!
+    if (unlockAt > 0) {
+      const sinceUnlock = now - unlockAt;
+      if (sinceUnlock <= TAIL_HARD_CAP_MS) {
+        const gap = tailLastWheelAt > 0 ? now - tailLastWheelAt : 999;
+        const isDecayingResidual =
+          dir === unlockDir &&
+          gap < TAIL_GAP_MS &&
+          absD < TAIL_MAX_DELTA &&
+          tailLastAbsDelta > 0 &&
+          absD < tailLastAbsDelta;
+        if (isDecayingResidual) {
+          tailLastWheelAt = now;
+          tailLastAbsDelta = absD;
+          return;
+        }
       }
-
-      // Push silence unlock timer out so trackpad inertia tails never double-trigger
-      clearTimeout(tailTimer);
-      tailTimer = setTimeout(() => {
-        tailTimer = null;
-        phase = 'idle';
-        wheelAccum = 0;
-        tailLastAbsDelta = 0;
-      }, Math.max(125, 180 - elapsedTail));
-      return;
+      // Anything else (opposite dir, new peak, gap >= 45ms, or > 70ms hard cap): 0ms instant response!
+      clearTailFilter();
     }
 
-    // phase === 'idle'
+    lastWheelEventAt = now;
+    lastWheelAbsDelta = absD;
+    lastWheelDir = dir;
+
     if (now - lastAccumAt > 160) wheelAccum = 0;
     lastAccumAt = now;
     if (absD >= 16) {
       wheelAccum = 0;
-      stepBeat(rawD > 0 ? 1 : -1);
+      stepBeat(dir);
     } else {
       wheelAccum += rawD;
       if (Math.abs(wheelAccum) >= 22) {
-        const dir = wheelAccum > 0 ? 1 : -1;
+        const accDir = wheelAccum > 0 ? 1 : -1;
         wheelAccum = 0;
-        stepBeat(dir);
+        stepBeat(accDir);
       }
     }
   }
@@ -1033,15 +1350,19 @@ export function createMotionDirector({ store, stageEl }) {
   function bind() {
     document.querySelectorAll('[data-action="motion"]').forEach((b) => b.addEventListener('click', togglePause));
 
-    // Wheel handler ONLY acts in deck mode; passive:false is a no-op return in scroll mode
+    // Wheel handler ONLY acts in deck mode; passive:false is a pure no-op return in scroll mode
     window.addEventListener('wheel', onDeckWheel, { passive: false });
 
-    // Global Pause & Escape unlock
+    // Global Pause & Escape self-heal
     window.addEventListener('keydown', (e) => {
       const tag = e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
       if (e.key === 'Escape') {
-        if (phase === 'tail-guard') releaseLock();
+        const st = store.getState();
+        if (!isOverlayOpen(st)) {
+          if (st.motionPaused) store.setState({ motionPaused: false });
+          if (phase !== 'IDLE') settleAndUnlockNow();
+        }
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1051,30 +1372,108 @@ export function createMotionDirector({ store, stageEl }) {
       }
     });
 
+    // Self-healing system events
     document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (phase !== 'IDLE') settleAndUnlockNow();
+        sleepLoopNow();
+      } else {
+        clearTailFilter();
+        if (phase !== 'IDLE') settleAndUnlockNow();
+      }
       applyHtmlFlags();
       propagatePause();
     });
 
+    window.addEventListener('blur', () => {
+      if (store.getState().mode === 'deck' && phase !== 'IDLE') {
+        settleAndUnlockNow();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (store.getState().mode === 'deck' && phase !== 'IDLE') {
+        settleAndUnlockNow();
+      }
+      if (!explicitMode) {
+        const desired = window.innerWidth <= 860 ? 'scroll' : 'deck';
+        if (desired !== store.getState().mode) {
+          store.setState({ mode: desired });
+        }
+      }
+    }, { passive: true });
+
     store.subscribe((next, prev) => {
       const modeChanged = effectiveMode(next) !== effectiveMode(prev);
-      if (next.drawerOpen && !prev.drawerOpen) {
-        releaseLock();
+      const overlayOpened = !isOverlayOpen(prev) && isOverlayOpen(next);
+      const overlayClosed = isOverlayOpen(prev) && !isOverlayOpen(next);
+
+      if (overlayOpened) {
+        settleAndUnlockNow();
+        registry.forEach((entry) => {
+          entry.ctx?._pause();
+          entry.cycles.forEach((c) => c._onPauseChange(true));
+        });
+      } else if (overlayClosed) {
+        clearTailFilter();
+        if (phase !== 'IDLE') settleAndUnlockNow();
+        const stillPaused = Boolean(next.motionPaused) || document.hidden;
+        if (!stillPaused) {
+          registry.forEach((entry) => {
+            entry.ctx?._resume();
+            entry.cycles.forEach((c) => c._onPauseChange(false));
+          });
+        }
       }
+
       if (modeChanged || next.motionPaused !== prev.motionPaused) {
         applyHtmlFlags(next);
         propagatePause();
       }
+
       if (modeChanged || next.mode !== prev.mode) {
         syncPlaying();
         return;
       }
-      if (next.mode === 'deck' && next.activeChapter !== prev.activeChapter) {
-        // Play the incoming scene cleanly immediately (never wait on an opaque curtain)
-        const active = stageEl.querySelector(`.scene[data-chapter="${next.activeChapter}"]`);
-        sceneEls().forEach((s) => { if (s !== active) stopScene(s); });
-        if (active) playScene(active);
+
+      // Only react to external chapter mutations (e.g. hash changes not driven by director)
+      if (!directorOwnsChapterUpdate && next.mode === 'deck' && next.activeChapter !== prev.activeChapter) {
+        const target = beatList.find((b) => b.id === next.activeChapter);
+        if (target) {
+          runAtomicTransition({
+            targetBeat: target,
+            dir: next.direction >= 0 ? 1 : -1,
+            instantSlide: false,
+            p05Step: target.steps > 1 ? 0 : null,
+          });
+        }
       }
+    });
+  }
+
+  function exposeTelemetry() {
+    Object.defineProperty(window, '__HEMIAO_DIRECTOR__', {
+      configurable: true,
+      enumerable: false,
+      value: Object.freeze({
+        getPhase: () => phase,
+        getEpoch: () => epoch,
+        getState: () => ({
+          mode: store.getState().mode,
+          activeChapter: store.getState().activeChapter,
+          motionPaused: store.getState().motionPaused,
+          drawerOpen: store.getState().drawerOpen,
+          p07ActiveLab: store.getState().p07ActiveLab,
+          phase,
+          epoch,
+          rafRunning: rafId !== 0 || activeTweens.size > 0,
+        }),
+        getBeatInfo: (id) => {
+          const b = beatList.find((x) => x.id === id);
+          return b ? { id: b.id, idx: b.idx, progress: b.progress, step: b.step, steps: b.steps } : null;
+        },
+        getRafState: () => ({ rafId, activeTweens: activeTweens.size }),
+      }),
     });
   }
 
@@ -1082,6 +1481,7 @@ export function createMotionDirector({ store, stageEl }) {
     started = true;
     applyHtmlFlags();
     bind();
+    exposeTelemetry();
     syncPlaying();
   }
 
@@ -1091,8 +1491,9 @@ export function createMotionDirector({ store, stageEl }) {
     registerBeat,
     stepBeat,
     jumpToChapter,
+    jumpToP05Step,
     skipCurrentScene,
-    releaseLock,
+    releaseLock: settleAndUnlockNow,
     cycle,
     tween,
     waveCurtain,
@@ -1101,9 +1502,10 @@ export function createMotionDirector({ store, stageEl }) {
     get mode() { return effectiveMode(); },
     get phase() { return phase; },
     getPhase: () => phase,
+    getEpoch: () => epoch,
     getBeatInfo: (id) => {
       const b = beatList.find((x) => x.id === id);
-      return b ? { id: b.id, progress: b.progress, step: b.step, steps: b.steps } : null;
+      return b ? { id: b.id, idx: b.idx, progress: b.progress, step: b.step, steps: b.steps } : null;
     },
     get rafRunning() { return rafId !== 0 || activeTweens.size > 0; },
     isPlaying: (sec) => playing.has(sec),

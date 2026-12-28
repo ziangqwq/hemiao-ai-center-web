@@ -1,5 +1,5 @@
 /**
- * scenes-c.js — V8.0.0 Zero-Black-Screen Architectural Beats P10–P14
+ * scenes-c.js — V9.0.0 Zero-Black-Screen Architectural Beats P10–P14
  * - Zero direct rAF / Zero setInterval inside scenes.
  * - Zero-black-screen iron rule: headlines, rows, cards & closing copy stay opacity: 1.
  */
@@ -147,7 +147,7 @@ export function mountP10(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 840,
+    duration: 860,
     render(p) {
       applyLift(header, seg(p, 0, 0.35), 8);
       colItems.forEach(({ col, drawEls }, i) => {
@@ -258,7 +258,7 @@ export function mountP11(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 900,
+    duration: 920,
     render(p) {
       watermark.style.opacity = (0.04 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.35), 8);
@@ -367,25 +367,29 @@ export function mountP12(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 960,
+    duration: 980,
     render(p) {
       watermark.style.opacity = (0.042 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.32), 8);
       applyLift(ganttWrap, seg(p, 0.04, 0.32), 8);
 
-      const monthFloat = 1 + seg(p, 0.14, 1.0) * 11;
-      const currentMonth = Math.max(1, Math.min(12, Math.round(monthFloat)));
-      const probePct = ((monthFloat - 0.5) / 12) * 100;
+      const monthFloat = seg(p, 0.08, 1.0) * 12;
+      const currentMonth = Math.max(1, Math.min(12, Math.ceil(monthFloat || 1)));
+      const probePct = Math.max(0, (monthFloat - 0.5) / 12) * 100;
+      const probeOp = seg(p, 0.06, 0.16);
 
-      probeTracks.forEach((pt) => { pt.style.transform = `translate3d(${probePct.toFixed(2)}%, 0, 0)`; });
-      mobProgressFill.style.transform = `scaleY(${Math.max(0.083, p).toFixed(3)})`;
+      probeTracks.forEach((pt) => {
+        pt.style.opacity = probeOp.toFixed(3);
+        pt.style.transform = `translate3d(${probePct.toFixed(2)}%, 0, 0)`;
+      });
+      mobProgressFill.style.transform = `scaleY(${p.toFixed(3)})`;
       mTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
       mobMTags.forEach((el, i) => el.setAttribute('data-active', String(i + 1 === currentMonth)));
 
       barEls.forEach(({ el, ph }) => {
         const span = Math.max(1, ph.endMonth - ph.startMonth + 1);
         const localP = clamp01((monthFloat - (ph.startMonth - 1)) / span);
-        el.style.transform = `scaleX(${Math.max(0.06, localP).toFixed(4)})`;
+        el.style.transform = `scaleX(${localP.toFixed(4)})`;
       });
 
       const hits = b.phases.filter((ph) => currentMonth >= ph.startMonth && currentMonth <= ph.endMonth);
@@ -457,7 +461,7 @@ export function mountP13(sec, ch, _store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 860,
+    duration: 880,
     render(p) {
       applyLift(aside, seg(p, 0, 0.38), 8);
       spineLine.style.transform = `scaleY(${easeOut(seg(p, 0.08, 0.78)).toFixed(4)})`;
@@ -521,8 +525,7 @@ export function mountP14(sec, ch, store, motion) {
       className: 'btn-ghost p14-return-btn',
       text: b.returnLabel || '回到首页 ↑',
       onClick: () => {
-        const state = store.getState();
-        if (state.mode === 'scroll') motion?.jumpToChapter('p01');
+        if (motion?.jumpToChapter) motion.jumpToChapter('p01');
         else store.setState({ activeChapter: 'p01', direction: -1 });
       },
     }),
@@ -535,7 +538,7 @@ export function mountP14(sec, ch, store, motion) {
   sec.appendChild(inner);
 
   motion?.registerBeat(sec, {
-    duration: 860,
+    duration: 880,
     render(p) {
       applyLift(kickerEl, seg(p, 0, 0.32), 6);
 

@@ -1,5 +1,5 @@
 /**
- * scenes-a.js — V8.0.0 Zero-Black-Screen Architectural Beats P01–P05
+ * scenes-a.js — V9.0.0 Zero-Black-Screen Architectural Beats P01–P05
  * - Zero direct rAF / Zero setInterval inside scenes.
  * - Zero-black-screen iron rule: headlines, subtitles, rows & prose NEVER drop
  *   below opacity: 1 at p === 0; only graphic / SVG / data layers animate 0→1.
@@ -116,7 +116,7 @@ export function mountP01(sec, ch, store, motion) {
       type: 'button',
       className: 'btn-primary',
       onClick: () => {
-        if (store.getState().mode === 'scroll') motion?.jumpToChapter('p02');
+        if (motion?.jumpToChapter) motion.jumpToChapter(inter.ctaTarget || 'p02');
         else store.setState({ activeChapter: inter.ctaTarget || 'p02' });
       },
     }, [renderTextWithArea(inter.ctaLabel)]),
@@ -217,7 +217,7 @@ export function mountP01(sec, ch, store, motion) {
   syncAnchor(0, false);
 
   motion?.registerBeat(sec, {
-    duration: 820,
+    duration: 840,
     render(p) {
       watermark.style.opacity = (0.048 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(markEl, seg(p, 0, 0.45), 8);
@@ -323,7 +323,7 @@ export function mountP02(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 820,
+    duration: 840,
     render(p) {
       watermark.style.opacity = (0.05 * seg(p, 0, 0.55)).toFixed(3);
       applyLift(header, seg(p, 0, 0.4), 8);
@@ -448,14 +448,19 @@ export function mountP03(sec, ch, _store, motion) {
   sec.append(watermark, inner);
 
   motion?.registerBeat(sec, {
-    duration: 920,
+    duration: 940,
     render(p) {
       watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.38), 8);
       colNodes.forEach((c, i) => applyLift(c, seg(p, 0.05 + i * 0.08, 0.45 + i * 0.08), 10));
 
-      axisLine.style.strokeDashoffset = (1 - easeOut(seg(p, 0.14, 0.42))).toFixed(4);
+      const axisP = easeOut(seg(p, 0.14, 0.42));
+      axisLine.style.opacity = axisP > 0.01 ? '1' : '0';
+      axisLine.style.strokeDashoffset = (1 - axisP).toFixed(4);
       const drawP = easeOut(seg(p, 0.22, 0.72));
+      const curveOp = drawP > 0.01 ? '1' : '0';
+      cyanCurve.style.opacity = curveOp;
+      amberCurve.style.opacity = curveOp;
       cyanCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
       amberCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
       const areaOp = seg(p, 0.36, 0.72).toFixed(3);
@@ -680,7 +685,7 @@ export function mountP04(sec, ch, store, motion) {
   });
 
   motion?.registerBeat(sec, {
-    duration: 960,
+    duration: 980,
     render(p) {
       watermark.style.opacity = (0.045 * seg(p, 0, 0.5)).toFixed(3);
       applyLift(header, seg(p, 0, 0.38), 8);
@@ -936,14 +941,17 @@ export function mountP05(sec, ch, store, motion) {
     renderTextForZone(currentZone);
   }
 
-  function transitionToZone(nextIdx, prevIdx = currentZone, dir = 1) {
+  function transitionToZone(nextIdx, prevIdx = currentZone, dir = 1, isStale = () => false) {
     const clamped = Math.max(0, Math.min(b.zones.length - 1, nextIdx));
-    if (clamped === prevIdx && !activeMorph) return;
+    if (clamped === prevIdx && !activeMorph) return null;
 
     if (activeMorph) { activeMorph.cancel(); activeMorph = null; }
+    // Ensure entrance transform is cleared cleanly before WAAPI morph
+    incomingWrap.style.transform = '';
+    incomingWrap.style.opacity = '1';
     if (motion?.mode === 'off' || !motion?.stageMorph) {
       resetStageCleanly(clamped);
-      return;
+      return null;
     }
 
     outgoingZone = prevIdx;
@@ -958,7 +966,7 @@ export function mountP05(sec, ch, store, motion) {
     outgoingWrap.style.opacity = '1';
     incomingWrap.style.opacity = '0';
 
-    activeMorph = motion.stageMorph(activeCtx, {
+    const morph = motion.stageMorph(activeCtx, {
       stageEl: stage,
       outgoingEl: outgoingWrap,
       incomingEl: incomingWrap,
@@ -968,21 +976,27 @@ export function mountP05(sec, ch, store, motion) {
       leftMetaEls: [zoneBadgeEl, zoneStageTag, leftAreaEl, leftMetaScale],
       rightPanelEl: z6Right,
       dir,
+      isStale,
       curtainOpts: {
         curtainEl: z2Curtain,
         wavePrimaryEl: wavePrimarySvg,
         waveSecondaryEl: waveSecondarySvg,
         duration: 400,
         dir,
+        isStale,
         onFinish() {
+          if (isStale()) return;
           stage.dataset.p05Zone = String(clamped);
           z1Watermark.textContent = nextZoneData.watermark;
         },
       },
       onSwapContent() {
+        if (isStale()) return;
         renderTextForZone(clamped);
       },
     });
+    activeMorph = morph;
+    return morph;
   }
 
   resetStageCleanly(0);
@@ -994,16 +1008,32 @@ export function mountP05(sec, ch, store, motion) {
   beatCtrl = motion?.registerBeat(sec, {
     duration: 780,
     steps: b.zones.length,
-    stepDuration: 760,
-    reverseStepDuration: 720,
+    stepDuration: 740,
+    reverseStepDuration: 700,
     render(p) {
-      applyLift(header, seg(p, 0, 0.4), 8);
-      const e = easeOut(seg(p, 0, 0.72));
-      stage.style.opacity = '1';
-      stage.style.transform = `translate3d(0, ${((1 - e) * 10).toFixed(2)}px, 0)`;
+      applyLift(header, seg(p, 0, 0.36), 8);
+      // Keep left/right prose permanently opacity: 1; animate graphic layer 0→1!
+      z1Watermark.style.opacity = (0.065 * seg(p, 0, 0.55)).toFixed(3);
+      const targetRatio = (currentZone + 1) / b.zones.length;
+      z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.12, 0.96))).toFixed(4)})`;
+
+      if (p >= 0.999) {
+        if (!activeMorph) {
+          incomingWrap.style.opacity = '1';
+          incomingWrap.style.transform = '';
+        }
+        stage.style.opacity = '1';
+        stage.style.transform = '';
+      } else {
+        const me = easeOut(seg(p, 0.06, 0.92));
+        incomingWrap.style.opacity = lerp(0.12, 1, me).toFixed(3);
+        incomingWrap.style.transform = `translate3d(0, ${((1 - me) * 14).toFixed(2)}px, 0) scale(${lerp(0.90, 1, me).toFixed(4)})`;
+        stage.style.opacity = '1';
+        stage.style.transform = '';
+      }
     },
-    onStep(nextStep, prevStep, dir) {
-      transitionToZone(nextStep, prevStep, dir);
+    onStep(nextStep, prevStep, dir, isStale) {
+      return transitionToZone(nextStep, prevStep, dir, isStale);
     },
     onStepInstant(stepIdx) {
       resetStageCleanly(stepIdx);

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   layout.css — V8.0.0 Desktop Zero-Inertia 100dvh Stepping Stage × Mobile
+   layout.css — V9.0.0 Desktop Atomic 6-Step Vertical Stage × Mobile
    Lock-Free Native Scroll, Right-Edge Architectural Index Rail (.arch-rail),
    1px Hairline Progress (scaleX), Whisper Bar & Accessible Modals
    ========================================================================== */
@@ -64,44 +64,48 @@ html[data-mode="deck"] body {
 html[data-mode="deck"] .exhibition-stage {
   position: fixed;
   inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   z-index: 1;
 }
 
+html[data-mode="deck"] .stage-track {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transform: translate3d(0, calc(var(--stage-index, 0) * -100dvh), 0);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-mode="deck"] .stage-track.is-instant,
+html[data-motion="off"] .stage-track {
+  transition: none !important;
+}
+
 html[data-mode="deck"] .scene {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  flex: 0 0 100dvh;
   width: 100vw;
   height: 100vh;
   height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
-  visibility: hidden;
+  opacity: 1;
+  visibility: visible;
   pointer-events: none;
-  transform: translate3d(0, calc(var(--nav-dir, 1) * 24px), 0);
-  transition:
-    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 320ms;
+  transform: none;
+  transition: none;
   overflow: hidden;
 }
 
-html[data-mode="deck"] .scene[data-state="exit"] {
-  opacity: 0;
-  transform: translate3d(0, calc(var(--nav-dir, 1) * -20px), 0);
-}
-
 html[data-mode="deck"] .scene[data-active="true"] {
-  opacity: 1;
-  visibility: visible;
   pointer-events: auto;
-  z-index: 3;
-  transform: translate3d(0, 0, 0);
-  transition:
-    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 0s;
+  z-index: 2;
 }
 
 html[data-mode="deck"] .scene-inner {
@@ -258,6 +262,15 @@ html[data-mode="scroll"] .exhibition-stage {
   position: relative;
   z-index: 1;
   width: 100%;
+}
+
+html[data-mode="scroll"] .stage-track {
+  position: relative;
+  width: 100%;
+  display: block;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto;
 }
 
 html[data-mode="scroll"] .scene {
@@ -1085,6 +1098,12 @@ html[data-mode="deck"] .scene-inner--p05 .scene-header {
   }
   html[data-mode="deck"] .exhibition-stage {
     position: static !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  html[data-mode="deck"] .stage-track {
+    transform: none !important;
+    display: block !important;
   }
   html[data-mode="deck"] .scene {
     position: relative !important;
