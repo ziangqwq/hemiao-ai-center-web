@@ -130,88 +130,88 @@ html[data-theme="dark"] {
 }
 
 /* --------------------------------------------------------------------------
-   ALTERNATE THEME: 青白瓷宣昼 (1:1 aligned with PPTX v3)
+   ALTERNATE THEME: 温润米宣（Warm Parchment · Glare-Free Gallery Album）
    -------------------------------------------------------------------------- */
 html[data-theme="light"] {
   color-scheme: light;
 
-  --bg-canvas: #F3F8F9;
-  --bg-radial: radial-gradient(ellipse 72% 55% at 50% 0%, rgba(14, 107, 119, 0.06), transparent 70%);
-  --surface-elevated: #FFFFFF;
-  --surface-receded: #EBF1F2;
+  --bg-canvas: #F3EDE2;
+  --bg-radial: radial-gradient(ellipse 80% 55% at 50% 0%, rgba(14, 107, 119, 0.055), transparent 72%);
+  --surface-elevated: #FAF6EE;
+  --surface-receded: #E8E0D1;
   --surface-anchor: #0B4650;
-  --surface-hud-solid: #FFFFFF;
-  --surface-hud: rgba(255, 255, 255, 0.90);
+  --surface-hud-solid: #F7F2E8;
+  --surface-hud: rgba(247, 242, 232, 0.90);
 
-  --ink-primary: #112226;
-  --ink-secondary: #374C50;
-  --ink-muted: #4E6266;
-  --ink-faint: #7A8D91;
-  --ink-on-anchor: #FFFFFF;
-  --ink-on-anchor-muted: #D2E4E8;
-  --ink-on-accent: #FFFFFF;
+  --ink-primary: #1C2424;
+  --ink-secondary: #3F4A4A;
+  --ink-muted: #606663;
+  --ink-faint: #878A82;
+  --ink-on-anchor: #F8F5EE;
+  --ink-on-anchor-muted: #D5E2DF;
+  --ink-on-accent: #FAF6EE;
 
   --accent-cyan: #0E6B77;
-  --accent-cyan-text: #0E6B77;
-  --accent-cyan-soft: #E6F2F4;
-  --accent-amber: #D97724;
-  --accent-amber-text: #B45309;
-  --accent-amber-soft: #FDF1E4;
+  --accent-cyan-text: #0B5D68;
+  --accent-cyan-soft: #E3ECE8;
+  --accent-amber: #C96B1C;
+  --accent-amber-text: #9E4A08;
+  --accent-amber-soft: #F4E7D3;
 
   /* 独立朱砂警示红（Hue 0°，仅限 P09/P11） */
-  --alert-red: #B83B3B;
-  --alert-soft: #FBF0F0;
+  --alert-red: #B23636;
+  --alert-soft: #F5E4E1;
 
-  --line-hairline: #D5E2E5;
-  --line-cyan: #9CC7CE;
-  --line-amber: #F2CFA9;
-  --line-alert: #E8C4C4;
-  --focus-ring: 0 0 0 2px #F3F8F9, 0 0 0 4px #0E6B77;
+  --line-hairline: #D9D0BF;
+  --line-cyan: #9EB8B4;
+  --line-amber: #DEC4A2;
+  --line-alert: #DFB8B3;
+  --focus-ring: 0 0 0 2px #F3EDE2, 0 0 0 4px #0E6B77;
 
-  --vignette: radial-gradient(ellipse at center, transparent 66%, rgba(17, 34, 38, 0.04) 100%);
-  --svg-surface: #FFFFFF;
-  --svg-surface-receded: #EBF1F2;
-  --svg-ink: #112226;
-  --svg-muted: #4E6266;
-  --svg-stroke: #C6D6DA;
-  --track-bg: rgba(17, 34, 38, 0.08);
+  --vignette: radial-gradient(ellipse at center, transparent 66%, rgba(28, 36, 36, 0.045) 100%);
+  --svg-surface: #FAF6EE;
+  --svg-surface-receded: #E8E0D1;
+  --svg-ink: #1C2424;
+  --svg-muted: #606663;
+  --svg-stroke: #C8BFB0;
+  --track-bg: rgba(28, 36, 36, 0.08);
 
-  /* P05 Z1/Z2 6大功能区克制色域（Light） */
-  --p05-z0: #F3F8F9;
-  --p05-z1: #EBF4F6;
-  --p05-z2: #EEF2F5;
-  --p05-z3: #ECF4F1;
-  --p05-z4: #F7F3EC;
-  --p05-z5: #F1F3F5;
+  /* P05 Z1/Z2 6大功能区暖米宣色域（Light） */
+  --p05-z0: #F3EDE2;
+  --p05-z1: #EDEBE3;
+  --p05-z2: #EFEAE0;
+  --p05-z3: #E9ECE6;
+  --p05-z4: #F4EADE;
+  --p05-z5: #ECE7DD;
 
-  /* Architectural watermark & glint tokens (V10.0.0) */
-  --wm-opacity: 0.105;
-  --wm-opacity-p05: 0.12;
-  --glint-sheen: rgba(14, 107, 119, 0.16);
-  --glint-cyan: rgba(14, 107, 119, 0.20);
-  --glint-amber: rgba(217, 119, 36, 0.20);
+  /* Architectural watermark & glint tokens (V14.0.0) */
+  --wm-opacity: 0.10;
+  --wm-opacity-p05: 0.115;
+  --glint-sheen: rgba(14, 107, 119, 0.14);
+  --glint-cyan: rgba(14, 107, 119, 0.18);
+  --glint-amber: rgba(201, 107, 28, 0.18);
 
-  /* Kinetic installation surface tokens (V11.0.0) */
-  --shutter-veil: rgba(17, 34, 38, 0.14);
+  /* Kinetic installation surface tokens */
+  --shutter-veil: rgba(28, 36, 36, 0.12);
   --shutter-edge: rgba(14, 107, 119, 0.55);
   --invert-bg: #0B4650;
-  --invert-ink: #FFFFFF;
-  --invert-muted: #C8DCE0;
+  --invert-ink: #F8F5EE;
+  --invert-muted: #D5E2DF;
   --invert-accent: #7EE2EC;
   --invert-amber: #F0A960;
   --laser-core: #0E6B77;
 
-  /* V12.1.0 P01 Morning Light Feathering & Whisper Dock Dynamic Island */
-  --p01-morning-beam: rgba(14, 107, 119, 0.16);
-  --p01-ambient-haze: radial-gradient(ellipse at 54% 46%, rgba(243, 248, 249, 0.04) 0%, rgba(243, 248, 249, 0.34) 100%);
+  /* P01 Morning Light Feathering & Whisper Dock Dynamic Island */
+  --p01-morning-beam: rgba(14, 107, 119, 0.14);
+  --p01-ambient-haze: radial-gradient(ellipse at 54% 46%, rgba(243, 237, 226, 0.04) 0%, rgba(243, 237, 226, 0.34) 100%);
   --dock-liquid-fwd: linear-gradient(90deg, rgba(14, 107, 119, 0.13) 0%, rgba(14, 107, 119, 0.07) 100%);
-  --dock-liquid-rev: linear-gradient(90deg, rgba(217, 119, 36, 0.14) 0%, rgba(217, 119, 36, 0.07) 100%);
+  --dock-liquid-rev: linear-gradient(90deg, rgba(201, 107, 28, 0.14) 0%, rgba(201, 107, 28, 0.07) 100%);
 
-  /* V13.0.0 Full-Bleed Poster P01 & Rotunda Closing P14 */
-  --p01-spec-bg: rgba(243, 248, 249, 0.78);
-  --p01-cinema-feather-x: linear-gradient(90deg, #F3F8F9 0%, #F3F8F9 18%, rgba(243, 248, 249, 0.90) 34%, rgba(243, 248, 249, 0.50) 52%, rgba(243, 248, 249, 0.10) 72%, rgba(243, 248, 249, 0.10) 93%, rgba(243, 248, 249, 0.55) 100%);
-  --p01-cinema-feather-y: linear-gradient(180deg, rgba(243, 248, 249, 0.78) 0%, rgba(243, 248, 249, 0.08) 18%, rgba(243, 248, 249, 0.05) 64%, rgba(243, 248, 249, 0.80) 88%, #F3F8F9 100%);
-  --p14-accent-grad: linear-gradient(90deg, #0E6B77 0%, #B45309 100%);
+  /* Full-Bleed Poster P01 & Rotunda Closing P14 */
+  --p01-spec-bg: rgba(243, 237, 226, 0.84);
+  --p01-cinema-feather-x: linear-gradient(90deg, #F3EDE2 0%, #F3EDE2 18%, rgba(243, 237, 226, 0.92) 34%, rgba(243, 237, 226, 0.52) 52%, rgba(243, 237, 226, 0.12) 72%, rgba(243, 237, 226, 0.12) 93%, rgba(243, 237, 226, 0.62) 100%);
+  --p01-cinema-feather-y: linear-gradient(180deg, rgba(243, 237, 226, 0.80) 0%, rgba(243, 237, 226, 0.08) 18%, rgba(243, 237, 226, 0.05) 64%, rgba(243, 237, 226, 0.84) 88%, #F3EDE2 100%);
+  --p14-accent-grad: linear-gradient(90deg, #0B5D68 0%, #9E4A08 100%);
 }
 
 html {

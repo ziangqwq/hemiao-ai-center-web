@@ -1,14 +1,14 @@
 /**
- * app.js — V9.0.0 Zero-Dependency Bootstrap (Atomic 6-Step Vertical Stage)
+ * app.js — V14.0.0 Zero-Dependency Bootstrap (Viewport-First Mode Self-Healing)
  */
 
-import { CHAPTERS } from './data/chapters.js?v=13.0.0';
-import { createStore } from './core/store.js?v=13.0.0';
-import { createNavigationEngine } from './core/navigation.js?v=13.0.0';
-import { createMotionDirector, resolveMotionMode } from './core/motion.js?v=13.0.0';
-import { mountP01, mountP02, mountP03, mountP04, mountP05 } from './scenes/scenes-a.js?v=13.0.0';
-import { mountP06, mountP07, mountP08, mountP09 } from './scenes/scenes-b.js?v=13.0.0';
-import { mountP10, mountP11, mountP12, mountP13, mountP14 } from './scenes/scenes-c.js?v=13.0.0';
+import { CHAPTERS } from './data/chapters.js?v=14.0.0';
+import { createStore } from './core/store.js?v=14.0.0';
+import { createNavigationEngine } from './core/navigation.js?v=14.0.0';
+import { createMotionDirector, resolveMotionMode } from './core/motion.js?v=14.0.0';
+import { mountP01, mountP02, mountP03, mountP04, mountP05 } from './scenes/scenes-a.js?v=14.0.0';
+import { mountP06, mountP07, mountP08, mountP09 } from './scenes/scenes-b.js?v=14.0.0';
+import { mountP10, mountP11, mountP12, mountP13, mountP14 } from './scenes/scenes-c.js?v=14.0.0';
 
 const MOUNTERS = {
   p01: mountP01,
@@ -33,12 +33,9 @@ function resolveInitialConfig() {
   const validIds = new Set(CHAPTERS.map((c) => c.id));
 
   const paramMode = params.get('mode');
-  const explicitMode = paramMode === 'deck' || paramMode === 'scroll';
-  const mode = explicitMode
-    ? paramMode
-    : window.innerWidth <= 860
-      ? 'scroll'
-      : 'deck';
+  const preferredDesktopMode = paramMode === 'scroll' ? 'scroll' : 'deck';
+  // Viewport-first hard rule: <= 860px ALWAYS runs lock-free scroll mode (even if URL has ?mode=deck)
+  const mode = window.innerWidth <= 860 ? 'scroll' : preferredDesktopMode;
 
   const paramTheme = params.get('theme');
   const theme = paramTheme === 'light' || paramTheme === 'dark' ? paramTheme : 'dark';
@@ -48,14 +45,14 @@ function resolveInitialConfig() {
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 
-  return { mode, explicitMode, theme, activeChapter, reducedMotion, motionMode: resolveMotionMode() };
+  return { mode, preferredDesktopMode, theme, activeChapter, reducedMotion, motionMode: resolveMotionMode() };
 }
 
 function bootstrap() {
   const stageEl = document.getElementById('exhibition-stage');
   if (!stageEl) return;
 
-  const { explicitMode, ...initialState } = resolveInitialConfig();
+  const { preferredDesktopMode, ...initialState } = resolveInitialConfig();
   const store = createStore(initialState);
 
   if (window.matchMedia) {
@@ -68,7 +65,7 @@ function bootstrap() {
   trackEl.dataset.stageTrack = '';
   stageEl.appendChild(trackEl);
 
-  const motion = createMotionDirector({ store, stageEl, trackEl, explicitMode });
+  const motion = createMotionDirector({ store, stageEl, trackEl, preferredDesktopMode });
 
   CHAPTERS.forEach((chapter) => {
     const sec = document.createElement('section');
@@ -84,7 +81,7 @@ function bootstrap() {
     }
   });
 
-  const nav = createNavigationEngine({ store, stageEl, trackEl, motion });
+  const nav = createNavigationEngine({ store, stageEl, trackEl, motion, preferredDesktopMode });
   nav.start();
   motion.start();
 }

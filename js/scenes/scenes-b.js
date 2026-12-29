@@ -15,7 +15,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=13.0.0';
+} from '../core/motion.js?v=14.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -449,7 +449,7 @@ export function mountP07(sec, ch, store, motion) {
       applyLift(header, seg(p, 0, 0.30), 8);
 
       // Stage 1 (0 -> 0.68): Towering 20/64/112px Architectural Plinth Rise (ZERO rotateX!)
-      const startYs = isMobileCached ? [8, 12, 16] : [20, 64, 112];
+      const startYs = isMobileCached ? [0, 0, 0] : [20, 64, 112];
       const wins = [[0.00, 0.42], [0.10, 0.56], [0.20, 0.68]];
       cardEls.forEach((card, i) => {
         const t = seg(p, wins[i][0], wins[i][1]);

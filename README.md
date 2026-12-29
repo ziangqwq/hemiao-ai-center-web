@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V13.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V14.0.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -10,9 +10,17 @@
 
 - **主站入口（桌面默认 6 步原子舞台 / 移动默认无锁长卷）**：https://ziangqwq.github.io/hemiao-ai-center-web/#p01
 - **纯原生无锁自由长卷**：https://ziangqwq.github.io/hemiao-ai-center-web/?mode=scroll&theme=dark#p01
-- **明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
+- **明亮护眼主题（温润米宣 · Warm Parchment）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V14.0.0「温润米宣护眼浅色 × 移动端原生建筑画册重构」升级亮点
+
+- **温润米宣护眼浅色（`html[data-theme="light"]`）**：彻底淘汰冷青白 `#F3F8F9` 与纯白 `#FFFFFF` 刺眼卡片，升级为 `#F3EDE2` 米宣画布 / `#FAF6EE` 柔光象牙米卡片面 / `#E8E0D1` 亚麻米退后区 / `#1C2424` 深暖炭墨（全站零纯白卡片），同步重调 P05 暖米宣 6 色域、`meta[name="theme-color"] = #F3EDE2` 与 P01 浅色封面 `sepia(0.08)` + `rgba(243,237,226,0.14)` 无缝融底。
+- **视口优先模式自愈 & `50px` 移动端吸顶栏**：`<= 860px` 时无论 URL 是否携带 `?mode=deck` 均强制进入无锁自由长卷 `data-mode="scroll"`，跨 `860px` 防抖 `resize` 实时热切换；桌面默认 `deck` 不再主动写入 `?mode=deck`。移动端彻底隐藏 `.whisper-bar`/`.arch-rail`，启用 `50px` `.scroll-topbar`（左章节指示 + 右 3 枚 `40×40px` 纯图标按钮：昼夜/目录/GitHub + `2px` 滚动进度线）。
+- **全 14 幕移动端建筑画册重排 & 满帧零退化**：P01 上下三段式全宽海报（彻底根治窄屏右偏与 5 行碎字）、P05 横向触控 6 区芯片栏（`.p05-mob-chips`）+ 统一底部卡片、P06/P10 全宽纵排、P07 左侧 `4px` 渐进色条进阶卡、P09 键值卡、P12 纵向 5 阶段时间线、P13 隐去桌面游标卡尺、P14 中轴穹顶语义断行，移动端水印压低至 `0.055 / 0.06`。`verify_v14_0.mjs` **`18 / 18 PASS`**，6 幕满帧 **`avg 16.7ms` / `p95 16.7–16.8ms` / `max 16.8ms`**，`instantUnlock: 1ms`，`idleRaf600ms: 0`，全图防缓存 **`?v=14.0.0`**。
 
 ---
 
@@ -131,7 +139,7 @@
 | `G` 或 `M` | 打开 / 关闭四篇汇报目录抽屉（直达任意幕） |
 | `P` | 暂停 / 恢复演播与循环动效（精确冻结剩余进度） |
 | `V` | 切换 **全屏原子舞台（`deck`）** / **无锁自由长卷（`scroll`）** |
-| `T` | 切换 **深黑曜石（`dark`）** / **青白瓷宣昼（`light`）** |
+| `T` | 切换 **深黑曜石（`dark`）** / **温润米宣（`light`）** |
 | `F` | 进入 / 退出浏览器全屏 |
 | `Esc` | 关闭目录/弹窗或立即收尾归位 `IDLE` |
 
@@ -149,5 +157,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v12.0.0）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v14.0.0）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)

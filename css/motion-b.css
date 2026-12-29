@@ -719,10 +719,32 @@ html[data-theme="light"] .p09-gr-seal {
 
 @media (max-width: 980px) { .p06-loop-wrap, .p06-arrow-bridge { display: none; } }
 @media (max-width: 860px) {
-  .p06-roles { grid-template-columns: 1fr; }
+  .p06-track-stage { padding-top: 0; }
+  .p06-rail-track { display: none; }
+  .p06-col--v6 {
+    margin-right: 0;
+    padding: 16px;
+    border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+  }
+  .p06-col--v6:last-child { border-right: 1px solid var(--line-hairline); }
+  .p06-roles { grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
   .p07-rise-wrap { display: none; }
   .p07-ped-slot--primary, .p07-ped-slot--middle, .p07-ped-slot--high { padding-top: 0; padding-bottom: 0; }
   .p07-plinth, .p07-datum-line { display: none; }
-  .p07-ped--primary.p07-card-v6, .p07-ped--middle.p07-card-v6, .p07-ped--high.p07-card-v6 { margin-top: 0; border-radius: var(--radius-md); }
-  .p09-cleave-blade { left: 50%; }
+  .p07-ped--primary.p07-card-v6,
+  .p07-ped--middle.p07-card-v6,
+  .p07-ped--high.p07-card-v6 {
+    margin-top: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+    border: 1px solid var(--line-hairline);
+    border-left-width: 4px;
+  }
+  .p07-ped--primary.p07-card-v6 { border-left-color: var(--accent-cyan); }
+  .p07-ped--middle.p07-card-v6  { border-left-color: var(--accent-cyan-text); }
+  .p07-ped--high.p07-card-v6    { border-left-color: var(--accent-amber); }
+  .p08-promise__text { font-size: 14px; line-height: 1.58; }
+  .p09-cleave-blade { display: none; }
 }

@@ -4,7 +4,7 @@
  * - Includes `.arch-rail` in background `inert` lock and unifies global `Esc` closing.
  */
 
-import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js?v=13.0.0';
+import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js?v=14.0.0';
 
 export function createNavigationEngine({ store, stageEl, motion }) {
   const html = document.documentElement;
@@ -15,6 +15,7 @@ export function createNavigationEngine({ store, stageEl, motion }) {
   const whisperThemeLabel = document.querySelector('[data-whisper-theme-label]');
   const scrollTopbar = document.querySelector('[data-scroll-topbar]');
   const topbarIndicator = document.querySelector('[data-topbar-indicator]');
+  const topbarProgress = document.querySelector('[data-topbar-progress]');
   const prevBtns = document.querySelectorAll('[data-action="prev"]');
   const nextBtns = document.querySelectorAll('[data-action="next"]');
   const modeBtns = document.querySelectorAll('[data-action="mode"]');
@@ -161,7 +162,12 @@ export function createNavigationEngine({ store, stageEl, motion }) {
 
   function syncURL(state) {
     const url = new URL(window.location.href);
-    url.searchParams.set('mode', state.mode);
+    // Clean URL rule: never pollute shared links with ?mode=deck
+    if (window.innerWidth > 860 && state.mode === 'scroll') {
+      url.searchParams.set('mode', 'scroll');
+    } else {
+      url.searchParams.delete('mode');
+    }
     url.searchParams.set('theme', state.theme);
     url.hash = `#${state.activeChapter}`;
     window.history.replaceState(null, '', url.toString());
@@ -170,11 +176,18 @@ export function createNavigationEngine({ store, stageEl, motion }) {
   function updateThemeMeta(theme) {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', theme === 'dark' ? '#080A0D' : '#F3F8F9');
+      themeMeta.setAttribute('content', theme === 'dark' ? '#080A0D' : '#F3EDE2');
     }
     if (whisperThemeLabel) {
       whisperThemeLabel.textContent = theme === 'dark' ? '昼' : '夜';
     }
+  }
+
+  function updateTopbarProgress() {
+    if (!topbarProgress || store.getState().mode !== 'scroll') return;
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+    topbarProgress.style.transform = `scaleX(${ratio.toFixed(4)})`;
   }
 
   function applyThemeAndMode(state, prev) {
@@ -255,8 +268,9 @@ export function createNavigationEngine({ store, stageEl, motion }) {
       whisperIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${actLabel}`;
     }
     if (topbarIndicator) {
-      topbarIndicator.textContent = `P${numStr} / ${CHAPTERS.length}`;
+      topbarIndicator.textContent = `${numStr} / ${CHAPTERS.length} · ${chapter.sectionTitle}`;
     }
+    updateTopbarProgress();
 
     prevBtns.forEach((b) => { b.disabled = idx === 0; });
     nextBtns.forEach((b) => { b.disabled = idx === CHAPTERS.length - 1; });
@@ -410,8 +424,11 @@ export function createNavigationEngine({ store, stageEl, motion }) {
   }
 
   function toggleMode() {
+    if (window.innerWidth <= 860) return;
     const cur = store.getState().mode;
-    store.setState({ mode: cur === 'deck' ? 'scroll' : 'deck' });
+    const next = cur === 'deck' ? 'scroll' : 'deck';
+    motion?.setPreferredDesktopMode?.(next);
+    store.setState({ mode: next });
   }
 
   function toggleTheme() {
@@ -558,11 +575,12 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     // Wake whisper bar on pointer movement (passive, no rAF)
     window.addEventListener('pointermove', wakeWhisper, { passive: true });
 
-    // Scroll safety catch + line-based ScrollSpy (works cleanly with tall pinned stages)
+    // Scroll safety catch + line-based ScrollSpy + topbar reading progress (zero rAF)
     window.addEventListener('scroll', () => {
       if (store.getState().mode === 'scroll') {
         runRevealSafetyNet();
         updateScrollSpyByLine();
+        updateTopbarProgress();
       }
     }, { passive: true });
 

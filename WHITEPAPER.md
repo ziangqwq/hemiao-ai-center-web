@@ -2,8 +2,8 @@
 
 > **文档元信息**
 > - **项目名称**：`hemiao-ai-center-web`（“禾苗智创”青少年AI成长中心交互式 HTML5 数字展厅）
-> - **当前版本**：`v13.0.0`（主题：**「首尾破格 · 全出血映画封面 × 中轴穹顶落幕」**）
-> - **基准版本**：`v12.1.0`（commit `17c53c3`）
+> - **当前版本**：`v14.0.0`（主题：**「温润米宣护眼浅色 × 移动端原生建筑画册重构」**）
+> - **基准版本**：`v13.0.0`（commit `b89186f`）
 > - **发布状态**：已上线（GitHub Pages 静态托管）
 > - **最后更新**：`2026-12-29`
 > - **代码仓库**：https://github.com/ziangqwq/hemiao-ai-center-web
@@ -50,7 +50,8 @@
 | **`v11.1.0`** | `2026-12-28` | 「P04 合环零卡顿修复 + P06/P07 动效重塑 + 全站 60fps 性能优化」（`ca90f1d`） | P04 `C¹` 连续闭环焊合；P06 精密琴键与底部三方电路；P07 液压阶梯拔升；全站 `onPrepare()` 缓存实现 `render(p)` 零布局读取（`21 / 21 PASS`）。 |
 | **`v12.0.0`** | `2026-12-29` | 全站宏观剧场级动效统一（Macro Architectural Theater）（`81bb03e`） | 保留 P02/P03/P12、P05 内部 `01↔06` 波浪与 P08 底部高亮黄标杆不动，将 11 处视觉幕升格为宏观占屏体量 + 高对比色域 + 多区联动剧场级演播；资源防缓存参数覆盖 `index.html` 与全部 11 条 ES Module 子导入（`?v=12.0.1`），`verify_v12_0.mjs` **`23 / 23 PASS`**，11 幕全满帧 `avg 16.4–16.5ms` / `max 16.8ms`。 |
 | **`v12.1.0`** | `2026-12-29` | P01 晨光羽化显影 + P05 开场对角线退隐 + Whisper Dock 灵动岛流光跑道（`17c53c3`） | P01 晨光羽化与 4 角 L 型取景框、P05 对角线仅限开场且内部隐藏、双层分离 Whisper Dock 灵动岛流光跑道取代底缘 `.beat-progress-bar`（`?v=12.1.0`、`17 / 17 PASS`、`instantUnlock: 1ms`、`idleRaf600ms: 0`）。 |
-| **`v13.0.0`** | `2026-12-29` | **「首尾破格 · 全出血映画封面 × 中轴穹顶落幕」（当前版本）** | 保持 P02–P13、`AtomicStageDirector` 与 Whisper Dock 灵动岛 100% 不变：① **P01 重构为 `100vw × 100dvh` 全出血建筑映画海报（`1120ms`）**：彻底删除旧图框/4 枚图钉/字幕条/取景角标，中庭实景右侧 `76%` 全出血铺展并水平/垂直羽化融入主底色；顶部通栏报头（`1px` 中心发丝线展开）+ 超大刊头主标 `禾苗智创 / 青少年 AI 成长中心`（`56×3px` 青琥珀标尺 + 衬线标语）+ 底部全宽 4 格建筑参数铭牌（交错 `2px` 刻度微梁）；宽银幕遮幅条 `easeOutQuad` 退场 + 实景 `scale(1.09→1.00)` 拉远 + 羽化层内 `118deg` 晨光光束斜扫；② **P14 重构为绝对中轴对称建筑穹顶落幕（`1160ms`）**：彻底删除旧左下说明段与偏置弧线，屏幕正中 `(50%, 46%)` 重绘 4 圈同心穹顶环 + 12 枚全年方位刻度 + 十字标尺；`p: 0→0.24` 中轴引力光束天顶坠落，激起双环波与青琥珀渐变底划线（高光裁剪于 `.p14-quote-glint-mask`）；正下方居中 **`64px`** 禾苗图腾破土舒展、双向发丝长线、对称双栏落款与居中 `回到首页 ↑`；③ 全图防缓存升级 **`?v=13.0.0`**（19 处），`verify_v13_0.mjs` **`15 / 15 PASS`**，6 幕满帧 **`avg 16.7ms` / `max 16.8ms`**，`instantUnlock: 0.8ms`，`idleRaf600ms: 0`，中轴偏差 **`≤ 0.02px`**。 |
+| **`v13.0.0`** | `2026-12-29` | 首尾破格 · 全出血映画封面 × 中轴穹顶落幕（`b89186f`） | P01 重构为 `100vw × 100dvh` 全出血建筑映画海报（`1120ms`），P14 重构为绝对中轴对称建筑穹顶落幕（`1160ms`，偏差 `≤ 0.02px`）；`?v=13.0.0`、`15 / 15 PASS`、`avg 16.7ms` / `max 16.8ms`。 |
+| **`v14.0.0`** | `2026-12-29` | **「温润米宣护眼浅色 × 移动端原生建筑画册重构」（当前版本）** | 保持桌面暗色主题、`AtomicStageDirector`、Whisper Dock `343×34px` 与 14 幕核心演播 100% 零退化：① **浅色主题全面换血为「温润米宣（Warm Parchment）」**：`#F3EDE2` 主画布、`#FAF6EE` 柔光象牙米卡片面、`#E8E0D1` 亚麻米退后区、`#1C2424` 深暖炭墨（全站 `light` 零纯白卡片），同步重调 P05 暖米宣 6 色域、`meta[name="theme-color"] = #F3EDE2` 及 P01 浅色封面 `sepia(0.08)` + `rgba(243,237,226,0.14)` 无缝融底；② **视口优先模式自愈**：`window.innerWidth <= 860` 时无论 URL 是否携带 `?mode=deck` 强制进入移动端无锁长卷（`data-mode="scroll"`），跨 `860px` 防抖 `resize` 实时热切换，桌面默认 `deck` 不再向 URL 写入 `?mode=deck`；③ **移动端专属 `50px` 吸顶栏与 14 幕画册重排**：隐藏 `.whisper-bar`/`.arch-rail`，顶栏含左侧实时章节指示、右侧 3 枚 `40×40px` 纯图标按钮（昼夜 / 目录 / GitHub 外链）与 `2px` 进度细线；全 14 幕按 `≤ 860px` 流式重构（P01 上下三段式全宽海报、P05 横向触控 6 区芯片栏与统一信息卡、P06/P10 全宽纵排、P07 三阶色条进阶卡、P09 键值卡、P12 纵向 5 阶段时间线、P13 隐去桌面游标卡尺、P14 中轴穹顶居中），移动端水印压低至 `0.055 / 0.06`；④ 全图防缓存升级 **`?v=14.0.0`**（19 处），`verify_v14_0.mjs` **`18 / 18 PASS`**，6 幕满帧 **`avg 16.7ms` / `p95 16.7–16.8ms` / `max 16.8ms`**，`instantUnlock: 1ms`，`idleRaf600ms: 0`。 |
 
 ### 未来版本记录模板
 
@@ -81,7 +82,7 @@
 
 - **`㎡` 分离渲染铁律**：全站 `1000㎡`、`250㎡`、`200㎡`、`150㎡`、`100㎡` 统一经 `.area-pair` 双 `<span>`（`--font-num` 数字 + `--font-sans` `㎡`）分离渲染。
 
-### 2.3 P01–P14 逐幕宏观剧场级演播索引（V13.0.0）
+### 2.3 P01–P14 逐幕宏观剧场级演播索引（V14.0.0）
 
 | 幕 | 所属篇章 | 正向定速时长（反向 `0.8×`） | 标题结论与宏观剧场级装置要点（文字骨架永久 `opacity: 1` 零黑屏） |
 | :--- | :--- | :--- | :--- |
@@ -118,44 +119,44 @@
 
 ### 3.1 23 语义令牌双主题表
 
-| 序号 | 语义令牌 | `dark`（Apple Keynote Obsidian · 默认） | `light`（青白瓷宣昼 · 1:1 PPTX v3） | 用途与对比度 |
+| 序号 | 语义令牌 | `dark`（Apple Keynote Obsidian · 默认） | `light`（温润米宣 · Warm Parchment） | 用途与对比度 |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | `--bg-canvas` | `#080A0D` | `#F3F8F9` | 全局主画布纯净底色 |
-| 2 | `--bg-radial` | `radial-gradient(..., rgba(14,107,119,0.14), transparent 70%)` | `radial-gradient(..., rgba(14,107,119,0.06), transparent 70%)` | 顶部极微弱静态舞台天光 |
-| 3 | `--surface-elevated` | `#101419` | `#FFFFFF` | 抬升内容面 / 表格 / 抽屉 |
-| 4 | `--surface-receded` | `#0C0F13` | `#EBF1F2` | 退后对比区 / 胶囊底座 |
-| 5 | `--surface-anchor` | `#0B4650` | `#0B4650` | 深墨青结构锚点 |
-| 6 | `--surface-hud` | `rgba(16, 20, 25, 0.84)` | `rgba(255, 255, 255, 0.90)` | Whisper Bar / Topbar |
-| 7 | `--ink-primary` | `#F5F7F8` | `#112226` | 主标题 / 正文（dark **18.6:1** / light **15.3:1**） |
-| 8 | `--ink-secondary` | `#B8C5CA` | `#374C50` | 次级正文（dark **10.9:1** / light **8.48:1**） |
-| 9 | `--ink-muted` | `#84949A` | `#4E6266` | 注释 / 图例 / 表头 |
-| 10 | `--ink-faint` | `#5B6B71` | `#7A8D91` | 纯装饰刻度 / 分隔符号 |
+| 1 | `--bg-canvas` | `#080A0D` | `#F3EDE2` | 全局主画布纯净底色 |
+| 2 | `--bg-radial` | `radial-gradient(..., rgba(14,107,119,0.14), transparent 70%)` | `radial-gradient(..., rgba(14,107,119,0.055), transparent 72%)` | 顶部极微弱静态舞台天光 |
+| 3 | `--surface-elevated` | `#101419` | `#FAF6EE` | 柔光象牙米抬升面 / 表格 / 抽屉（零纯白眩光） |
+| 4 | `--surface-receded` | `#0C0F13` | `#E8E0D1` | 浅亚麻米退后对比区 / 胶囊底座 |
+| 5 | `--surface-anchor` | `#0B4650` | `#0B4650` | 深墨青结构锚点（内文 `#F8F5EE`） |
+| 6 | `--surface-hud` | `rgba(16, 20, 25, 0.84)` | `rgba(247, 242, 232, 0.90)` | Whisper Bar / Topbar（fallback `#F7F2E8`） |
+| 7 | `--ink-primary` | `#F5F7F8` | `#1C2424` | 深暖炭墨主标题/正文（light **> 13.5:1**） |
+| 8 | `--ink-secondary` | `#B8C5CA` | `#3F4A4A` | 次级正文（light **> 7.5:1**） |
+| 9 | `--ink-muted` | `#84949A` | `#606663` | 注释 / 图例 / 表头（light **≥ 5.0:1**） |
+| 10 | `--ink-faint` | `#5B6B71` | `#878A82` | 纯装饰刻度 / 分隔符号 |
 | 11 | `--accent-cyan` | `#3BB8C3` | `#0E6B77` | 矿石青主轨迹与图形 |
-| 12 | `--accent-cyan-text` | `#62D0DA` | `#0E6B77` | 青色高亮文字 / 指标 |
-| 13 | `--accent-cyan-soft` | `rgba(59, 184, 195, 0.11)` | `#E6F2F4` | 青色柔雾底 |
-| 14 | `--accent-amber` | `#E59445` | `#D97724` | 暖铜琥珀主图形 / 轨道 |
-| 15 | `--accent-amber-text` | `#F0A960` | `#B45309` | 小号琥珀文字 |
-| 16 | `--accent-amber-soft` | `rgba(229, 148, 69, 0.12)` | `#FDF1E4` | 暖琥珀柔底 |
-| 17 | `--alert-red` | `#E06363` | `#B83B3B` | 独立朱砂警示红（仅 P09 / P11） |
-| 18 | `--alert-soft` | `rgba(224, 99, 99, 0.09)` | `#FBF0F0` | 浅警示底（仅 P09 / P11） |
-| 19 | `--line-hairline` | `rgba(245, 247, 248, 0.09)` | `#D5E2E5` | `1px` 建筑级发丝分隔线 |
-| 20 | `--line-cyan` | `rgba(98, 208, 218, 0.28)` | `#9CC7CE` | 青色激活态发丝框线 |
-| 21 | `--line-amber` | `rgba(240, 169, 96, 0.30)` | `#F2CFA9` | 琥珀态发丝框线 |
-| 22 | `--line-alert` | `rgba(224, 99, 99, 0.28)` | `#E8C4C4` | 警示态发丝框线（仅 P09 / P11） |
-| 23 | `--focus-ring` | `0 0 0 2px #080A0D, 0 0 0 4px #62D0DA` | `0 0 0 2px #F3F8F9, 0 0 0 4px #0E6B77` | `:focus-visible` 高对比焦点环 |
+| 12 | `--accent-cyan-text` | `#62D0DA` | `#0B5D68` | 青色高亮文字 / 指标 |
+| 13 | `--accent-cyan-soft` | `rgba(59, 184, 195, 0.11)` | `#E3ECE8` | 青色柔雾底 |
+| 14 | `--accent-amber` | `#E59445` | `#C96B1C` | 暖铜琥珀主图形 / 轨道 |
+| 15 | `--accent-amber-text` | `#F0A960` | `#9E4A08` | 小号琥珀文字 |
+| 16 | `--accent-amber-soft` | `rgba(229, 148, 69, 0.12)` | `#F4E7D3` | 暖琥珀柔底 |
+| 17 | `--alert-red` | `#E06363` | `#B23636` | 独立朱砂警示红（仅 P09 / P11） |
+| 18 | `--alert-soft` | `rgba(224, 99, 99, 0.09)` | `#F5E4E1` | 浅警示底（仅 P09 / P11） |
+| 19 | `--line-hairline` | `rgba(245, 247, 248, 0.09)` | `#D9D0BF` | `1px` 暖石建筑级发丝分隔线 |
+| 20 | `--line-cyan` | `rgba(98, 208, 218, 0.28)` | `#9EB8B4` | 青色激活态发丝框线 |
+| 21 | `--line-amber` | `rgba(240, 169, 96, 0.30)` | `#DEC4A2` | 琥珀态发丝框线 |
+| 22 | `--line-alert` | `rgba(224, 99, 99, 0.28)` | `#DFB8B3` | 警示态发丝框线（仅 P09 / P11） |
+| 23 | `--focus-ring` | `0 0 0 2px #080A0D, 0 0 0 4px #62D0DA` | `0 0 0 2px #F3EDE2, 0 0 0 4px #0E6B77` | `:focus-visible` 高对比焦点环 |
 
 ### 3.2 `02 CLASSROOM` 建筑空间美学与字体排版纪律
 
-- **标杆视觉原则**：全站以 P05 `02 CLASSROOM` 为审美标杆——大尺度建筑水印（`.scene-watermark` 由语义令牌 `--wm-opacity` 统一驱动，`dark` `0.135` / `light` `0.105`；P05 `--wm-opacity-p05` `dark` `0.155` / `light` `0.12`；移动端 `0.095` / `0.105`；P01 已移除被照片遮挡的水印）、纤细 `1px` 发丝坐标标尺、通透暗场呼吸感、零重框卡片堆砌与零冗余操作小字说明。各幕根据自身数据语义定制结构，严禁机械照搬三栏或等轴测模板。
-- **双主题材质扫光与装置表面令牌**：`css/tokens.css` 维护 `--glint-sheen`、`--glint-cyan`、`--glint-amber` 以及 `V11.0.0` 装置表面令牌 `--shutter-veil`、`--shutter-edge`、`--invert-bg`、`--invert-ink`、`--invert-muted`、`--invert-accent`、`--invert-amber`、`--laser-core`，确保 `dark`（冷白/青黑曜石）与 `light`（青白瓷宣昼）双主题均具高对比度与克制建筑质感。
+- **标杆视觉原则**：全站以 P05 `02 CLASSROOM` 为审美标杆——大尺度建筑水印（`.scene-watermark` 由语义令牌 `--wm-opacity` 统一驱动，`dark` `0.135` / `light` `0.10`；P05 `--wm-opacity-p05` `dark` `0.155` / `light` `0.115`；移动端 `≤ 860px` 压低至 `0.055` / `0.06`；P01 已移除被照片遮挡的水印）、纤细 `1px` 发丝坐标标尺、通透暗场/暖宣呼吸感、零重框卡片堆砌与零冗余操作小字说明。各幕根据自身数据语义定制结构，严禁机械照搬三栏或等轴测模板。
+- **双主题材质扫光、米宣融底与装置表面令牌**：`css/tokens.css` 维护 `--glint-sheen`、`--glint-cyan`、`--glint-amber` 以及 `V11.0.0` 装置表面令牌 `--shutter-veil`、`--shutter-edge`、`--invert-bg`、`--invert-ink`、`--invert-muted`、`--invert-accent`、`--invert-amber`、`--laser-core`；`light` 主题升级为低眩光「温润米宣」，同步将 `meta[name="theme-color"]` 切为 `#F3EDE2`，P01 浅色封面实景叠加轻度 `sepia(0.08)` 与 `rgba(243, 237, 226, 0.14)` 暖米润色层消除冷白接缝，全站零 `#FFFFFF` 纯白大背景与纯白卡片。
 - **零 CDN 字体栈**：`--font-sans` / `--font-serif` / `--font-num` 全部采用跨平台系统字体栈配合 `tabular-nums`，严禁外部字体请求、`SimSun` 与等宽数字。
-- **P05 双主题克制色域令牌**：`--p05-z0`–`--p05-z5`（`dark`: `#080A0D / #071519 / #0A1118 / #081615 / #14100C / #0E1114`；`light`: `#F3F8F9 / #EBF4F6 / #EEF2F5 / #ECF4F1 / #F7F3EC / #F1F3F5`）与 `--ease-wave: cubic-bezier(0.22, 1, 0.36, 1)`。
+- **P05 双主题克制色域令牌**：`--p05-z0`–`--p05-z5`（`dark`: `#080A0D / #071519 / #0A1118 / #081615 / #14100C / #0E1114`；`light` 暖米宣: `#F3EDE2 / #EDEBE3 / #EFEAE0 / #E9ECE6 / #F4EADE / #ECE7DD`）与 `--ease-wave: cubic-bezier(0.22, 1, 0.36, 1)`。
 
 ---
 
 ## 4. 前端技术架构与双端物理隔离引擎规格
 
-### 4.1 零依赖模块架构图（V13.0.0）
+### 4.1 零依赖模块架构图（V14.0.0）
 
 ```mermaid
 flowchart TD
@@ -193,9 +194,10 @@ flowchart TD
     - 呼吸舒展与瞬时解锁脉冲：`ANIMATING` 期间强制 `opacity: 1` 并纯 GPU 微幅舒展 `scale(1.02, 1.06)`（零 `width` 重排）；抵达 `100%` 并切回 `IDLE` 的同一帧（`0ms` 延迟！），外壳触发绑定 `epoch` 的 `240ms` WAAPI 阻尼回弹，`.whisper-unlock-pulse` 向外释放 `300ms` 非阻塞发丝脉冲环（`scale(1,1) → (1.07, 1.48)`）；移动端 `390×844`、`?mode=scroll`、`?motion=off` 与 `prefers-reduced-motion` 下安全跳过。
     - 几何尺寸通过 `measureIsland()` 在 `start()` 与防抖 `resize` 中缓存，**`render(p)` 内零布局读取**。
   - **防卡死与自愈**：所有定时器、`rAF` 回调与 WAAPI 句柄绑定 `epoch` 校验；`2200ms` 可暂停看门狗杜绝死锁；`P` 键精确冻结/续播（含 `stageTimer`、`watchdog`、WAAPI 与 `rAF`）；高优先级跳转（`.arch-rail`、目录、P05 圆点、`跳过本幕 ↓`）即时打断清理；监听 `visibilitychange`、`blur`、跨 `860px` `resize` 与全局 `Esc` 自动收尾回 `IDLE`；弹窗/抽屉开启时对 `#exhibition-stage`、`whisperBar`、`scrollTopbar` 与 `.arch-rail` 同步施加 `inert`。
-- **方案 B · 移动端默认及桌面可选自由长卷（`mode === 'scroll'`）**：
-  - **100% 纯原生无锁滚动**：彻底移除一切 `wheel` / `touchmove` `preventDefault()` 与强拉定位逻辑；
-  - 除初始入视口幕（如 P01，停驻 `100ms` 后自动播完）外，离屏板块初始化严格为 `progress = 0`（文字永久 `opacity: 1`）；由 `IntersectionObserver`（`threshold: [0, 0.30]`）在滚入视口时独立定速演播至 `100%`，滑出视口后重置为 `0`，彻底根治提前定格问题。
+- **方案 B · 移动端默认及桌面可选自由长卷（`mode === 'scroll'`，`≤ 860px` 视口优先自愈）**：
+  - **视口优先硬规则**：无论 URL 是否携带 `?mode=deck`，只要 `window.innerWidth <= 860` 强制切入 `data-mode="scroll"`，彻底解除 `100dvh; overflow: hidden` 锁死；跨 `860px` 防抖 `resize` 实时热切换并复位 `.stage-track` 的 `translate3d` 与 `--stage-index`；桌面端默认 `deck` 不再主动向 URL 写入 `?mode=deck`，避免分享链接污染手机端；
+  - **移动端专属 `50px` 吸顶栏（`.scroll-topbar`）**：`≤ 860px` 彻底隐藏 `.whisper-bar` 与 `.arch-rail`；顶栏左置简洁章节指示（如 `01 / 14 · 封面`），右置严格 3 枚 `40×40px` 纯图标按钮（`gap: 6px`：昼夜切换 / 目录抽屉 / GitHub 外链），底缘内嵌 `2px` 矿石青全卷滚动进度细线（被动 `scaleX` 更新，零 `rAF` 驻留）；
+  - **100% 纯原生无锁滚动与画册重排**：彻底移除一切 `wheel` / `touchmove` `preventDefault()` 与强拉定位逻辑；离屏板块初始化严格为 `progress = 0`（文字永久 `opacity: 1`）；由 `IntersectionObserver`（`threshold: [0, 0.18]`、`visH >= vh * 0.28`）在滚入视口时独立定速演播至 `100%`。全 14 幕按 `≤ 860px` 原生建筑画册重排：P01 上下三段式全宽海报（`display: contents` + `order: 1..5`，运营方单行不碎字）、P05 独立横向触控 6 区芯片栏（`.p05-mob-chips`）+ 统一底部卡片（隐藏对角线与 `跳过本幕 ↓`）、P06/P10 全宽纵排、P07 左侧 `4px` 渐进色条三阶卡、P09 键值卡、P12 纵向 5 阶段时间线、P13 隐去桌面游标卡尺、P14 中轴穹顶居中且语义断行。
 - **无障碍与暂停降级**：`P` 键冻结或恢复全部动画，`G`/`M` 键唤起目录抽屉，`V` 键切换长卷/原子舞台，`Esc` 随时退出目录/弹窗或收尾解锁，`?motion=off` 与 `prefers-reduced-motion: reduce` 直出清晰最终态。
 - **9 大原生确定性动效原语（`js/core/motion.js` 导出，全确定性映射 `p ∈ [0, 1]`）**：
   1. **建筑级微弹性缓动（`subProgress` + `easeSpring(t, overshoot = 0.04)`）**：分窗映射与克制的 `2%–5%` 阻尼过冲回弹；
@@ -248,117 +250,121 @@ flowchart TD
 
 ```text
 hemiao-ai-center-web/
-├── index.html                  # 主入口外壳（资源 `?v=13.0.0` 防缓存）、内联 SVG Favicon、双层灵动岛 Whisper Dock（含 SVG 跑道与 GitHub 文字按钮）、Topbar 与弹窗
+├── index.html                  # 主入口外壳（资源 `?v=14.0.0` 防缓存）、内联 SVG Favicon、双层灵动岛 Whisper Dock、50px 移动端 Topbar（3×40px 图标 + 2px 进度线）与弹窗
 ├── .nojekyll                   # 禁用 GitHub Pages 默认 Jekyll 解析
 ├── .gitignore                  # Git 忽略规则
 ├── LICENSE                     # MIT License（Copyright 2026 ziangqwq）
-├── README.md                   # 项目简介、在线入口、快捷键与本地启动说明（v13.0.0）
-├── WHITEPAPER.md               # 本项目白皮书（v13.0.0，单一权威文档）
+├── README.md                   # 项目简介、在线入口、快捷键与本地启动说明（v14.0.0）
+├── WHITEPAPER.md               # 本项目白皮书（v14.0.0，单一权威文档）
 ├── assets/
 │   ├── cover_hero_dark.jpg     # 暗调羽化挑高中庭封面图（dark 默认，1200×900）
-│   └── cover_hero_blended.jpg  # 瓷白融合挑高中庭封面图（light 备选）
+│   └── cover_hero_blended.jpg  # 挑高中庭浅色封面图（light 温润米宣 `sepia(0.08)` + 暖米润色融底）
 ├── css/
-│   ├── tokens.css              # 23 双主题语义设计令牌 + P05 色域 + P01 全出血羽化 / P14 渐层 / `--dock-liquid-*`
-│   ├── layout.css              # 桌面 100dvh 零惯性舞台、右侧 `.arch-rail`、双层灵动岛 Whisper Dock、移动端无锁长卷与弹窗
-│   ├── scenes.css              # P01–P14 极简建筑感共享样式与响应式规则（含全出血海报 P01 / 中轴穹顶 P14）
+│   ├── tokens.css              # 23 双主题语义设计令牌（dark Obsidian / light 温润米宣 `#F3EDE2`）+ P05 暖宣色域 + 装置/融底令牌
+│   ├── layout.css              # 桌面 100dvh 零惯性舞台、`.arch-rail`、Whisper Dock、`50px` `.scroll-topbar` 与 `≤ 860px` 画册节奏
+│   ├── scenes.css              # P01–P14 极简建筑感共享样式与 `≤ 860px` 移动端卡片/时间线/米宣融底规则
 │   ├── motion.css              # `.scene-watermark`、零黑屏动效原语（已移除旧 `.beat-progress-bar`）
-│   ├── motion-a.css            # P01–P05 样式（含 P01 宽银幕遮幅与晨光羽化、P04 居中演进标、P05 反向波浪与跳过按钮）
-│   ├── motion-b.css            # P06–P09 样式（P07 三阶水印画廊、P09 全可读表）
-│   └── motion-c.css            # P10–P14 样式（P11 严格垂直居中、P13 治理纵轴、P14 中轴穹顶与 64px 禾苗图腾）
+│   ├── motion-a.css            # P01–P05 样式（含 P01 移动端三段式海报、P04 居中演进标、P05 `.p05-mob-chips` 与统一卡片）
+│   ├── motion-b.css            # P06–P09 样式（P06 纵排卡、P07 三阶渐进色条卡、P09 键值卡与全可读表）
+│   └── motion-c.css            # P10–P14 样式（P11 移动卡片左留白、P13 移动隐去卡尺、P14 中轴穹顶与 64px/56px 禾苗图腾）
 └── js/
-    ├── app.js                  # 启动入口：URL 解析、14 幕挂载与 motion/nav 注入（含全图 `?v=13.0.0` 导入）
+    ├── app.js                  # 启动入口：视口优先模式判定、URL 解析、14 幕挂载与 `?v=14.0.0` 导入
     ├── data/
     │   └── chapters.js         # 导出四篇叙事主线深度冻结真源（含海报版 P01 与极简中轴 P14）
     ├── core/
     │   ├── store.js            # 响应式 AppStore
-    │   ├── navigation.js       # 双模式引擎（`.arch-rail` 刻度构建、`stepBeat` 统一路由与 ScrollSpy）
-    │   └── motion.js           # AtomicStageDirector（6 步原子流程 + epoch 防竞态 + 0ms 解锁 + 灵动岛跑道）
+    │   ├── navigation.js       # 双模式引擎（干净 URL、`#F3EDE2` theme-color、`2px` Topbar 阅读进度与 ScrollSpy）
+    │   └── motion.js           # AtomicStageDirector（跨 `860px` 热切换 + `threshold:[0,0.18]` + `epoch` 防竞态 + 灵动岛跑道）
     └── scenes/
-        ├── scenes-a.js         # P01–P05 零黑屏定速图形演播（P01 全出血映画海报 / P04 GPU 星环 / P05 开场对角线退隐与双向波浪）
-        ├── scenes-b.js         # P06–P09 零黑屏定速图形演播与 P07 tablist 微实验弹窗
-        └── scenes-c.js         # P10–P14 零黑屏定速图形演播（P11 立面剖面 / P14 中轴穹顶与 64px 禾苗图腾）
+        ├── scenes-a.js         # P01–P05 零黑屏定速演播（P05 `.p05-mob-chips` 触控芯片与移动无对角线缓存）
+        ├── scenes-b.js         # P06–P09 零黑屏定速演播与 P07 tablist 微实验弹窗（移动端等平基线）
+        └── scenes-c.js         # P10–P14 零黑屏定速演播（P11 立面剖面 / P14 中轴穹顶）
 ```
 
 ---
 
 ## 6. 质量保障、自动化巡检与多视口验收基线
 
-### 6.1 `v13.0.0` 实测验收结论（`2026-12-29`）
+### 6.1 `v14.0.0` 实测验收结论（`2026-12-29`）
 
-基于 `http://127.0.0.1:8848/?cb=1300&nolive=1#p01` 运行 `verify_v13_0.mjs` 执行 **15 项首尾破格专项、多视口安全间距与全站回归断言**，实测 **`15 / 15 PASS（failed: 0）`**，并完成暗/亮双主题 `1440×900` / `1280×800` 及移动端 `390×844` 全部 12 张截图人工复核：
+基于 `http://127.0.0.1:8848/?cb=1400&nolive=1#p01` 运行 `verify_v14_0.mjs` 执行 **18 项温润米宣令牌、视口优先模式自愈、移动端四视口画册重构与桌面零退化回归断言**，实测 **`18 / 18 PASS（failed: 0）`**，并完成桌面浅色 6 幕 + 移动端 15 张截图人工复核：
 
-- **P01 全出血映画海报**：`oldP01Count: 0`（旧图框、图钉、字幕条、角标、幕墙彻底清空）；全出血实景 `mediaRatio: 0.76` 且与标题/铭牌全程 `opacity === "1"`；中段宽银幕遮幅 `easeOutQuad` 柔和退收、晨光光束于羽化层下无缝斜扫（零 `24%` 竖边接缝）、照片 `scale(1.09→1.00)` 拉远、4 格铭牌顶部 `2px` 刻度微梁依次 `scaleX(1)`；
-  - 安全间距实测：`1440×900` `specToCue: 28.2px` / `cueToDock: 14px` / `specToDock: 76.2px`；`1280×800` `specToCue: 16px` / `cueToDock: 14px` / `specToDock: 64px`；`1920×1080` 零溢出零碰撞；
-- **P14 中轴穹顶落幕**：`oldP14CtaCount: 0`；高光严格裁剪于 `.p14-quote-glint-mask`（零框外溢光）；`64×64` 禾苗图腾 `lerpPathPoints` 破土舒展、中轴引力光束坠落与 12 枚方位刻度点亮实证通过；
-  - 水平居中偏差实测：`1440×900` `rotunda: 0px` / `quotes: 0.01px` / `seedling: 0.02px` / `creditsRow: 0.02px` / `returnBtn: 0.02px`（`btnToDock: 226px`）；`1280×800` `rotunda: 0px` / 其余四项均 `0.02px`（`btnToDock: 186.3px`）；
-  - 移动端 `390×844`：`scrollW <= 390`、零 P13 穿帮、语义断行不拆词（`“禾苗智创”让每一次好奇，都有` / `家门口的落点`）；
-- **性能与零退化基线**：`oldBars: 0`、`dockW: 343px × dockH: 34px`（含 `GitHub`）、`defsCount: 24 (dupes: [])`、`areaPairs: 11 (badPairs: 0)`、Whisper Dock 双向青/琥珀跑道、`instantUnlock: 0.8ms`、**`idleRaf600ms: 0`**、P02–P13 全量核心红线/口径 `PASS`、禁词 `0` 命中、零控制台与网络错误；
-- **6 幕 60fps 帧耗时实测（零掉帧、零尖峰）**：
-  - `P01`: `54` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
+- **温润米宣浅色主题实测（`light`）**：`--bg-canvas: #F3EDE2`、`--surface-elevated: #FAF6EE`、`--surface-receded: #E8E0D1`、`meta[name="theme-color"]: #F3EDE2`、`body` 底色 `rgb(243, 237, 226)`、P05 六区 `[#F3EDE2, #EDEBE3, #EFEAE0, #E9ECE6, #F4EADE, #ECE7DD]`、P08 高亮黄 `rgb(253, 224, 71)`、`pureWhiteCards: 0`（零刺眼纯白卡片）；
+- **桌面端干净 URL 与零退化基线**：默认 URL 不再自动写入 `?mode=deck`（`hasModeDeckParam: false`）；`dockW: 343px × dockH: 34px`（含 `GitHub`）、`defsCount: 24 (dupes: [])`、`areaPairs: 11 (badPairs: 0)`、`instantUnlock: 1ms`、**`idleRaf600ms: 0`**；P04 居中、P09 18 格 `opacity: 1` 与 4 红线闭合、P11 四行红字垂直居中 `≤ 0.5px`、全部核心数字与逐字口径 `PASS`、禁词 `0` 命中、零控制台与网络错误；
+- **6 幕 60fps 帧耗时实测（`avgMs <= 17.5 && p95Ms <= 17.5`）**：
+  - `P01`: `54` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
   - `P04`: `68` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
-  - `P05`（入场）: `59` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
+  - `P05`（入场）: `59` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
   - `P07`: `68` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
   - `P11`: `66` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
-  - `P14`: `70` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
-- **统一防缓存**：`?v=13.0.0` 覆盖 `index.html` 与全部 11 条 ES Module 相对 `import`（共 19 处）。
+  - `P14`: `70` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
+- **移动端四视口全量通过（含刻意携带 `?mode=deck` 分享链接场景）**：
+  - `404×770`（`?mode=deck`）：自动切为 `mode: "scroll"`、`scrollW === 404`、`scrollH: 13969`、`wbHidden/railHidden: true`、`topBtnCount: 3`、`lastBtnRight: 392`、P01 标题 `left: 20` 全宽无右偏、运营方 `opLines: 1`、P06 4 步/3 方与 P10 3 卡全量无截断、`sceneOverflows: []`、`minHeadingOp: 1`；
+  - `390×844`（`dark` / `light`）：均 `scrollW === 390`、`scrollH: 14123`、P05 横向芯片栏点击切换至 `2A·2B` 无溢出、`sceneOverflows: []`、`minHeadingOp: 1`；
+  - `375×812`（`?mode=deck`）：`mode: "scroll"`、`scrollW === 375`、`scrollH: 14139`、`opLines: 1`、`sceneOverflows: []`、`minHeadingOp: 1`；
+- **统一防缓存**：`?v=14.0.0` 覆盖 `index.html`（8 处）与全部 11 条 ES Module 相对 `import`（共 19 处）。
 
-### 6.2 `v12.1.0` 历史基线（`2026-12-29`）
+### 6.2 `v13.0.0` 历史基线（`2026-12-29`）
+
+- 首尾破格：P01 全出血映画海报（`1120ms`）与 P14 绝对中轴对称建筑穹顶落幕（`1160ms`，偏差 `≤ 0.02px`），`verify_v13_0.mjs` **`15 / 15 PASS`**，6 幕满帧 `avg 16.7ms` / `max 16.8ms`，`instantUnlock: 0.8ms`，`idleRaf600ms: 0`（commit `b89186f`）。
+
+### 6.3 `v12.1.0` 历史基线（`2026-12-29`）
 
 - P01 晨光羽化与 L 型取景框、P05 对角线仅限开场退隐、双层分离 Whisper Dock 灵动岛流光跑道（`343×34px`），`verify_v12_1.mjs` **`17 / 17 PASS`**，7 幕满帧 `avg 16.4–16.6ms` / `max 16.8ms`，`instantUnlock: 1ms`，`idleRaf600ms: 0`（commit `17c53c3`）。
 
-### 6.3 `v12.0.0` 历史基线（`2026-12-29`）
+### 6.4 `v12.0.0` 历史基线（`2026-12-29`）
 
 - 11 幕全站宏观剧场级动效统一（保留 P02/P03/P12、P05 内部波浪与 P08 底部黄框标杆），`verify_v12_0.mjs` **`23 / 23 PASS`**，11 幕满帧 `avg 16.4–16.5ms` / `max 16.8ms`，`idleRaf600ms: 0`，`defsCount: 24 (dupes: [])`（commits `8e6a971`、`81bb03e`）。
 
-### 6.4 `v11.1.0` 历史基线（`2026-12-28`）
+### 6.5 `v11.1.0` 历史基线（`2026-12-28`）
 
 - P04 `C¹` 连续焊合、P06 精密琴键与底部三方电路、P07 液压阶梯拔升、全站 `onPrepare()` 缓存实现 6 幕满帧 `avg 16.4–16.6ms` / `max 16.8ms`，`21 / 21 PASS`（commit `ca90f1d`）。
 
-### 6.5 `v11.0.0` 历史基线（`2026-12-28`）
+### 6.6 `v11.0.0` 历史基线（`2026-12-28`）
 
 - 14 幕实体装置艺术（P01–P04 / P06–P14 零重复物理/光学机械装置，保留 P05/P08 双标杆），`44 / 44 PASS`（commit `9e82626`）。
 
-### 6.6 `v10.0.0` 历史基线（`2026-12-28`）
+### 6.7 `v10.0.0` 历史基线（`2026-12-28`）
 
 - Whisper Dock 显式 `GitHub` 标签（`345×34px`）、水印回调（`0.135/0.155` dark，`0.105/0.12` light）、5 大原生动效原语与 P01–P14 有机演播，`107 / 107 PASS`（commit `591f411`）。
 
-### 6.7 `v9.3.0` 历史基线（`2026-12-28`）
+### 6.8 `v9.3.0` 历史基线（`2026-12-28`）
 
 - 提亮背景大字水印（dark `0.16` / `0.18`，light `0.125` / `0.145`），底部 Whisper Dock 右侧新增 GitHub 图标链接入口（`294×34px`），`101 / 101 PASS`（commit `39344b7`）。
 
-### 6.8 `v9.2.0` 历史基线（`2026-12-28`）
+### 6.9 `v9.2.0` 历史基线（`2026-12-28`）
 
 - 提亮背景大字水印并删除 P01 被遮水印、修复 P05 切区板块跳动 bug、移除 P05/P06 多余小字说明、重塑 P08 高亮黄承诺句矩形，`101 / 101 PASS`（commit `b524432`）。
 
-### 6.9 `v9.1.0` 历史基线（`2026-12-28`）
+### 6.10 `v9.1.0` 历史基线（`2026-12-28`）
 
 - 移除 P01 `开启汇报 →` 按钮、P01–P03 新增纯 CSS `.scroll-cue` 下滑胶囊指引、底部 Whisper Dock 精简至 `266×34px`，`95 / 95 PASS`（commits `43b41d7`、`3252c74`）。
 
-### 6.10 `v9.0.0` 历史基线（`2026-12-28`）
+### 6.11 `v9.0.0` 历史基线（`2026-12-28`）
 
 - 升级 `.stage-track` 纵向轨道与 `AtomicStageDirector` 6 步原子流程、双向 `.beat-progress-bar`、`epoch` 防竞态与长卷/移动端防吞动画，`89 / 89 PASS`（commit `badc5f6`）。
 
-### 6.11 `v8.0.0` 历史基线（`2026-12-28`）
+### 6.12 `v8.0.0` 历史基线（`2026-12-28`）
 
 - 物理隔离桌面 `deck`（`FixedBeatStageDirector` + `.arch-rail`）与移动/长卷无锁 `scroll`，`IDLE_RAF_CALLS_600MS === 0`（commit `1a0a90d`）。
 
-### 6.12 `v7.0.0` 历史基线（`2026-12-28`）
+### 6.13 `v7.0.0` 历史基线（`2026-12-28`）
 
 - 引入 `BidirectionalBeatDirector`、`100svh` 独立舞台、P05 双向液态波浪、P04 居中与 P11 `0.5px` 垂直居中（commit `cbfef8c`）。
 
-### 6.13 `v6.0.0` 历史基线（`2026-12-28`）
+### 6.14 `v6.0.0` 历史基线（`2026-12-28`）
 
 - 引入按需单循环 `ScrollChoreographer`（静息 `rAF = 0`）、四篇叙事主线重写、P04 GPU 星环、P07 三阶画廊、P09 `minOpacity: 1` 及 P11 极简建筑立面剖面 SVG（commit `9f7ff74`）。
 
-### 6.14 `v5.0.0` 历史基线（`2026-12-28`）
+### 6.15 `v5.0.0` 历史基线（`2026-12-28`）
 
 - 交互收敛、文案重构为 `headline + shortSummary`、落地 `waveCurtain` 双层 SVG 波浪幕布与 P05 7 层自演播舞台（commit `9400295`）。
 
-### 6.15 `v4.1.0` 历史基线（`2026-12-28`）
+### 6.16 `v4.1.0` 历史基线（`2026-12-28`）
 
 - 14 / 14 幕演播覆盖、`leakedCount: 0`、1920 / 1280 / 390 零溢出与 `P` 键暂停验证通过（commit `5c63d37`）。
 
-### 6.16 `v4.0.0` 历史基线（`2026-12-28`）
+### 6.17 `v4.0.0` 历史基线（`2026-12-28`）
 
 - 静态合规、双主题 23 语义令牌、`1440×900` / `1280×720` / `390×844` 零溢出零黑屏（commit `ec1b73d`）。
 
@@ -374,7 +380,7 @@ python3 -m http.server 8848 --directory /Users/ziang/.gemini/antigravity/scratch
 
 - **桌面零拖沓 6 步原子定速纵向舞台（默认推荐）**：`http://127.0.0.1:8848/#p01`
 - **纯原生无锁自由长卷模式**：`http://127.0.0.1:8848/?mode=scroll&theme=dark#p01`
-- **青白瓷宣昼主题**：`http://127.0.0.1:8848/?theme=light#p01`
+- **温润米宣主题（Warm Parchment）**：`http://127.0.0.1:8848/?theme=light#p01`
 - 动效等级参数：`&motion=full`（默认完整定速图形演播）、`&motion=calm`、`&motion=off`（关闭动效，直出静态最终态）；演播中按 **`P`** 键冻结/恢复。
 
 ### 7.2 GitHub Pages 部署与日常更新

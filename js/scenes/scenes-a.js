@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=13.0.0';
+} from '../core/motion.js?v=14.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -1176,6 +1176,20 @@ export function mountP05(sec, ch, store, motion) {
   const grid3 = h('div', { className: 'p05-grid-v5 p05-grid-v6' }, [z6Left, z4Viewport, z6Right]);
 
   let beatCtrl = null;
+  const P05_MOB_CHIP_LABELS = ['01 展厅', '02 教室', '03 工坊', '04 孵化', '05 共享', '06 教研'];
+  const mobChipBtns = b.zones.map((z, idx) => h('button', {
+    type: 'button',
+    className: 'p05-mob-chip',
+    dataset: { zoneIdx: String(idx), tone: z.tone, active: String(idx === 0) },
+    'aria-pressed': String(idx === 0),
+    text: P05_MOB_CHIP_LABELS[idx] || z.numBadge,
+    onClick: () => {
+      if (beatCtrl) beatCtrl.setStepExternal(idx);
+      else transitionToZone(idx, currentZone, idx > currentZone ? 1 : -1);
+    },
+  }));
+  const mobChipsBar = h('div', { className: 'p05-mob-chips', role: 'group', 'aria-label': '六大功能区快速切换' }, mobChipBtns);
+
   const dotBtns = b.zones.map((z, idx) => h('button', {
     type: 'button', className: 'p05-progress-dot p05-progress-dot--btn',
     dataset: { tone: z.tone, active: String(idx === 0) },
@@ -1206,7 +1220,7 @@ export function mountP05(sec, ch, store, motion) {
     z7LineFill,
   ]);
 
-  stage.append(enterBackdrop, z1, z2Curtain, z3Track, z5, grid3, z7);
+  stage.append(enterBackdrop, z1, z2Curtain, z3Track, z5, mobChipsBar, grid3, z7);
   inner.appendChild(stage);
   sec.appendChild(inner);
 
@@ -1226,6 +1240,11 @@ export function mountP05(sec, ch, store, motion) {
     rightSummary.textContent = z.summary;
     rightTrackNote.textContent = z.tone === 'amber' ? '脱颖赛道 · 竞赛与真实课题孵化' : z.tone === 'neutral' ? '运营保障 · 教研研发与安全巡检' : '沃土赛道 · 面向社区与学校常态开放';
     dotBtns.forEach((d, i) => d.setAttribute('data-active', String(i === zoneIdx)));
+    mobChipBtns.forEach((c, i) => {
+      const on = i === zoneIdx;
+      c.setAttribute('data-active', String(on));
+      c.setAttribute('aria-pressed', String(on));
+    });
     counterEl.textContent = `${String(zoneIdx + 1).padStart(2, '0')} / 06`;
     z7LineFill.style.transform = `scaleX(${((zoneIdx + 1) / b.zones.length).toFixed(4)})`;
   }
@@ -1358,11 +1377,17 @@ export function mountP05(sec, ch, store, motion) {
     if (next.p05Exploded !== prev.p05Exploded) syncExplodedState(next);
   });
 
+  let isMobileCached = window.innerWidth <= 860;
+
   beatCtrl = motion?.registerBeat(sec, {
     duration: 980,
     steps: b.zones.length,
     stepDuration: 760,
     reverseStepDuration: 720,
+    onPrepare() {
+      isMobileCached = window.innerWidth <= 860;
+      if (isMobileCached) hideDiagAxes();
+    },
     render(p) {
       applyLift(header, seg(p, 0, 0.34), 8);
 
@@ -1370,7 +1395,7 @@ export function mountP05(sec, ch, store, motion) {
       const bgP = easeOut(seg(p, 0, 0.46));
       enterBackdrop.style.transform = `scale(${lerp(0.65, 1, bgP).toFixed(4)})`;
       enterBackdrop.style.opacity = lerp(0.3, 1, bgP).toFixed(3);
-      if (p < 0.01 || p >= 0.98) {
+      if (isMobileCached || p < 0.01 || p >= 0.98) {
         hideDiagAxes();
       } else if (p < 0.42) {
         const axIn = easeOut(seg(p, 0.01, 0.42));
@@ -1390,14 +1415,14 @@ export function mountP05(sec, ch, store, motion) {
         diagAxes.forEach((ax) => { ax.style.strokeDashoffset = off; });
       }
       const wmP = easeOut(seg(p, 0.00, 0.56));
-      z1Watermark.style.transform = `translate3d(${lerp(72, 0, wmP).toFixed(1)}px, 0px, 0px)`;
-      z1Watermark.style.opacity = 'var(--wm-opacity-p05, 0.155)';
+      z1Watermark.style.transform = isMobileCached ? 'translate3d(0px, 0px, 0px)' : `translate3d(${lerp(72, 0, wmP).toFixed(1)}px, 0px, 0px)`;
+      z1Watermark.style.opacity = 'var(--wm-opacity-p05, 0.115)';
 
       const targetRatio = (currentZone + 1) / b.zones.length;
       z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.20, 0.96))).toFixed(4)})`;
 
       // Entrance magnetic matrix assembly (0.12 -> 0.78), then Zone 01 extrusion & glint
-      const scatterFactor = p >= 0.999 ? 0 : 1 - easeSpring(seg(p, 0.12, 0.76), 0.03);
+      const scatterFactor = isMobileCached || p >= 0.999 ? 0 : 1 - easeSpring(seg(p, 0.12, 0.76), 0.03);
       const extF = easeSpring(seg(p, 0.42, 0.92), 0.035);
       const glintP = seg(p, 0.68, 0.98);
       const panelP = easeOut(seg(p, 0.36, 0.94));
@@ -1415,11 +1440,12 @@ export function mountP05(sec, ch, store, motion) {
       } else {
         const me = easeOut(seg(p, 0.06, 0.80));
         incomingWrap.style.opacity = lerp(0.55, 1, me).toFixed(3);
-        incomingWrap.style.transform = `translate3d(0px, ${((1 - me) * 14).toFixed(2)}px, 0px) scale(${lerp(0.94, 1, me).toFixed(4)})`;
+        incomingWrap.style.transform = `translate3d(0px, ${((1 - me) * (isMobileCached ? 6 : 14)).toFixed(2)}px, 0px) scale(${lerp(isMobileCached ? 0.97 : 0.94, 1, me).toFixed(4)})`;
         incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: extF, glintP, scatterFactor });
-        z6Left.style.transform = `translate3d(${lerp(-36, 0, panelP).toFixed(2)}px, 0px, 0px)`;
-        z6Right.style.transform = `translate3d(${lerp(36, 0, panelP).toFixed(2)}px, 0px, 0px)`;
-        z7.style.transform = `translate3d(0px, ${lerp(22, 0, panelP).toFixed(2)}px, 0px)`;
+        const shiftX = isMobileCached ? 0 : 36;
+        z6Left.style.transform = `translate3d(${lerp(-shiftX, 0, panelP).toFixed(2)}px, 0px, 0px)`;
+        z6Right.style.transform = `translate3d(${lerp(shiftX, 0, panelP).toFixed(2)}px, 0px, 0px)`;
+        z7.style.transform = `translate3d(0px, ${lerp(isMobileCached ? 0 : 22, 0, panelP).toFixed(2)}px, 0px)`;
         z6Left.style.opacity = '1';
         z6Right.style.opacity = '1';
         z7.style.opacity = '1';

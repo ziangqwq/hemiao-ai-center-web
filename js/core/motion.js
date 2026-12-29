@@ -260,9 +260,10 @@ export function resolveMotionMode() {
   return VALID_MOTION.has(p) ? p : 'full';
 }
 
-export function createMotionDirector({ store, stageEl, trackEl, explicitMode = false }) {
+export function createMotionDirector({ store, stageEl, trackEl, preferredDesktopMode = 'deck' }) {
   const html = document.documentElement;
   const resolvedTrack = trackEl || stageEl.querySelector('[data-stage-track]') || stageEl;
+  let desktopModePref = preferredDesktopMode === 'scroll' ? 'scroll' : 'deck';
 
   const registry = new Map(); // sec -> { hooks: [], ctx, cycles: [] }
   const playing = new Set();
@@ -1480,7 +1481,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
         const beat = beats.get(en.target);
         if (!beat) return;
         const vh = window.innerHeight || 844;
-        if (en.isIntersecting && (en.intersectionRatio >= 0.30 || en.intersectionRect.height >= vh * 0.45)) {
+        if (en.isIntersecting && (en.intersectionRatio >= 0.18 || en.intersectionRect.height >= vh * 0.28)) {
           playScrollBeat(beat, 1);
         } else if (!en.isIntersecting) {
           if (en.boundingClientRect.bottom < -40 || en.boundingClientRect.top > vh + 40) {
@@ -1493,7 +1494,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
           }
         }
       });
-    }, { threshold: [0, 0.30] });
+    }, { threshold: [0, 0.18] });
     sceneEls().forEach((s) => scrollBeatIO.observe(s));
   }
 
@@ -1534,7 +1535,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
             const r = b.sec.getBoundingClientRect();
             const visH = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
             const ratio = r.height > 0 ? visH / r.height : 0;
-            if (ratio >= 0.30 || visH >= vh * 0.45) {
+            if (ratio >= 0.18 || visH >= vh * 0.28) {
               playScrollBeat(b, 1);
             }
           });
@@ -1730,11 +1731,14 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       if (store.getState().mode === 'deck' && phase !== 'IDLE') {
         settleAndUnlockNow();
       }
-      if (!explicitMode) {
-        const desired = window.innerWidth <= 860 ? 'scroll' : 'deck';
-        if (desired !== store.getState().mode) {
-          store.setState({ mode: desired });
+      // Viewport-first hard rule: <= 860px ALWAYS forces lock-free scroll mode
+      const desired = window.innerWidth <= 860 ? 'scroll' : desktopModePref;
+      if (desired !== store.getState().mode) {
+        if (desired === 'scroll') {
+          resolvedTrack.style.removeProperty('--stage-index');
+          resolvedTrack.style.transform = '';
         }
+        store.setState({ mode: desired });
       }
       clearTimeout(resizePrepTimer);
       resizePrepTimer = setTimeout(() => {
@@ -1853,6 +1857,9 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
     waveCurtain,
     stageMorph,
     togglePause,
+    setPreferredDesktopMode(next) {
+      desktopModePref = next === 'scroll' ? 'scroll' : 'deck';
+    },
     get mode() { return effectiveMode(); },
     get phase() { return phase; },
     getPhase: () => phase,
