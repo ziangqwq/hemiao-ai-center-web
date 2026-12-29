@@ -1282,8 +1282,15 @@ export function createMotionDirector({ store, stageEl, trackEl, preferredDesktop
       ? runAnim(leftTitleEl, [{ opacity: 1 }, { opacity: 0.65 }], { duration: 110, easing: 'ease-out', fill: 'both' })
       : null;
 
+    let curtainFinished = false;
+    const finishCurtainOnce = () => {
+      if (curtainFinished || stale()) return;
+      curtainFinished = true;
+      curtainOpts?.onFinish?.();
+    };
+
     schedule(() => {
-      const wHandles = waveCurtain(ctx, { ...curtainOpts, dir, duration: 400, isStale: stale });
+      const wHandles = waveCurtain(ctx, { ...curtainOpts, dir, duration: 400, isStale: stale, onFinish: finishCurtainOnce });
       wHandles.forEach((h) => transientHandles.add(h));
 
       if (outgoingEl) {
@@ -1373,7 +1380,14 @@ export function createMotionDirector({ store, stageEl, trackEl, preferredDesktop
     }, 200);
 
     schedule(() => {
+      finishCurtainOnce();
       Array.from(transientHandles).forEach(cancelHandle);
+      if (curtainOpts?.curtainEl) {
+        curtainOpts.curtainEl.classList.remove('is-reverse');
+        curtainOpts.curtainEl.style.transform = 'translate3d(0, -118%, 0)';
+      }
+      if (curtainOpts?.wavePrimaryEl) curtainOpts.wavePrimaryEl.style.transform = '';
+      if (curtainOpts?.waveSecondaryEl) curtainOpts.waveSecondaryEl.style.transform = '';
       clearInlineStyles();
     }, 660);
 

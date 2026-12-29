@@ -128,12 +128,8 @@ html[data-theme="dark"] {
   --p01-cinema-feather-y: linear-gradient(180deg, rgba(8, 10, 13, 0.72) 0%, rgba(8, 10, 13, 0.08) 18%, rgba(8, 10, 13, 0.06) 64%, rgba(8, 10, 13, 0.78) 88%, #080A0D 100%);
   --p14-accent-grad: linear-gradient(90deg, #62D0DA 0%, #F0A960 100%);
 
-  /* V15.0.0 Museum-Grade Craft: Material Grain, Hollow Blueprint Watermarks, Glass Dock & 3-Face Iso Shading */
+  /* V15.0.0 Museum-Grade Craft: Material Grain, Glass Dock & 3-Face Iso Shading */
   --grain-opacity: 0.028;
-  --wm-stroke: rgba(245, 247, 248, 0.36);
-  --wm-fill: rgba(245, 247, 248, 0.028);
-  --wm-stroke-p05: rgba(245, 247, 248, 0.38);
-  --wm-fill-p05: rgba(245, 247, 248, 0.032);
   --dock-specular: rgba(255, 255, 255, 0.11);
   --dock-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), 0 2px 8px rgba(0, 0, 0, 0.28);
   --dock-border: var(--line-hairline);
@@ -234,10 +230,6 @@ html[data-theme="light"] {
 
   /* V15.0.0 Warm Parchment Craft Tokens */
   --grain-opacity: 0.038;
-  --wm-stroke: rgba(28, 36, 36, 0.26);
-  --wm-fill: rgba(28, 36, 36, 0.022);
-  --wm-stroke-p05: rgba(28, 36, 36, 0.28);
-  --wm-fill-p05: rgba(28, 36, 36, 0.026);
   --dock-specular: rgba(255, 255, 255, 0.72);
   --dock-shadow: 0 8px 26px rgba(28, 36, 36, 0.11), 0 1px 4px rgba(28, 36, 36, 0.06);
   --dock-border: rgba(28, 36, 36, 0.14);

@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V15.0.1）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V15.0.2）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,14 @@
 - **明亮护眼主题（温润米宣 · Warm Parchment）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V15.0.2「全站水印严格 1:1 回溯 `v14.1.0` · 修复 P05 波浪完成竞态」
+
+- **全站水印严格 1:1 回溯至 `v14.1.0`（`7c42553`）**：清理 `css/tokens.css` 空心令牌（`--wm-stroke*`/`--wm-fill*`），将 `.scene-watermark` 与 `.p05-watermark` 逐字还原为实心粗体建筑水印（`git diff 7c42553` 零差异），并还原 `z1Watermark` 的 `--wm-opacity-p05`（暗 `0.155` / 亮 `0.115`）；保留 `v15.0.0` 其余 UI 精雕、`v15.0.1` 的 P05 背景防变浓修复与移动端零水印压字。
+- **P05 波浪完成竞态根治**：`js/core/motion.js` `stageMorph()` 新增幂等 `finishCurtainOnce` 兜底，杜绝帧卡顿时提前 `cancel` WAAPI 导致 `z1Watermark` / `data-p05-zone` 卡在旧分区。
+- **实测验收**：`verify_v15_0_2.mjs` **`9 / 9 PASS`**，7 幕满帧 `avg 16.7ms / p95 16.7–16.8ms / max 16.8ms`，`instantUnlock: 0.8ms`，`idleRaf600ms: 0`，全图防缓存 **`?v=15.0.2`**。
 
 ---
 
@@ -190,5 +198,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v15.0.1）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v15.0.2）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)

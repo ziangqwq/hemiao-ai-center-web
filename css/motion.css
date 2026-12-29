@@ -333,21 +333,18 @@ html[data-motion="off"] .scroll-cue__chev {
   z-index: 4;
 }
 
-/* Oversized hollow blueprint watermark echoing 02 CLASSROOM */
+/* Oversized architectural watermark echoing 02 CLASSROOM */
 .scene-watermark {
   position: absolute;
   right: clamp(20px, 5vw, 72px);
   top: clamp(56px, 8vh, 96px);
   font-family: var(--font-num);
-  font-weight: 300;
-  font-size: clamp(68px, 11.4vw, 174px);
+  font-weight: 700;
+  font-size: clamp(64px, 11vw, 168px);
   line-height: 0.9;
   letter-spacing: 0.04em;
-  color: var(--wm-fill, rgba(245, 247, 248, 0.022));
-  -webkit-text-stroke: 1.15px var(--wm-stroke, rgba(245, 247, 248, 0.24));
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.26) 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.26) 100%);
-  opacity: 1;
+  color: var(--ink-primary);
+  opacity: var(--wm-opacity, 0.135);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
@@ -356,7 +353,10 @@ html[data-motion="off"] .scroll-cue__chev {
 }
 @media (max-width: 860px) {
   .scene-watermark {
-    display: none !important;
+    font-size: clamp(44px, 14vw, 72px);
+    top: 18px;
+    right: 12px;
+    opacity: 0.095;
   }
 }
 

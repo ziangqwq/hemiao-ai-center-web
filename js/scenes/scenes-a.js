@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=15.0.1';
+} from '../core/motion.js?v=15.0.2';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -1582,7 +1582,7 @@ export function mountP05(sec, ch, store, motion) {
       }
       const wmP = easeOut(seg(p, 0.00, 0.56));
       z1Watermark.style.transform = isMobileCached ? 'translate3d(0px, 0px, 0px)' : `translate3d(${lerp(72, 0, wmP).toFixed(1)}px, 0px, 0px)`;
-      z1Watermark.style.opacity = '';
+      z1Watermark.style.opacity = 'var(--wm-opacity-p05, 0.115)';
 
       const targetRatio = (currentZone + 1) / b.zones.length;
       z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.20, 0.96))).toFixed(4)})`;

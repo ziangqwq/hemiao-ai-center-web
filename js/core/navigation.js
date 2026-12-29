@@ -4,7 +4,7 @@
  * - Includes `.arch-rail` in background `inert` lock and unifies global `Esc` closing.
  */
 
-import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js?v=15.0.1';
+import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js?v=15.0.2';
 
 export function createNavigationEngine({ store, stageEl, motion }) {
   const html = document.documentElement;
