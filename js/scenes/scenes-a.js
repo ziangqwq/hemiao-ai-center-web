@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=14.0.0';
+} from '../core/motion.js?v=14.1.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -518,7 +518,7 @@ export function mountP03(sec, ch, _store, motion) {
   body.appendChild(cols);
 
   const chartWrap = h('div', { className: 'p03-chart-wrap p03-chart-wrap--v6' });
-  const svg = s('svg', { className: 'p03-svg', viewBox: '0 0 960 190', role: 'img', 'aria-label': '2026至2030双轨时间窗口交汇图' });
+  const svg = s('svg', { className: 'p03-svg p03-svg--desktop', viewBox: '0 0 960 190', role: 'img', 'aria-label': '2026至2030双轨时间窗口交汇图' });
   const areaClipRect = s('rect', { x: '60', y: '0', width: '0', height: '160' });
   svg.appendChild(s('defs', {}, [
     s('linearGradient', { id: 'p03-grad-cyan-area', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
@@ -602,18 +602,167 @@ export function mountP03(sec, ch, _store, motion) {
     axisNodes.set(a.key, { dot, txt, x: a.x });
   });
 
+  // Mobile-dedicated proportional SVG (420x220, 1.91:1 -> >= 10px readable text on 375/390/580px!)
+  const mobSvg = s('svg', { className: 'p03-svg p03-svg--mobile', viewBox: '0 0 420 220', role: 'img', 'aria-label': '2026至2030双轨时间窗口交汇图' });
+  const mobAreaClipRect = s('rect', { x: '24', y: '0', width: '0', height: '182' });
+  mobSvg.appendChild(s('defs', {}, [
+    s('linearGradient', { id: 'p03m-grad-cyan-area', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.26' }),
+      s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0' }),
+    ]),
+    s('linearGradient', { id: 'p03m-grad-amber-area', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.25' }),
+      s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0' }),
+    ]),
+    s('linearGradient', { id: 'p03m-grad-window', x1: '0%', y1: '0%', x2: '0%', y2: '100%' }, [
+      s('stop', { offset: '0%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.03' }),
+      s('stop', { offset: '25%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.16' }),
+      s('stop', { offset: '85%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.12' }),
+      s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.02' }),
+    ]),
+    s('clipPath', { id: 'p03m-clip-area' }, [mobAreaClipRect]),
+  ]));
+
+  const mobGoldenRect = s('rect', {
+    className: 'p03-golden-band-v7',
+    x: '56', y: '24', width: '144', height: '154',
+    fill: 'url(#p03m-grad-window)', opacity: '0',
+  });
+  const mobZLbl = s('text', {
+    x: '128', y: '40', 'text-anchor': 'middle',
+    fill: 'var(--accent-amber-text)', 'font-size': '12', 'font-weight': '600',
+  });
+  mobZLbl.textContent = '2026–2027 黄金窗口';
+
+  const mobAxisLine = s('line', {
+    pathLength: '1', 'stroke-dasharray': '1 1',
+    x1: '24', y1: '178', x2: '396', y2: '178',
+    stroke: 'var(--svg-stroke)', 'stroke-width': '1',
+  });
+
+  const mobCyanD = 'M24,152 C110,140 205,98 295,64 C345,46 370,38 394,32';
+  const mobCyanArea = s('path', { d: `${mobCyanD} L394,178 L24,178 Z`, fill: 'url(#p03m-grad-cyan-area)', 'clip-path': 'url(#p03m-clip-area)' });
+  const mobCyanCurve = s('path', {
+    className: 'p03-scrub-path', pathLength: '1', 'stroke-dasharray': '1 1',
+    d: mobCyanD, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '2.4', 'stroke-linecap': 'round',
+  });
+
+  const mobAmberD = 'M24,62 C92,58 155,66 196,90 C232,110 256,148 276,176 L394,176';
+  const mobAmberArea = s('path', { d: `${mobAmberD} L394,178 L24,178 Z`, fill: 'url(#p03m-grad-amber-area)', 'clip-path': 'url(#p03m-clip-area)' });
+  const mobAmberCurve = s('path', {
+    className: 'p03-scrub-path', pathLength: '1', 'stroke-dasharray': '1 1',
+    d: mobAmberD, fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '2.4', 'stroke-linecap': 'round',
+  });
+
+  const mobIntersectDot = s('circle', { cx: '206', cy: '98', r: '4.5', fill: 'var(--accent-amber)' });
+  const mobIntersectRing = s('circle', { cx: '206', cy: '98', r: '11', fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '1' });
+
+  const mobProbe = s('g', { className: 'p03-probe-v6' }, [
+    s('line', { x1: '0', y1: '46', x2: '0', y2: '178', stroke: 'var(--ink-primary)', 'stroke-width': '1.2', 'stroke-dasharray': '3 3' }),
+    s('circle', { cx: '0', cy: '178', r: '3.5', fill: 'var(--accent-cyan-text)' }),
+  ]);
+
+  mobSvg.append(mobGoldenRect, mobZLbl, mobAxisLine, mobCyanArea, mobCyanCurve, mobAmberArea, mobAmberCurve, mobIntersectRing, mobIntersectDot, mobProbe);
+
+  const mobTicks = [
+    { key: '2026.04', x: 46, top: '2026.04', sub: '政策印发', color: 'var(--accent-cyan)' },
+    { key: '2026-2027', x: 148, top: '2026–2027', sub: '黄金窗口', color: 'var(--accent-amber)' },
+    { key: '2028', x: 276, top: '2028', sub: '停招特长生', color: 'var(--accent-amber)' },
+    { key: '2030', x: 378, top: '2030', sub: '全面普及', color: 'var(--accent-cyan)' },
+  ];
+  const mobAxisNodes = new Map();
+  mobTicks.forEach((tk) => {
+    const g = s('g', { className: 'p03-axis-tick' });
+    const dot = s('circle', { cx: String(tk.x), cy: '178', r: '4', fill: tk.color });
+    const tTop = s('text', { x: String(tk.x), y: '197', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '12.5', 'font-weight': '600', 'font-family': 'var(--font-num)' });
+    tTop.textContent = tk.top;
+    const tSub = s('text', { x: String(tk.x), y: '213', 'text-anchor': 'middle', fill: 'var(--svg-muted)', 'font-size': '12', 'font-weight': '500' });
+    tSub.textContent = tk.sub;
+    g.append(dot, tTop, tSub);
+    mobSvg.appendChild(g);
+    mobAxisNodes.set(tk.key, { dot, tTop, tSub });
+  });
+
   const gateLeft = h('div', { className: 'p03-gate p03-gate--left' });
   const gateRight = h('div', { className: 'p03-gate p03-gate--right' });
   const gatesLayer = h('div', { className: 'p03-gates', 'aria-hidden': 'true' }, [gateLeft, gateRight]);
 
-  chartWrap.append(svg, gatesLayer);
+  chartWrap.append(svg, mobSvg, gatesLayer);
   body.appendChild(chartWrap);
   const scrollCue = makeScrollCue('继续向下滑动', motion);
   inner.append(body, scrollCue);
   sec.append(watermark, inner);
 
+  let isMobileCached = window.innerWidth <= 860;
+
+  const renderDesktopChart = (p, activeKey, drawP, curveOp, areaOp, bandP, crossOp, probeP) => {
+    const axisP = easeOut(seg(p, 0.14, 0.44));
+    axisLine.style.opacity = axisP > 0.01 ? '1' : '0';
+    axisLine.style.strokeDashoffset = (1 - axisP).toFixed(4);
+    cyanCurve.style.opacity = curveOp;
+    amberCurve.style.opacity = curveOp;
+    cyanCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
+    amberCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
+    areaClipRect.setAttribute('width', (drawP * 840).toFixed(1));
+    cyanArea.style.opacity = areaOp;
+    amberArea.style.opacity = areaOp;
+
+    goldenRect.style.transform = `scaleY(${bandP.toFixed(4)})`;
+    goldenRect.style.opacity = bandP > 0.01 ? bandP.toFixed(3) : '0';
+    zLbl.style.opacity = seg(p, 0.56, 0.84).toFixed(3);
+
+    const morphP = seg(p, 0.60, 0.94);
+    intersectDot.style.opacity = crossOp.toFixed(3);
+    intersectMorph.setAttribute('d', lerpPathPoints(INTERSECT_DIAMOND, INTERSECT_CIRCLE, easeOut(morphP)));
+    intersectMorph.style.opacity = (crossOp * (1 - morphP * 0.82)).toFixed(3);
+    intersectRing.style.opacity = (seg(p, 0.74, 0.98) * 0.72).toFixed(3);
+
+    const px = lerp(118, 325, probeP);
+    probe.style.transform = `translate3d(${px.toFixed(2)}px, 0, 0)`;
+    probe.style.opacity = seg(p, 0.40, 0.58).toFixed(3);
+
+    axisNodes.forEach(({ dot, txt }, k) => {
+      dot.setAttribute('r', k === activeKey ? '6.5' : '4.5');
+      txt.setAttribute('fill', k === activeKey ? 'var(--svg-ink)' : 'var(--svg-muted)');
+    });
+  };
+
+  const renderMobileChart = (p, activeKey, drawP, curveOp, areaOp, bandP, crossOp, probeP) => {
+    const axisP = easeOut(seg(p, 0.14, 0.44));
+    mobAxisLine.style.opacity = axisP > 0.01 ? '1' : '0';
+    mobAxisLine.style.strokeDashoffset = (1 - axisP).toFixed(4);
+    mobCyanCurve.style.opacity = curveOp;
+    mobAmberCurve.style.opacity = curveOp;
+    mobCyanCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
+    mobAmberCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
+    mobAreaClipRect.setAttribute('width', (drawP * 372).toFixed(1));
+    mobCyanArea.style.opacity = areaOp;
+    mobAmberArea.style.opacity = areaOp;
+
+    mobGoldenRect.style.transform = `scaleY(${bandP.toFixed(4)})`;
+    mobGoldenRect.style.opacity = bandP > 0.01 ? bandP.toFixed(3) : '0';
+    mobZLbl.style.opacity = seg(p, 0.56, 0.84).toFixed(3);
+
+    mobIntersectDot.style.opacity = crossOp.toFixed(3);
+    mobIntersectRing.style.opacity = (seg(p, 0.74, 0.98) * 0.72).toFixed(3);
+
+    const mpx = lerp(56, 148, probeP);
+    mobProbe.style.transform = `translate3d(${mpx.toFixed(2)}px, 0, 0)`;
+    mobProbe.style.opacity = seg(p, 0.40, 0.58).toFixed(3);
+
+    mobAxisNodes.forEach(({ dot, tTop, tSub }, k) => {
+      dot.setAttribute('r', k === activeKey ? '5.5' : '4');
+      const fillCol = k === activeKey ? 'var(--svg-ink)' : 'var(--svg-muted)';
+      tTop.setAttribute('fill', fillCol);
+      tSub.setAttribute('fill', fillCol);
+    });
+  };
+
   motion?.registerBeat(sec, {
     duration: 1080,
+    onPrepare() {
+      isMobileCached = window.innerWidth <= 860;
+    },
     render(p) {
       applyWatermarkDrift(watermark, p, { dx: -16, scaleFrom: 1.04 });
       applyLift(header, seg(p, 0, 0.34), 8);
@@ -624,42 +773,23 @@ export function mountP03(sec, ch, _store, motion) {
       gateLeft.style.transform = `translate3d(${lerp(-100, 0, gateP).toFixed(2)}%, 0, 0)`;
       gateRight.style.transform = `translate3d(${lerp(100, 0, gateP).toFixed(2)}%, 0, 0)`;
 
-      const axisP = easeOut(seg(p, 0.14, 0.44));
-      axisLine.style.opacity = axisP > 0.01 ? '1' : '0';
-      axisLine.style.strokeDashoffset = (1 - axisP).toFixed(4);
       const drawP = easeOut(seg(p, 0.28, 0.80));
       const curveOp = drawP > 0.01 ? '1' : '0';
-      cyanCurve.style.opacity = curveOp;
-      amberCurve.style.opacity = curveOp;
-      cyanCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
-      amberCurve.style.strokeDashoffset = (1 - drawP).toFixed(4);
-      areaClipRect.setAttribute('width', (drawP * 840).toFixed(1));
       const areaOp = drawP > 0.01 ? seg(p, 0.32, 0.72).toFixed(3) : '0';
-      cyanArea.style.opacity = areaOp;
-      amberArea.style.opacity = areaOp;
-
       const bandP = easeOut(seg(p, 0.38, 0.74));
-      goldenRect.style.transform = `scaleY(${bandP.toFixed(4)})`;
-      goldenRect.style.opacity = bandP > 0.01 ? bandP.toFixed(3) : '0';
-      zLbl.style.opacity = seg(p, 0.56, 0.84).toFixed(3);
-
       const crossOp = seg(p, 0.58, 0.80);
-      const morphP = seg(p, 0.60, 0.94);
-      intersectDot.style.opacity = crossOp.toFixed(3);
-      intersectMorph.setAttribute('d', lerpPathPoints(INTERSECT_DIAMOND, INTERSECT_CIRCLE, easeOut(morphP)));
-      intersectMorph.style.opacity = (crossOp * (1 - morphP * 0.82)).toFixed(3);
-      intersectRing.style.opacity = (seg(p, 0.74, 0.98) * 0.72).toFixed(3);
-
       const probeP = easeOut(seg(p, 0.48, 0.98));
-      const px = lerp(118, 325, probeP);
-      probe.style.transform = `translate3d(${px.toFixed(2)}px, 0, 0)`;
-      probe.style.opacity = seg(p, 0.40, 0.58).toFixed(3);
+      const activeKey = p > 0.62 ? '2026-2027' : null;
 
-      let activeKey = p > 0.62 ? '2026-2027' : null;
-      axisNodes.forEach(({ dot, txt }, k) => {
-        dot.setAttribute('r', k === activeKey ? '6.5' : '4.5');
-        txt.setAttribute('fill', k === activeKey ? 'var(--svg-ink)' : 'var(--svg-muted)');
-      });
+      if (p >= 0.999) {
+        renderDesktopChart(p, activeKey, drawP, curveOp, areaOp, bandP, crossOp, probeP);
+        renderMobileChart(p, activeKey, drawP, curveOp, areaOp, bandP, crossOp, probeP);
+      } else if (isMobileCached) {
+        renderMobileChart(p, activeKey, drawP, curveOp, areaOp, bandP, crossOp, probeP);
+      } else {
+        renderDesktopChart(p, activeKey, drawP, curveOp, areaOp, bandP, crossOp, probeP);
+      }
+
       bulletEls.forEach(({ el, anchor }) => el.classList.toggle('is-lit', activeKey === anchor));
       scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.3, 0.9))).toFixed(3);
     },

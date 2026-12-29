@@ -15,7 +15,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=14.0.0';
+} from '../core/motion.js?v=14.1.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -720,12 +720,17 @@ export function mountP08(sec, ch, _store, motion) {
   stamp.textContent = '47 ITEMS';
   wallSvg.appendChild(stamp);
 
-  // 3 short crisp vertical guide beams descending straight down from the 3 amber core tiles
+  // Subtle amber bus line catching the 3 vertical guide beams cleanly
+  wallSvg.appendChild(s('line', {
+    x1: '26', y1: '107', x2: '146', y2: '107',
+    stroke: '#F0A960', 'stroke-opacity': '0.45', 'stroke-width': '1.2', 'stroke-linecap': 'round',
+  }));
+  // 3 short crisp vertical guide beams descending straight down from the 3 amber core tiles to the bus line
   const guideBeams = coreCenters.map((cc) => {
     const beam = s('path', {
       className: 'p08-guide-beam',
       pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
-      d: `M${cc.x},${cc.y} L${cc.x},111`,
+      d: `M${cc.x},${cc.y} L${cc.x},107`,
       fill: 'none', stroke: '#F0A960', 'stroke-width': '1.8', 'stroke-linecap': 'round',
     });
     wallSvg.appendChild(beam);

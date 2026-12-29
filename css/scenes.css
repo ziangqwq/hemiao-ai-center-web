@@ -430,6 +430,10 @@ html[data-theme="light"] .p01-cinema-media::after {
   display: block;
 }
 
+.p03-svg--mobile {
+  display: none;
+}
+
 .p03-probe-line {
   transition: transform 320ms var(--ease-enter), opacity var(--dur-state) ease;
 }
@@ -1797,17 +1801,26 @@ html[data-theme="light"] .p01-cinema-media::after {
 @media (max-width: 860px) {
   /* P02 stack as clean elevated cards */
   .p02-anchor {
-    padding: 20px 18px;
+    padding: 18px 16px;
   }
   .p02-hero {
-    font-size: clamp(18px, 4.8vw, 22px);
-    line-height: 1.5;
+    font-size: clamp(17px, 4.5vw, 20px);
+    line-height: 1.62;
+  }
+  .p02-hero br {
+    display: none;
+  }
+  .p02-token {
+    padding-inline: 0;
+  }
+  .p02-converge-wrap {
+    display: none;
   }
   .p02-cols {
     grid-template-columns: 1fr;
     gap: 12px;
     border-top: none;
-    margin-top: 16px;
+    margin-top: 14px;
   }
   .p02-col {
     padding: 14px 16px;
@@ -1818,20 +1831,26 @@ html[data-theme="light"] .p01-cinema-media::after {
   .p02-col:first-child { padding-left: 16px; }
   .p02-col:last-child { border-bottom: 1px solid var(--line-hairline); padding-right: 16px; }
 
-  /* P03 compact side-by-side KPIs + 16:10 clear chart */
+  /* P03 clean carded KPIs + proportional mobile SVG chart */
   .p03-cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-    padding-bottom: 16px;
+    border-bottom: none;
+    padding-bottom: 14px;
+  }
+  .p03-col {
+    padding: 14px 16px;
+    border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
   }
   .p03-col--policy {
-    padding-right: 10px;
-    padding-bottom: 0;
+    padding-right: 16px;
     border-right: 1px solid var(--line-hairline);
-    border-bottom: none;
+    border-bottom: 1px solid var(--line-hairline);
   }
   .p03-col--signal {
-    padding-left: 2px;
+    padding-left: 16px;
   }
   .p03-kpi-row {
     flex-direction: column;
@@ -1845,12 +1864,18 @@ html[data-theme="light"] .p01-cinema-media::after {
     font-size: 12px;
   }
   .p03-bullets li {
-    font-size: 12.5px;
-    line-height: 1.46;
-    padding-left: 11px;
+    font-size: 13px;
+    line-height: 1.5;
+    padding-left: 12px;
   }
-  .p03-svg {
-    aspect-ratio: 16 / 10;
+  .p03-svg--desktop {
+    display: none;
+  }
+  .p03-svg--mobile {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 420 / 220;
     max-height: none;
   }
 
@@ -1933,10 +1958,19 @@ html[data-theme="light"] .p01-cinema-media::after {
     font-weight: 700;
     color: var(--accent-cyan-text);
   }
+  .p09-table td.p09-col-street {
+    background: var(--accent-cyan-soft) !important;
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin: 6px 0 4px;
+  }
   .p09-table td.p09-col-company::before {
     content: "码赛客执行：";
     font-weight: 700;
     color: var(--ink-muted);
+  }
+  .p09-table td.p09-col-company {
+    padding: 4px 10px 2px;
   }
   .p09-guardrails__grid {
     grid-template-columns: 1fr;
@@ -1991,5 +2025,16 @@ html[data-theme="light"] .p01-cinema-media::after {
   }
   .p14-credits-sep {
     display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .p03-cols {
+    grid-template-columns: 1fr;
+  }
+  .p03-kpi-row {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
   }
 }

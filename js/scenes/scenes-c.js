@@ -16,7 +16,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=14.0.0';
+} from '../core/motion.js?v=14.1.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -278,8 +278,8 @@ function buildFloorSvg() {
   ]);
 
   const exitBadge = s('g', { className: 'p11-exit-badge', opacity: '0' }, [
-    s('rect', { x: '256', y: '56', width: '88', height: '20', rx: '10', fill: 'var(--accent-cyan)', 'fill-opacity': '0.92' }),
-    (() => { const t = s('text', { x: '300', y: '70', 'text-anchor': 'middle', fill: '#061316', 'font-size': '10.5', 'font-weight': '700' }); t.textContent = '直通地面出口'; return t; })(),
+    s('rect', { x: '78', y: '71', width: '96', height: '20', rx: '10', fill: 'var(--accent-cyan)', 'fill-opacity': '0.92' }),
+    (() => { const t = s('text', { x: '126', y: '85', 'text-anchor': 'middle', fill: '#061316', 'font-size': '10.5', 'font-weight': '700' }); t.textContent = '直通地面出口'; return t; })(),
   ]);
 
   const tier12 = s('g', {}, [
@@ -296,7 +296,7 @@ function buildFloorSvg() {
     s('line', { x1: '52', y1: '66', x2: '410', y2: '66', stroke: 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0.42', 'stroke-dasharray': '4 4' }),
     ...[122, 168, 214].map((mx) => s('line', { x1: String(mx), y1: '42', x2: String(mx), y2: '60', stroke: 'var(--accent-cyan-text)', 'stroke-opacity': '0.28', 'stroke-width': '1' })),
     (() => { const t = s('text', { x: '44', y: '55', 'text-anchor': 'end', fill: 'var(--accent-cyan-text)', 'font-size': '11', 'font-weight': '700', 'font-family': 'var(--font-num)' }); t.textContent = '3F'; return t; })(),
-    (() => { const t = s('text', { x: '78', y: '70', fill: 'var(--accent-cyan-text)', 'font-size': '12.5', 'font-weight': '700' }); t.textContent = '12 周岁以下安全合规培训区'; return t; })(),
+    (() => { const t = s('text', { x: '78', y: '55', fill: 'var(--accent-cyan-text)', 'font-size': '12', 'font-weight': '700' }); t.textContent = '12 周岁以下安全合规培训区'; return t; })(),
   ]);
 
   const t4GateL = s('rect', { className: 'p11-lock-gate-l', x: '62', y: '10', width: '174', height: '26', fill: 'url(#p11-hatch-red)' });

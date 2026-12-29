@@ -2,8 +2,8 @@
 
 > **文档元信息**
 > - **项目名称**：`hemiao-ai-center-web`（“禾苗智创”青少年AI成长中心交互式 HTML5 数字展厅）
-> - **当前版本**：`v14.0.0`（主题：**「温润米宣护眼浅色 × 移动端原生建筑画册重构」**）
-> - **基准版本**：`v13.0.0`（commit `b89186f`）
+> - **当前版本**：`v14.1.0`（主题：**「移动端全幕排版精修 × 畸形图表全面重构」**）
+> - **基准版本**：`v14.0.0`（commit `496dd4a`）
 > - **发布状态**：已上线（GitHub Pages 静态托管）
 > - **最后更新**：`2026-12-29`
 > - **代码仓库**：https://github.com/ziangqwq/hemiao-ai-center-web
@@ -51,7 +51,8 @@
 | **`v12.0.0`** | `2026-12-29` | 全站宏观剧场级动效统一（Macro Architectural Theater）（`81bb03e`） | 保留 P02/P03/P12、P05 内部 `01↔06` 波浪与 P08 底部高亮黄标杆不动，将 11 处视觉幕升格为宏观占屏体量 + 高对比色域 + 多区联动剧场级演播；资源防缓存参数覆盖 `index.html` 与全部 11 条 ES Module 子导入（`?v=12.0.1`），`verify_v12_0.mjs` **`23 / 23 PASS`**，11 幕全满帧 `avg 16.4–16.5ms` / `max 16.8ms`。 |
 | **`v12.1.0`** | `2026-12-29` | P01 晨光羽化显影 + P05 开场对角线退隐 + Whisper Dock 灵动岛流光跑道（`17c53c3`） | P01 晨光羽化与 4 角 L 型取景框、P05 对角线仅限开场且内部隐藏、双层分离 Whisper Dock 灵动岛流光跑道取代底缘 `.beat-progress-bar`（`?v=12.1.0`、`17 / 17 PASS`、`instantUnlock: 1ms`、`idleRaf600ms: 0`）。 |
 | **`v13.0.0`** | `2026-12-29` | 首尾破格 · 全出血映画封面 × 中轴穹顶落幕（`b89186f`） | P01 重构为 `100vw × 100dvh` 全出血建筑映画海报（`1120ms`），P14 重构为绝对中轴对称建筑穹顶落幕（`1160ms`，偏差 `≤ 0.02px`）；`?v=13.0.0`、`15 / 15 PASS`、`avg 16.7ms` / `max 16.8ms`。 |
-| **`v14.0.0`** | `2026-12-29` | **「温润米宣护眼浅色 × 移动端原生建筑画册重构」（当前版本）** | 保持桌面暗色主题、`AtomicStageDirector`、Whisper Dock `343×34px` 与 14 幕核心演播 100% 零退化：① **浅色主题全面换血为「温润米宣（Warm Parchment）」**：`#F3EDE2` 主画布、`#FAF6EE` 柔光象牙米卡片面、`#E8E0D1` 亚麻米退后区、`#1C2424` 深暖炭墨（全站 `light` 零纯白卡片），同步重调 P05 暖米宣 6 色域、`meta[name="theme-color"] = #F3EDE2` 及 P01 浅色封面 `sepia(0.08)` + `rgba(243,237,226,0.14)` 无缝融底；② **视口优先模式自愈**：`window.innerWidth <= 860` 时无论 URL 是否携带 `?mode=deck` 强制进入移动端无锁长卷（`data-mode="scroll"`），跨 `860px` 防抖 `resize` 实时热切换，桌面默认 `deck` 不再向 URL 写入 `?mode=deck`；③ **移动端专属 `50px` 吸顶栏与 14 幕画册重排**：隐藏 `.whisper-bar`/`.arch-rail`，顶栏含左侧实时章节指示、右侧 3 枚 `40×40px` 纯图标按钮（昼夜 / 目录 / GitHub 外链）与 `2px` 进度细线；全 14 幕按 `≤ 860px` 流式重构（P01 上下三段式全宽海报、P05 横向触控 6 区芯片栏与统一信息卡、P06/P10 全宽纵排、P07 三阶色条进阶卡、P09 键值卡、P12 纵向 5 阶段时间线、P13 隐去桌面游标卡尺、P14 中轴穹顶居中），移动端水印压低至 `0.055 / 0.06`；④ 全图防缓存升级 **`?v=14.0.0`**（19 处），`verify_v14_0.mjs` **`18 / 18 PASS`**，6 幕满帧 **`avg 16.7ms` / `p95 16.7–16.8ms` / `max 16.8ms`**，`instantUnlock: 1ms`，`idleRaf600ms: 0`。 |
+| **`v14.0.0`** | `2026-12-29` | 温润米宣护眼浅色 × 移动端原生建筑画册重构（`496dd4a`） | 浅色换血为 `#F3EDE2` 温润米宣（零纯白卡），视口优先模式自愈，`50px` 移动端吸顶栏与 14 幕画册重排；`?v=14.0.0`、`18 / 18 PASS`、`avg 16.7ms` / `max 16.8ms`。 |
+| **`v14.1.0`** | `2026-12-29` | **「移动端全幕排版精修 × 畸形图表全面重构」（当前版本）** | 保持桌面端（`> 860px`）双主题、6 步原子舞台、Whisper Dock 与核心动效 100% 零退化：① **P03 移动端专属图表重构**：新增 `.p03-svg--mobile`（`420×220`、`p03m-*` 唯一 `<defs>`），根治 `ratio` 拉伸畸形与 `4.3px` 蚂蚁字，两行刻度（`12.5px/12px`，`375px` 实测 `9.4px`），探针起点下移至 `y=46` 避让标题，剪刀光闸精准贴合绘图区（`ratioDiff: 0`）；② **P08/P11 SVG 修复**：P08 `wallSvg` 新增底部暖琥珀汇流线接住 3 道导引光束并移动端限宽 `340px`；P11 `12 周岁以下安全合规培训区` 居中 `3F`、`直通地面出口` 移入 `1F–2F`；③ **全 14 幕移动端深度精修**：隐藏全部桌面水印/冗余装饰（`.scene-watermark` / `.p05-watermark` / `.p07-tier-watermark` / `.p02-converge-wrap` / P02–P03 `.scroll-cue` / `.p09-gr-svg` / `.p11-scan-tick`），P02 取消强制 `<br>`、P03 `≤ 560px` 单列双卡、P04 删除线对比、P05 `680:416` 等比模型（`ratioDiff: 0`）、P09 红框圆角卡与浅青街道主导条、P12 单行横滑月份条（高 `30px`）、P13 标题区风格统一；④ 全图防缓存升级 **`?v=14.1.0`**（19 处），`verify_v14_1.mjs` **`11 / 11 PASS`**，7 幕满帧 **`avg 16.7ms` / `p95 16.7–16.8ms` / `max 16.8ms`**，`instantUnlock: 0.7ms`，`idleRaf600ms: 0`，`defsCount: 28 (dupes: [])`。 |
 
 ### 未来版本记录模板
 
@@ -82,7 +83,7 @@
 
 - **`㎡` 分离渲染铁律**：全站 `1000㎡`、`250㎡`、`200㎡`、`150㎡`、`100㎡` 统一经 `.area-pair` 双 `<span>`（`--font-num` 数字 + `--font-sans` `㎡`）分离渲染。
 
-### 2.3 P01–P14 逐幕宏观剧场级演播索引（V14.0.0）
+### 2.3 P01–P14 逐幕宏观剧场级演播索引（V14.1.0）
 
 | 幕 | 所属篇章 | 正向定速时长（反向 `0.8×`） | 标题结论与宏观剧场级装置要点（文字骨架永久 `opacity: 1` 零黑屏） |
 | :--- | :--- | :--- | :--- |
@@ -156,7 +157,7 @@
 
 ## 4. 前端技术架构与双端物理隔离引擎规格
 
-### 4.1 零依赖模块架构图（V14.0.0）
+### 4.1 零依赖模块架构图（V14.1.0）
 
 ```mermaid
 flowchart TD
@@ -196,8 +197,8 @@ flowchart TD
   - **防卡死与自愈**：所有定时器、`rAF` 回调与 WAAPI 句柄绑定 `epoch` 校验；`2200ms` 可暂停看门狗杜绝死锁；`P` 键精确冻结/续播（含 `stageTimer`、`watchdog`、WAAPI 与 `rAF`）；高优先级跳转（`.arch-rail`、目录、P05 圆点、`跳过本幕 ↓`）即时打断清理；监听 `visibilitychange`、`blur`、跨 `860px` `resize` 与全局 `Esc` 自动收尾回 `IDLE`；弹窗/抽屉开启时对 `#exhibition-stage`、`whisperBar`、`scrollTopbar` 与 `.arch-rail` 同步施加 `inert`。
 - **方案 B · 移动端默认及桌面可选自由长卷（`mode === 'scroll'`，`≤ 860px` 视口优先自愈）**：
   - **视口优先硬规则**：无论 URL 是否携带 `?mode=deck`，只要 `window.innerWidth <= 860` 强制切入 `data-mode="scroll"`，彻底解除 `100dvh; overflow: hidden` 锁死；跨 `860px` 防抖 `resize` 实时热切换并复位 `.stage-track` 的 `translate3d` 与 `--stage-index`；桌面端默认 `deck` 不再主动向 URL 写入 `?mode=deck`，避免分享链接污染手机端；
-  - **移动端专属 `50px` 吸顶栏（`.scroll-topbar`）**：`≤ 860px` 彻底隐藏 `.whisper-bar` 与 `.arch-rail`；顶栏左置简洁章节指示（如 `01 / 14 · 封面`），右置严格 3 枚 `40×40px` 纯图标按钮（`gap: 6px`：昼夜切换 / 目录抽屉 / GitHub 外链），底缘内嵌 `2px` 矿石青全卷滚动进度细线（被动 `scaleX` 更新，零 `rAF` 驻留）；
-  - **100% 纯原生无锁滚动与画册重排**：彻底移除一切 `wheel` / `touchmove` `preventDefault()` 与强拉定位逻辑；离屏板块初始化严格为 `progress = 0`（文字永久 `opacity: 1`）；由 `IntersectionObserver`（`threshold: [0, 0.18]`、`visH >= vh * 0.28`）在滚入视口时独立定速演播至 `100%`。全 14 幕按 `≤ 860px` 原生建筑画册重排：P01 上下三段式全宽海报（`display: contents` + `order: 1..5`，运营方单行不碎字）、P05 独立横向触控 6 区芯片栏（`.p05-mob-chips`）+ 统一底部卡片（隐藏对角线与 `跳过本幕 ↓`）、P06/P10 全宽纵排、P07 左侧 `4px` 渐进色条三阶卡、P09 键值卡、P12 纵向 5 阶段时间线、P13 隐去桌面游标卡尺、P14 中轴穹顶居中且语义断行。
+  - **移动端专属 `50px` 吸顶栏（`.scroll-topbar`）**：`≤ 860px` 彻底隐藏 `.whisper-bar`、`.arch-rail` 与全站 `.scene-watermark`（杜绝水印压标题）；顶栏左置简洁章节指示（如 `01 / 14 · 封面`），右置严格 3 枚 `40×40px` 纯图标按钮（`gap: 6px`：昼夜切换 / 目录抽屉 / GitHub 外链），底缘内嵌 `2px` 矿石青全卷滚动进度细线（被动 `scaleX` 更新，零 `rAF` 驻留）；
+  - **100% 纯原生无锁滚动与画册重排**：彻底移除一切 `wheel` / `touchmove` `preventDefault()` 与强拉定位逻辑；离屏板块初始化严格为 `progress = 0`（文字永久 `opacity: 1`）；由 `IntersectionObserver`（`threshold: [0, 0.18]`、`visH >= vh * 0.28`）在滚入视口时独立定速演播至 `100%`。全 14 幕按 `≤ 860px` 原生建筑画册精修：P01 上下三段式全宽海报、P02 去 `<br>` 与汇聚线、P03 专属 `420×220` SVG 图表（`≤ 560px` 单列双卡）、P04 删除线对比、P05 独立横向触控 6 区芯片栏 + `680:416` 等比模型与统一卡片（隐藏水印与虚线）、P06/P10 全宽纵排、P07 左侧 `4px` 渐进色条三阶卡（隐藏叠加数字水印）、P08 限宽汇流点阵、P09 红框圆角卡与浅青街道主导底带（隐藏变形 `p09-gr-svg`）、P11 楼层标牌居中无穿线（隐藏扫线小短横）、P12 单行横滑月份条（高 `30px`）、P13 统一标题区与规整卡片、P14 中轴穹顶居中且语义断行。
 - **无障碍与暂停降级**：`P` 键冻结或恢复全部动画，`G`/`M` 键唤起目录抽屉，`V` 键切换长卷/原子舞台，`Esc` 随时退出目录/弹窗或收尾解锁，`?motion=off` 与 `prefers-reduced-motion: reduce` 直出清晰最终态。
 - **9 大原生确定性动效原语（`js/core/motion.js` 导出，全确定性映射 `p ∈ [0, 1]`）**：
   1. **建筑级微弹性缓动（`subProgress` + `easeSpring(t, overshoot = 0.04)`）**：分窗映射与克制的 `2%–5%` 阻尼过冲回弹；
@@ -250,12 +251,12 @@ flowchart TD
 
 ```text
 hemiao-ai-center-web/
-├── index.html                  # 主入口外壳（资源 `?v=14.0.0` 防缓存）、内联 SVG Favicon、双层灵动岛 Whisper Dock、50px 移动端 Topbar（3×40px 图标 + 2px 进度线）与弹窗
+├── index.html                  # 主入口外壳（资源 `?v=14.1.0` 防缓存）、内联 SVG Favicon、双层灵动岛 Whisper Dock、50px 移动端 Topbar 与弹窗
 ├── .nojekyll                   # 禁用 GitHub Pages 默认 Jekyll 解析
 ├── .gitignore                  # Git 忽略规则
 ├── LICENSE                     # MIT License（Copyright 2026 ziangqwq）
-├── README.md                   # 项目简介、在线入口、快捷键与本地启动说明（v14.0.0）
-├── WHITEPAPER.md               # 本项目白皮书（v14.0.0，单一权威文档）
+├── README.md                   # 项目简介、在线入口、快捷键与本地启动说明（v14.1.0）
+├── WHITEPAPER.md               # 本项目白皮书（v14.1.0，单一权威文档）
 ├── assets/
 │   ├── cover_hero_dark.jpg     # 暗调羽化挑高中庭封面图（dark 默认，1200×900）
 │   └── cover_hero_blended.jpg  # 挑高中庭浅色封面图（light 温润米宣 `sepia(0.08)` + 暖米润色融底）
@@ -285,86 +286,90 @@ hemiao-ai-center-web/
 
 ## 6. 质量保障、自动化巡检与多视口验收基线
 
-### 6.1 `v14.0.0` 实测验收结论（`2026-12-29`）
+### 6.1 `v14.1.0` 实测验收结论（`2026-12-29`）
 
-基于 `http://127.0.0.1:8848/?cb=1400&nolive=1#p01` 运行 `verify_v14_0.mjs` 执行 **18 项温润米宣令牌、视口优先模式自愈、移动端四视口画册重构与桌面零退化回归断言**，实测 **`18 / 18 PASS（failed: 0）`**，并完成桌面浅色 6 幕 + 移动端 15 张截图人工复核：
+基于 `http://127.0.0.1:8848/?cb=1410&nolive=1#p01` 运行 `verify_v14_1.mjs` 执行 **11 项桌面回归、温润米宣令牌、三视口移动端图表比例与全幕排版专项断言**，实测 **`11 / 11 PASS（failed: 0）`**，并完成 `375×812`、`390×844`、`580×770` 与桌面 `1440×900` 全部关键截图人工复核：
 
-- **温润米宣浅色主题实测（`light`）**：`--bg-canvas: #F3EDE2`、`--surface-elevated: #FAF6EE`、`--surface-receded: #E8E0D1`、`meta[name="theme-color"]: #F3EDE2`、`body` 底色 `rgb(243, 237, 226)`、P05 六区 `[#F3EDE2, #EDEBE3, #EFEAE0, #E9ECE6, #F4EADE, #ECE7DD]`、P08 高亮黄 `rgb(253, 224, 71)`、`pureWhiteCards: 0`（零刺眼纯白卡片）；
-- **桌面端干净 URL 与零退化基线**：默认 URL 不再自动写入 `?mode=deck`（`hasModeDeckParam: false`）；`dockW: 343px × dockH: 34px`（含 `GitHub`）、`defsCount: 24 (dupes: [])`、`areaPairs: 11 (badPairs: 0)`、`instantUnlock: 1ms`、**`idleRaf600ms: 0`**；P04 居中、P09 18 格 `opacity: 1` 与 4 红线闭合、P11 四行红字垂直居中 `≤ 0.5px`、全部核心数字与逐字口径 `PASS`、禁词 `0` 命中、零控制台与网络错误；
-- **6 幕 60fps 帧耗时实测（`avgMs <= 17.5 && p95Ms <= 17.5`）**：
+- **三视口移动端畸形图表彻底清零（全部 `ratioDiff: 0`）**：
+  - `375×812`：P03 专属 `.p03-svg--mobile` `329×172`（`vbRatio: 1.91 / boxRatio: 1.91 / ratioDiff: 0 / minFontPx: 9.4px`），P05 `329×201`（`ratioDiff: 0`），P08 `307×132`（`ratioDiff: 0 / minFontPx: 11.2px`），P11 `305×96`（`ratioDiff: 0`），P12 月份条高度 `30px`（单行横滑），`sceneOverflows: []`；
+  - `390×844`：P03 `344×180`（`ratioDiff: 0 / minFontPx: 9.8px`），P05 `343×210`（`ratioDiff: 0`），P08 `322×139`（`ratioDiff: 0`），P11 `320×101`（`ratioDiff: 0`），`sceneOverflows: []`；
+  - `580×770`：P03 `534×280`（`ratioDiff: 0 / minFontPx: 15.3px`），P05 `446×273`（`ratioDiff: 0`），P08 `340×146`（`ratioDiff: 0`），P11 `510×160`（`ratioDiff: 0`），`sceneOverflows: []`；
+  - 全三视口确认：`allWmHidden: true`、`p05WmDisp: "none"`、`p07WmHidden: true`、`p02ConvHidden: true`、`p02CueHidden: true`、`p03CueHidden: true`、`p09GrSvgsHidden: true`、`p11TicksHidden: true`。
+- **桌面端零退化与 60fps 帧耗时实测**：`hasModeDeckParam: false`、`dockW: 343px × dockH: 34px`（含 `GitHub`）、`defsCount: 28 (dupes: [])`、`areaPairs: 11 (badPairs: 0)`、`pureWhiteCards: 0`、`instantUnlock: 0.7ms`、**`idleRaf600ms: 0`**；7 幕全满帧：
   - `P01`: `54` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
-  - `P04`: `68` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
+  - `P03`: `65` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
+  - `P04`: `68` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
   - `P05`（入场）: `59` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
   - `P07`: `68` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
-  - `P11`: `66` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
-  - `P14`: `70` 帧，`avg 16.7ms` / `p95 16.8ms` / `max 16.8ms`
-- **移动端四视口全量通过（含刻意携带 `?mode=deck` 分享链接场景）**：
-  - `404×770`（`?mode=deck`）：自动切为 `mode: "scroll"`、`scrollW === 404`、`scrollH: 13969`、`wbHidden/railHidden: true`、`topBtnCount: 3`、`lastBtnRight: 392`、P01 标题 `left: 20` 全宽无右偏、运营方 `opLines: 1`、P06 4 步/3 方与 P10 3 卡全量无截断、`sceneOverflows: []`、`minHeadingOp: 1`；
-  - `390×844`（`dark` / `light`）：均 `scrollW === 390`、`scrollH: 14123`、P05 横向芯片栏点击切换至 `2A·2B` 无溢出、`sceneOverflows: []`、`minHeadingOp: 1`；
-  - `375×812`（`?mode=deck`）：`mode: "scroll"`、`scrollW === 375`、`scrollH: 14139`、`opLines: 1`、`sceneOverflows: []`、`minHeadingOp: 1`；
-- **统一防缓存**：`?v=14.0.0` 覆盖 `index.html`（8 处）与全部 11 条 ES Module 相对 `import`（共 19 处）。
+  - `P11`: `67` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
+  - `P14`: `70` 帧，`avg 16.7ms` / `p95 16.7ms` / `max 16.8ms`
+- **统一防缓存**：`?v=14.1.0` 覆盖 `index.html`（8 处）与全部 11 条 ES Module 相对 `import`（共 19 处）。
 
-### 6.2 `v13.0.0` 历史基线（`2026-12-29`）
+### 6.2 `v14.0.0` 历史基线（`2026-12-29`）
+
+- 温润米宣护眼浅色（`#F3EDE2`，零纯白卡）、视口优先模式自愈、`50px` 移动端吸顶栏与 14 幕画册重排，`verify_v14_0.mjs` **`18 / 18 PASS`**，6 幕满帧 `avg 16.7ms` / `p95 16.7–16.8ms` / `max 16.8ms`，`instantUnlock: 1ms`，`idleRaf600ms: 0`（commit `496dd4a`）。
+
+### 6.3 `v13.0.0` 历史基线（`2026-12-29`）
 
 - 首尾破格：P01 全出血映画海报（`1120ms`）与 P14 绝对中轴对称建筑穹顶落幕（`1160ms`，偏差 `≤ 0.02px`），`verify_v13_0.mjs` **`15 / 15 PASS`**，6 幕满帧 `avg 16.7ms` / `max 16.8ms`，`instantUnlock: 0.8ms`，`idleRaf600ms: 0`（commit `b89186f`）。
 
-### 6.3 `v12.1.0` 历史基线（`2026-12-29`）
+### 6.4 `v12.1.0` 历史基线（`2026-12-29`）
 
 - P01 晨光羽化与 L 型取景框、P05 对角线仅限开场退隐、双层分离 Whisper Dock 灵动岛流光跑道（`343×34px`），`verify_v12_1.mjs` **`17 / 17 PASS`**，7 幕满帧 `avg 16.4–16.6ms` / `max 16.8ms`，`instantUnlock: 1ms`，`idleRaf600ms: 0`（commit `17c53c3`）。
 
-### 6.4 `v12.0.0` 历史基线（`2026-12-29`）
+### 6.5 `v12.0.0` 历史基线（`2026-12-29`）
 
 - 11 幕全站宏观剧场级动效统一（保留 P02/P03/P12、P05 内部波浪与 P08 底部黄框标杆），`verify_v12_0.mjs` **`23 / 23 PASS`**，11 幕满帧 `avg 16.4–16.5ms` / `max 16.8ms`，`idleRaf600ms: 0`，`defsCount: 24 (dupes: [])`（commits `8e6a971`、`81bb03e`）。
 
-### 6.5 `v11.1.0` 历史基线（`2026-12-28`）
+### 6.6 `v11.1.0` 历史基线（`2026-12-28`）
 
 - P04 `C¹` 连续焊合、P06 精密琴键与底部三方电路、P07 液压阶梯拔升、全站 `onPrepare()` 缓存实现 6 幕满帧 `avg 16.4–16.6ms` / `max 16.8ms`，`21 / 21 PASS`（commit `ca90f1d`）。
 
-### 6.6 `v11.0.0` 历史基线（`2026-12-28`）
+### 6.7 `v11.0.0` 历史基线（`2026-12-28`）
 
 - 14 幕实体装置艺术（P01–P04 / P06–P14 零重复物理/光学机械装置，保留 P05/P08 双标杆），`44 / 44 PASS`（commit `9e82626`）。
 
-### 6.7 `v10.0.0` 历史基线（`2026-12-28`）
+### 6.8 `v10.0.0` 历史基线（`2026-12-28`）
 
 - Whisper Dock 显式 `GitHub` 标签（`345×34px`）、水印回调（`0.135/0.155` dark，`0.105/0.12` light）、5 大原生动效原语与 P01–P14 有机演播，`107 / 107 PASS`（commit `591f411`）。
 
-### 6.8 `v9.3.0` 历史基线（`2026-12-28`）
+### 6.9 `v9.3.0` 历史基线（`2026-12-28`）
 
 - 提亮背景大字水印（dark `0.16` / `0.18`，light `0.125` / `0.145`），底部 Whisper Dock 右侧新增 GitHub 图标链接入口（`294×34px`），`101 / 101 PASS`（commit `39344b7`）。
 
-### 6.9 `v9.2.0` 历史基线（`2026-12-28`）
+### 6.10 `v9.2.0` 历史基线（`2026-12-28`）
 
 - 提亮背景大字水印并删除 P01 被遮水印、修复 P05 切区板块跳动 bug、移除 P05/P06 多余小字说明、重塑 P08 高亮黄承诺句矩形，`101 / 101 PASS`（commit `b524432`）。
 
-### 6.10 `v9.1.0` 历史基线（`2026-12-28`）
+### 6.11 `v9.1.0` 历史基线（`2026-12-28`）
 
 - 移除 P01 `开启汇报 →` 按钮、P01–P03 新增纯 CSS `.scroll-cue` 下滑胶囊指引、底部 Whisper Dock 精简至 `266×34px`，`95 / 95 PASS`（commits `43b41d7`、`3252c74`）。
 
-### 6.11 `v9.0.0` 历史基线（`2026-12-28`）
+### 6.12 `v9.0.0` 历史基线（`2026-12-28`）
 
 - 升级 `.stage-track` 纵向轨道与 `AtomicStageDirector` 6 步原子流程、双向 `.beat-progress-bar`、`epoch` 防竞态与长卷/移动端防吞动画，`89 / 89 PASS`（commit `badc5f6`）。
 
-### 6.12 `v8.0.0` 历史基线（`2026-12-28`）
+### 6.13 `v8.0.0` 历史基线（`2026-12-28`）
 
 - 物理隔离桌面 `deck`（`FixedBeatStageDirector` + `.arch-rail`）与移动/长卷无锁 `scroll`，`IDLE_RAF_CALLS_600MS === 0`（commit `1a0a90d`）。
 
-### 6.13 `v7.0.0` 历史基线（`2026-12-28`）
+### 6.14 `v7.0.0` 历史基线（`2026-12-28`）
 
 - 引入 `BidirectionalBeatDirector`、`100svh` 独立舞台、P05 双向液态波浪、P04 居中与 P11 `0.5px` 垂直居中（commit `cbfef8c`）。
 
-### 6.14 `v6.0.0` 历史基线（`2026-12-28`）
+### 6.15 `v6.0.0` 历史基线（`2026-12-28`）
 
 - 引入按需单循环 `ScrollChoreographer`（静息 `rAF = 0`）、四篇叙事主线重写、P04 GPU 星环、P07 三阶画廊、P09 `minOpacity: 1` 及 P11 极简建筑立面剖面 SVG（commit `9f7ff74`）。
 
-### 6.15 `v5.0.0` 历史基线（`2026-12-28`）
+### 6.16 `v5.0.0` 历史基线（`2026-12-28`）
 
 - 交互收敛、文案重构为 `headline + shortSummary`、落地 `waveCurtain` 双层 SVG 波浪幕布与 P05 7 层自演播舞台（commit `9400295`）。
 
-### 6.16 `v4.1.0` 历史基线（`2026-12-28`）
+### 6.17 `v4.1.0` 历史基线（`2026-12-28`）
 
 - 14 / 14 幕演播覆盖、`leakedCount: 0`、1920 / 1280 / 390 零溢出与 `P` 键暂停验证通过（commit `5c63d37`）。
 
-### 6.17 `v4.0.0` 历史基线（`2026-12-28`）
+### 6.18 `v4.0.0` 历史基线（`2026-12-28`）
 
 - 静态合规、双主题 23 语义令牌、`1440×900` / `1280×720` / `390×844` 零溢出零黑屏（commit `ec1b73d`）。
 

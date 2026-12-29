@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V14.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V14.1.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,15 @@
 - **明亮护眼主题（温润米宣 · Warm Parchment）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V14.1.0「移动端全幕排版精修 × 畸形图表全面重构」升级亮点
+
+- **P03 移动端专属比例图表重构（零畸形、高可读）**：新增移动端专属 `.p03-svg--mobile`（`viewBox="0 0 420 220"`、`p03m-*` 全局唯一 `<defs>`），根治 `375/390/580px` 拉伸畸形与 `4.3px` 蚂蚁字；两行坐标刻度（`12.5px/12px`，`375px` 实测 `9.4px`）、探针起点 `y=46` 避让“2026–2027 黄金窗口”，剪刀光闸精准贴合绘图区（`ratioDiff: 0`）。
+- **P08 / P11 SVG 细节修复**：P08 `wallSvg` 新增底部暖琥珀汇流线接住 3 道导引光束，移动端限宽 `340px` 防过拉；P11 将 `12 周岁以下安全合规培训区` 居中于 `3F` 层（消除虚线穿字），`直通地面出口` 胶囊落位 `1F–2F` 层内。
+- **全 14 幕移动端精修 & 零水印压字**：`≤ 860px` 全面隐藏 `.scene-watermark` / `.p05-watermark` / `.p07-tier-watermark` / `.p02-converge-wrap` / P02–P03 `.scroll-cue` / `.p09-gr-svg` / `.p11-scan-tick` 等桌面装饰；P02 移除强制断行消除“学校需/求”断词；P03 `≤ 560px` 单列舒展双卡；P04 强化删除线对比；P05 等轴测恢复 `680:416` 真实比例（`ratioDiff: 0`）；P09 改纯 CSS 红色边框圆角卡与浅青街道主导底带；P12 月份条收敛为单行横滑（高 `30px`）；P13 标题区风格统一。
+- **零退化实证**：`verify_v14_1.mjs` **`11 / 11 PASS`**，7 幕满帧 **`avg 16.7ms` / `p95 16.7–16.8ms` / `max 16.8ms`**，`instantUnlock: 0.7ms`，`idleRaf600ms: 0`，`defsCount: 28 (dupes: [])`，全图防缓存 **`?v=14.1.0`**。
 
 ---
 
@@ -157,5 +166,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v14.0.0）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v14.1.0）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)

@@ -626,22 +626,48 @@ html[data-theme="light"] .p05-enter-backdrop {
     height: 34px;
   }
 
-  .p02-converge-wrap { height: 24px; }
+  .p02-converge-wrap { display: none; }
+
+  /* P03 mobile chart card & scissor gates aligned strictly to 420x220 plot area (y:0..178, x:56..200) */
+  .p03-chart-wrap {
+    border: 1px solid var(--line-hairline);
+    border-radius: var(--radius-md);
+    background: var(--surface-elevated);
+    padding: 8px 4px 4px;
+  }
+  .p03-gates {
+    top: 8px;
+    bottom: 44px;
+    left: 4px;
+    right: 4px;
+  }
+  .p03-gate--left { width: 13.3%; }
+  .p03-gate--right { width: 52.4%; }
 
   /* P04 centered 220px GPU ring + clean ledger */
   .p04-svg--interactive {
     max-width: 220px;
     margin-inline: auto;
   }
+  .p04-row-wash,
+  .p04-row-pillar {
+    display: none;
+  }
   .p04-ledger--v6 .p04-thead { display: none; }
   .p04-ledger--v6 .p04-row--v6 {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: 6px;
     padding: 12px 14px;
     margin-bottom: 10px;
     border: 1px solid var(--line-hairline);
+    border-left: 3px solid var(--accent-cyan);
     border-radius: var(--radius-md);
     background: var(--surface-elevated);
+  }
+  .p04-old-v6 {
+    text-decoration: line-through;
+    opacity: 0.65;
+    font-size: 12.5px;
   }
 
   /* P05 Mobile Touch Exhibition Stage */
@@ -649,11 +675,9 @@ html[data-theme="light"] .p05-enter-backdrop {
     padding: 16px 0 18px;
     gap: 12px;
   }
-  .p05-watermark {
-    font-size: 30px;
-    right: 12px;
-    top: 8px;
-    opacity: 0.06;
+  .p05-watermark,
+  .p05-z3 {
+    display: none;
   }
   .p05-mob-chips {
     display: flex;
@@ -661,7 +685,7 @@ html[data-theme="light"] .p05-enter-backdrop {
     gap: 8px;
     width: 100%;
     max-width: 100%;
-    padding: 0 20px 4px;
+    padding: 0 18px 4px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -696,7 +720,7 @@ html[data-theme="light"] .p05-enter-backdrop {
   .p05-grid-v6 {
     grid-template-columns: 1fr;
     gap: 0;
-    padding-inline: 20px;
+    padding-inline: 18px;
   }
   .p05-z4-viewport { order: 1; margin-bottom: 12px; }
   .p05-z6-left {
@@ -717,7 +741,16 @@ html[data-theme="light"] .p05-enter-backdrop {
   }
   .p05-z6-title { font-size: 20px; }
   .p05-z6-area { font-size: 26px; }
-  .p05-z4-slots--interactive { max-height: 215px; }
+  .p05-z4-slots--interactive {
+    width: 100%;
+    max-width: 460px;
+    margin-inline: auto;
+    aspect-ratio: 680 / 416;
+    height: auto;
+    max-height: 290px;
+  }
+  .p05-iso-zone text:first-of-type { font-size: 14.5px; }
+  .p05-iso-zone text:last-of-type { font-size: 13px; }
   .p05-z7--clean,
   .p05-skip-btn {
     display: none;
