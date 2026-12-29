@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V15.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V15.0.1）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,13 @@
 - **明亮护眼主题（温润米宣 · Warm Parchment）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V15.0.1「P05 水印一致性修复 · 消除波浪收起后背景瞬间变浓」
+
+- **P05 水印零跳变与背景零闪烁**：移除 `z1Watermark` 内联透明度压暗覆盖（与 `z2Watermark` 统一为 `opacity: 1` 空心蓝图描边），移除 `.p05-enter-backdrop` 径向变浓背板（`display: none`），并去掉 `.p05-stage--bleed` 滞后的 `transition: background-color 280ms ease;`，确保双主题波浪中段与落定态完全一致（`0.0px` 偏移、无背景瞬间变浓）。
+- **回归实证**：`verify_v15_0_1.mjs` **`4 / 4 PASS`**、`verify_v15_0.mjs` **`11 / 11 PASS`**，7 幕全满帧 `avg 16.7ms / p95 16.7ms / max 16.8ms`，`instantUnlock: 1.2ms`，`idleRaf600ms: 0`，全图防缓存 **`?v=15.0.1`**。
 
 ---
 
@@ -183,5 +190,5 @@ python3 -m http.server 8848 --directory .
 
 ## 文档与授权
 
-- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v15.0.0）](./WHITEPAPER.md)
+- **完整架构、内容与演进规范**：请阅读 [WHITEPAPER.md（项目白皮书 · v15.0.1）](./WHITEPAPER.md)
 - **开源许可**：本项目遵循 [MIT License](./LICENSE)

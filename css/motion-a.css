@@ -364,7 +364,6 @@ html[data-theme="light"] .p04-row-wash {
   flex-direction: column;
   gap: clamp(14px, 2vh, 22px);
   min-width: 0;
-  transition: background-color 280ms ease;
 }
 .p05-stage[data-p05-zone="0"] { background: var(--p05-z0); }
 .p05-stage[data-p05-zone="1"] { background: var(--p05-z1); }
@@ -373,17 +372,7 @@ html[data-theme="light"] .p04-row-wash {
 .p05-stage[data-p05-zone="4"] { background: var(--p05-z4); }
 .p05-stage[data-p05-zone="5"] { background: var(--p05-z5); }
 .p05-enter-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(59, 184, 195, 0.14) 0%, rgba(11, 70, 80, 0.08) 54%, transparent 86%);
-  transform-origin: center center;
-  transform: scale(1);
-  will-change: transform, opacity;
-}
-html[data-theme="light"] .p05-enter-backdrop {
-  background: radial-gradient(circle at 50% 50%, rgba(14, 107, 119, 0.10) 0%, rgba(14, 107, 119, 0.04) 56%, transparent 86%);
+  display: none;
 }
 .p05-diag-axis {
   stroke-dasharray: 1 1;

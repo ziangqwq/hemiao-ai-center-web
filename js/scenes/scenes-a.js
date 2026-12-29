@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=15.0.0';
+} from '../core/motion.js?v=15.0.1';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -1458,6 +1458,7 @@ export function mountP05(sec, ch, store, motion) {
     stage.removeAttribute('data-p05-transition');
     stage.dataset.p05Zone = String(currentZone);
     z1Watermark.textContent = b.zones[currentZone].watermark;
+    z1Watermark.style.opacity = '';
     z2Curtain.classList.remove('is-reverse');
     z2Curtain.style.transform = 'translate3d(0, -118%, 0)';
     wavePrimarySvg.style.transform = '';
@@ -1560,9 +1561,6 @@ export function mountP05(sec, ch, store, motion) {
       applyLift(header, seg(p, 0, 0.34), 8);
 
       // Entrance ONLY (0 -> 0.42 draw, 0.42 -> 0.56 hold, 0.56 -> 0.96 retract & fade, >= 0.98 completely hidden!)
-      const bgP = easeOut(seg(p, 0, 0.46));
-      enterBackdrop.style.transform = `scale(${lerp(0.65, 1, bgP).toFixed(4)})`;
-      enterBackdrop.style.opacity = lerp(0.3, 1, bgP).toFixed(3);
       if (isMobileCached || p < 0.01 || p >= 0.98) {
         hideDiagAxes();
       } else if (p < 0.42) {
@@ -1584,7 +1582,7 @@ export function mountP05(sec, ch, store, motion) {
       }
       const wmP = easeOut(seg(p, 0.00, 0.56));
       z1Watermark.style.transform = isMobileCached ? 'translate3d(0px, 0px, 0px)' : `translate3d(${lerp(72, 0, wmP).toFixed(1)}px, 0px, 0px)`;
-      z1Watermark.style.opacity = 'var(--wm-opacity-p05, 0.115)';
+      z1Watermark.style.opacity = '';
 
       const targetRatio = (currentZone + 1) / b.zones.length;
       z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.20, 0.96))).toFixed(4)})`;
