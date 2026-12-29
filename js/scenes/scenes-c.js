@@ -16,7 +16,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=14.1.0';
+} from '../core/motion.js?v=15.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -177,9 +177,9 @@ export function mountP10(sec, ch, _store, motion) {
     const col = h('article', { className: 'p10-col p10-col--v7', dataset: { tone: o.tone } }, [
       cornice,
       veil,
-      colWm,
       h('div', { className: 'p10-col__meta' }, [
-        h('div', { className: 'p10-col__icon-num' }, [louverWin, h('span', { className: 'p10-col__num', text: o.num })]),
+        colWm,
+        louverWin,
       ]),
       h('h3', { className: 'p10-col__title', text: o.title }),
       h('p', { className: 'p10-col__action', text: o.how }),
@@ -621,7 +621,9 @@ export function mountP13(sec, ch, _store, motion) {
       ch.kickerSub ? h('span', { className: 'scene-kicker__sub', text: ch.kickerSub }) : null,
     ]),
     h('h2', { className: 'p13-title', text: ch.headline || ch.title }),
+    h('span', { className: 'p13-aside-rule', 'aria-hidden': 'true' }),
     ch.shortSummary ? h('p', { className: 'p13-lead', text: ch.shortSummary }) : null,
+    h('span', { className: 'p13-aside-stamp', 'aria-hidden': 'true', text: 'FINAL REVIEW · 04 ITEMS' }),
   ]);
 
   const spineLine = h('span', { className: 'p13-spine-fill', 'aria-hidden': 'true' });
@@ -848,7 +850,20 @@ export function mountP14(sec, ch, store, motion) {
     fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.25',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
   }, [s('defs', {}, [leafGrad]), sSoilDot, sStem, sLeafL, sLeafR]);
-  const totemWrap = h('div', { className: 'p14-totem-wrap' }, [seedling]);
+  const sealSvg = s('svg', {
+    className: 'p14-seal-svg', width: '88', height: '88', viewBox: '0 0 88 88',
+    fill: 'none', 'aria-hidden': 'true',
+  }, [
+    s('circle', { cx: '44', cy: '44', r: '42', stroke: 'var(--line-cyan)', 'stroke-width': '0.9' }),
+    s('circle', { cx: '44', cy: '44', r: '36', stroke: 'var(--accent-cyan)', 'stroke-opacity': '0.38', 'stroke-width': '0.9', 'stroke-dasharray': '2 4' }),
+    s('line', { x1: '44', y1: '1', x2: '44', y2: '5', stroke: 'var(--accent-amber)', 'stroke-width': '1.2' }),
+    s('line', { x1: '44', y1: '83', x2: '44', y2: '87', stroke: 'var(--accent-amber)', 'stroke-width': '1.2' }),
+    s('line', { x1: '1', y1: '44', x2: '5', y2: '44', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2' }),
+    s('line', { x1: '83', y1: '44', x2: '87', y2: '44', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2' }),
+  ]);
+  const totemWrap = h('div', { className: 'p14-totem-wrap' }, [
+    h('div', { className: 'p14-totem-seal' }, [sealSvg, seedling]),
+  ]);
 
   const kickerEl = h('div', { className: 'p14-kicker' }, [
     h('span', { className: 'p14-kicker-rule', 'aria-hidden': 'true' }),
@@ -966,7 +981,10 @@ export function mountP14(sec, ch, store, motion) {
       impactRip2.style.opacity = rip2 > 0.01 && rip2 < 0.99 ? ((1 - rip2) * 0.58).toFixed(3) : '0';
       impactRip2.style.transform = `translate(-50%, -50%) scale(${lerp(0.35, 5.2, rip2).toFixed(3)})`;
 
-      // 3. Centered 64px seedling totem unfurls (p: 0.36 -> 0.94)
+      // 3. Centered 64px seedling totem + double-ring architectural seal unfurl (p: 0.30 -> 0.94)
+      const sealP = easeSpring(seg(p, 0.30, 0.92), 0.03);
+      sealSvg.style.transform = sealP >= 0.999 ? 'scale(1) rotate(0deg)' : `scale(${lerp(0.86, 1, sealP).toFixed(4)}) rotate(${lerp(-18, 0, sealP).toFixed(2)}deg)`;
+      sealSvg.style.opacity = lerp(0.28, 1, easeOut(seg(p, 0.28, 0.72))).toFixed(3);
       const soilPulse = seg(p, 0.32, 0.52);
       sSoilDot.setAttribute('r', soilPulse > 0 && soilPulse < 1 ? (1.35 + 0.55 * Math.sin(soilPulse * Math.PI)).toFixed(2) : '1.35');
       const stemP = easeSpring(seg(p, 0.36, 0.68), 0.05);

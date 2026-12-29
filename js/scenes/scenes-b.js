@@ -15,7 +15,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=14.1.0';
+} from '../core/motion.js?v=15.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -129,17 +129,14 @@ export function mountP06(sec, ch, _store, motion) {
   const nodeRings = [];
   const stepBeams = [];
   const stepWashes = [];
-  const bigNums = [];
   let originRing1 = null;
   let originRing2 = null;
   const colEls = b.steps.map((st, idx) => {
     const beam = h('span', { className: 'p06-step-beam', 'aria-hidden': 'true' });
     const wash = h('span', { className: 'p06-step-wash', 'aria-hidden': 'true' });
-    const bigNum = h('span', { className: 'p06-col-bignum', 'aria-hidden': 'true', text: st.num });
     const nRing = h('span', { className: 'p06-node-ring', 'aria-hidden': 'true' });
     stepBeams.push(beam);
     stepWashes.push(wash);
-    bigNums.push(bigNum);
     nodeRings.push(nRing);
 
     const badge = h('span', { className: 'p06-node', text: st.num });
@@ -157,7 +154,6 @@ export function mountP06(sec, ch, _store, motion) {
     }, [
       beam,
       wash,
-      bigNum,
       nodeWrap,
       h('h3', { className: 'p06-col__title', text: st.title }),
       h('p', { className: 'p06-col__body', text: st.body }),
@@ -255,8 +251,6 @@ export function mountP06(sec, ch, _store, motion) {
           ? 'translate3d(0px, 0px, 0px) scale(1)'
           : `translate3d(0px, ${dy.toFixed(2)}px, 0px) scale(${sc.toFixed(4)})`;
         col.setAttribute('data-active', String(p >= hitAt && (p < hitAt + 0.20 || (i === 3 && p >= 0.50))));
-        bigNums[i].style.opacity = (0.10 + 0.22 * lift + 0.06 * beamP).toFixed(3);
-        bigNums[i].style.transform = `scale(${(1 + 0.08 * lift).toFixed(3)})`;
         const rotP = easeOut(seg(p, hitAt, hitAt + 0.20));
         nodeRings[i].style.transform = `rotate(${(rotP * 90).toFixed(1)}deg)`;
       });
@@ -369,7 +363,6 @@ export function mountP07(sec, ch, store, motion) {
   const tierTints = [];
   const topBeams = [];
   const plinths = [];
-  const tierWms = [];
   let poolCorners = [];
   let poolSweep = null;
   b.stages.forEach((st, idx) => {
@@ -390,17 +383,14 @@ export function mountP07(sec, ch, store, motion) {
 
     const topBeam = h('span', { className: `p07-top-beam p07-top-beam--${st.id}`, 'aria-hidden': 'true' });
     const tint = h('span', { className: `p07-tier-tint p07-tier-tint--${st.id}`, 'aria-hidden': 'true' });
-    const wm = h('span', { className: 'p07-tier-watermark num-tabular', 'aria-hidden': 'true', text: st.num });
     topBeams.push(topBeam);
     tierTints.push(tint);
-    tierWms.push(wm);
     const ped = h('article', {
       className: `p07-ped p07-card-v6 p07-card-v7 p07-ped--${st.id}`,
       dataset: { tone: st.tone },
     }, [
       topBeam,
       tint,
-      wm,
       h('div', { className: 'p07-card-v6__head' }, [
         h('div', { className: 'p07-card-v6__meta' }, [
           h('span', { className: 'p07-card-v6__num num-tabular', text: st.num }),
@@ -463,7 +453,6 @@ export function mountP07(sec, ch, store, motion) {
         const beamP = easeOut(seg(p, 0.52 + i * 0.12, 0.76 + i * 0.12));
         topBeams[i].style.transform = `scaleX(${beamP.toFixed(4)})`;
         tierTints[i].style.transform = `scaleY(${easeOut(seg(p, 0.28 + i * 0.12, 0.86 + i * 0.06)).toFixed(4)})`;
-        tierWms[i].style.transform = `translate3d(0px, ${((1 - clamp01(sp)) * 12).toFixed(2)}px, 0px)`;
       });
 
       // Stage 2 (0.52 -> 0.92): 2.5px Gradient Polyline Light Bridge
@@ -927,7 +916,7 @@ export function mountP09(sec, ch, _store, motion) {
   const grCards = b.guardrails.map((g) => {
     const frameRect = s('rect', {
       className: 'p09-gr-frame-v7', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1',
-      x: '1', y: '1', width: '98', height: '98', rx: '4', fill: 'none', stroke: 'var(--alert-red)', 'stroke-width': '1.6', 'vector-effect': 'non-scaling-stroke',
+      x: '0.75', y: '0.75', width: '98.5', height: '98.5', rx: '1', fill: 'none', stroke: 'var(--alert-red)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke',
     });
     const seal = h('span', { className: 'p09-gr-seal', 'aria-hidden': 'true' });
     const topBeam = h('span', { className: 'p09-gr-topbeam', 'aria-hidden': 'true' });

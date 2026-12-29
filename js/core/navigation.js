@@ -4,7 +4,7 @@
  * - Includes `.arch-rail` in background `inert` lock and unifies global `Esc` closing.
  */
 
-import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js?v=14.1.0';
+import { CHAPTERS, CHAPTER_GROUPS, CHAPTER_MAP } from '../data/chapters.js?v=15.0.0';
 
 export function createNavigationEngine({ store, stageEl, motion }) {
   const html = document.documentElement;
@@ -95,11 +95,18 @@ export function createNavigationEngine({ store, stageEl, motion }) {
     archRail.innerHTML = '';
     railTicks.clear();
 
-    CHAPTER_GROUPS.forEach((grp) => {
+    const ACT_ROMAN = ['I', 'II', 'III', 'IV'];
+    CHAPTER_GROUPS.forEach((grp, grpIdx) => {
       const groupEl = document.createElement('div');
       groupEl.className = 'arch-rail__group';
       groupEl.setAttribute('role', 'group');
       groupEl.setAttribute('aria-label', grp.label);
+
+      const actMark = document.createElement('span');
+      actMark.className = 'arch-rail__act';
+      actMark.setAttribute('aria-hidden', 'true');
+      actMark.textContent = ACT_ROMAN[grpIdx] || String(grpIdx + 1);
+      groupEl.appendChild(actMark);
 
       grp.ids.forEach((id) => {
         const ch = CHAPTER_MAP[id];

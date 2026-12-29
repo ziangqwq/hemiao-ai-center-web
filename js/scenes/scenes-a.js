@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=14.1.0';
+} from '../core/motion.js?v=15.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -1135,12 +1135,28 @@ function makeIsoZoneGroup(sp, slotRole) {
   const cy = Number((oy + (sp.x + sp.w / 2) * uy + (sp.y + sp.d / 2) * vy - sp.h).toFixed(1));
 
   const g = s('g', { class: 'p05-iso-zone', 'data-zone-id': String(sp.id) });
-  const topFill = sp.amber ? 'var(--accent-amber-soft)' : 'var(--accent-cyan-soft)';
+  const roofFill = sp.amber ? `url(#p05-${slotRole}-roof-amber)` : `url(#p05-${slotRole}-roof-cyan)`;
+  const sideLFill = sp.amber ? 'var(--iso-side-l-amber)' : 'var(--iso-side-l)';
+  const sideRFill = sp.amber ? 'var(--iso-side-r-amber)' : 'var(--iso-side-r)';
   const stroke = sp.amber ? 'var(--accent-amber)' : 'var(--accent-cyan)';
-  const shadow = s('polygon', { points: `${b0.join(',')} ${b1.join(',')} ${b2.join(',')} ${b3.join(',')}`, fill: '#000000', opacity: '0' });
-  const sideL = s('polygon', { points: `${p3.join(',')} ${p2.join(',')} ${b2.join(',')} ${b3.join(',')}`, fill: 'var(--svg-surface-receded)', stroke, 'stroke-width': '1', 'stroke-opacity': '0.62' });
-  const sideR = s('polygon', { points: `${p1.join(',')} ${p2.join(',')} ${b2.join(',')} ${b1.join(',')}`, fill: 'var(--svg-surface)', stroke, 'stroke-width': '1', 'stroke-opacity': '0.72' });
-  const roof = s('polygon', { class: 'p05-iso-roof', points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`, fill: topFill, stroke, 'stroke-width': '1.4' });
+  const shadow = s('polygon', {
+    points: `${b0.join(',')} ${b1.join(',')} ${b2.join(',')} ${b3.join(',')}`,
+    fill: '#000000',
+    transform: 'translate(3 5)',
+    opacity: '0',
+  });
+  const sideL = s('polygon', { points: `${p3.join(',')} ${p2.join(',')} ${b2.join(',')} ${b3.join(',')}`, fill: sideLFill, stroke, 'stroke-width': '0.95', 'stroke-opacity': '0.52' });
+  const sideR = s('polygon', { points: `${p1.join(',')} ${p2.join(',')} ${b2.join(',')} ${b1.join(',')}`, fill: sideRFill, stroke, 'stroke-width': '0.95', 'stroke-opacity': '0.62' });
+  const roof = s('polygon', { class: 'p05-iso-roof', points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`, fill: roofFill, stroke, 'stroke-width': '1.25' });
+  const ridge = s('polyline', {
+    class: 'p05-iso-ridge',
+    points: `${p3.join(',')} ${p2.join(',')} ${p1.join(',')}`,
+    fill: 'none',
+    stroke: sp.amber ? '#FDE3BA' : '#C8F7FA',
+    'stroke-width': '0.9',
+    'stroke-opacity': '0.38',
+    'pointer-events': 'none',
+  });
   const roofGlint = s('polygon', {
     class: 'p05-roof-glint',
     points: `${p0.join(',')} ${p1.join(',')} ${p2.join(',')} ${p3.join(',')}`,
@@ -1151,8 +1167,8 @@ function makeIsoZoneGroup(sp, slotRole) {
   const t2 = s('text', { x: String(cx), y: String(cy + 13), 'text-anchor': 'middle', fill: sp.amber ? 'var(--accent-amber-text)' : 'var(--accent-cyan-text)', 'font-size': '11.5', 'font-weight': '600', 'font-family': 'var(--font-num)' });
   t2.textContent = sp.area;
 
-  g.append(sideL, sideR, roof, roofGlint, t1, t2);
-  return { g, shadow, roof, roofGlint, explodeY: sp.explode, id: sp.id };
+  g.append(sideL, sideR, roof, ridge, roofGlint, t1, t2);
+  return { g, shadow, roof, ridge, roofGlint, explodeY: sp.explode, id: sp.id };
 }
 
 function buildFloorplateSlot(slotRole) {
@@ -1161,13 +1177,34 @@ function buildFloorplateSlot(slotRole) {
     s('stop', { offset: '0.5', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0.95' }),
     s('stop', { offset: '1', 'stop-color': 'var(--glint-sheen)', 'stop-opacity': '0' }),
   ]);
+  const roofCyanGrad = s('linearGradient', { id: `p05-${slotRole}-roof-cyan`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--iso-roof-top-cyan)' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--iso-roof-bot-cyan)' }),
+  ]);
+  const roofAmberGrad = s('linearGradient', { id: `p05-${slotRole}-roof-amber`, x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--iso-roof-top-amber)' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--iso-roof-bot-amber)' }),
+  ]);
   const svg = s('svg', {
     class: `p05-iso-svg p05-iso-svg--${slotRole}`, viewBox: '0 0 680 416',
     role: slotRole === 'incoming' ? 'img' : undefined,
     'aria-label': slotRole === 'incoming' ? '1000平方米六大功能区2.5D等轴测空间模型' : undefined,
     'aria-hidden': slotRole === 'outgoing' ? 'true' : undefined,
-  }, [s('defs', {}, [glintGrad])]);
-  svg.appendChild(s('polygon', { points: '340,108 622,252 340,394 58,250', fill: 'var(--svg-surface-receded)', stroke: 'var(--svg-stroke)', 'stroke-width': '1.1' }));
+  }, [s('defs', {}, [glintGrad, roofCyanGrad, roofAmberGrad])]);
+  svg.appendChild(s('polygon', { points: '340,108 622,252 340,394 58,250', fill: 'var(--iso-pad-fill)', stroke: 'var(--svg-stroke)', 'stroke-width': '1.2' }));
+  const padGrid = s('g', { stroke: 'var(--svg-stroke)', 'stroke-opacity': '0.32', 'stroke-width': '0.7', 'pointer-events': 'none' });
+  for (let i = 1; i < 4; i++) {
+    const f = i / 4;
+    padGrid.appendChild(s('line', {
+      x1: (58 + 282 * f).toFixed(1), y1: (250 - 142 * f).toFixed(1),
+      x2: (340 + 282 * f).toFixed(1), y2: (394 - 142 * f).toFixed(1),
+    }));
+    padGrid.appendChild(s('line', {
+      x1: (340 + 282 * f).toFixed(1), y1: (108 + 144 * f).toFixed(1),
+      x2: (58 + 282 * f).toFixed(1), y2: (250 + 144 * f).toFixed(1),
+    }));
+  }
+  svg.appendChild(padGrid);
 
   const shadowGroup = s('g', { 'aria-hidden': 'true' });
   svg.appendChild(shadowGroup);
@@ -1182,16 +1219,17 @@ function buildFloorplateSlot(slotRole) {
 
   function update(activeZoneId, explodedFactor, { extrudeFactor = 1, glintP = 0, scatterFactor = 0 } = {}) {
     const ef = typeof explodedFactor === 'boolean' ? (explodedFactor ? 1 : 0) : clamp01(explodedFactor);
-    nodes.forEach(({ g, shadow, roof, roofGlint, explodeY }, id) => {
+    nodes.forEach(({ g, shadow, roof, ridge, roofGlint, explodeY }, id) => {
       const isFocus = id === activeZoneId;
       g.setAttribute('data-focus', String(isFocus));
-      roof.setAttribute('stroke-width', isFocus ? '2.5' : '1.2');
+      roof.setAttribute('stroke-width', isFocus ? '2.3' : '1.15');
+      ridge.setAttribute('stroke-opacity', isFocus ? '0.82' : '0.32');
       const lift = ef * explodeY + (isFocus ? 16 * extrudeFactor : 0);
       const sv = P05_SCATTER_VECS[id] || [0, 0];
       const tx = sv[0] * scatterFactor;
       const ty = sv[1] * scatterFactor - lift;
       g.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px)`;
-      shadow.setAttribute('opacity', (isFocus ? 0.16 * clamp01(extrudeFactor) + ef * 0.08 : ef * 0.10).toFixed(3));
+      shadow.setAttribute('opacity', (isFocus ? 0.22 * clamp01(extrudeFactor) + ef * 0.10 : 0.06 + ef * 0.09).toFixed(3));
       if (isFocus && glintP > 0.01 && glintP < 0.99) {
         roofGlint.setAttribute('opacity', Math.sin(glintP * Math.PI).toFixed(3));
       } else {
