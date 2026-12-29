@@ -1,13 +1,12 @@
 /**
- * scenes-a.js — V11.0.0 Kinetic Exhibition Installations P01–P05
- * - P01: Architectural Aperture Shutter & Blueprint -> Photo Developing
- * - P02: Monolith Split-Door & Slit-Scan Optical Refraction on 1000㎡
- * - P03: Chronos Scissor-Gate clamping 2026–2027 golden window
- * - P04: Elastica Line-to-Ring Topological Morph + 3D Split-Flap Ledger
- * - P05: Benchmark Liquid Wave Curtain Stage (UNTOUCHED from v10.0.0)
- * - Zero direct rAF / Zero setInterval inside scenes.
- * - All SVG <defs> IDs globally unique per scene (p01-*, p02-*, p03-*, p05-*).
- * - Zero-black-screen iron rule: headlines, subtitles, rows & prose ALWAYS opacity: 1.
+ * scenes-a.js — V12.0.0 Macro Architectural Theater P01–P05
+ * - P01: 3 Skewed Architectural Louver Curtain Blades × Dolly-Out × 4 Leader Callout Tags
+ * - P02: UNTOUCHED Benchmark (Monolith Split-Door & Slit-Scan Optical Refraction)
+ * - P03: UNTOUCHED Benchmark (Chronos Scissor-Gate clamping 2026–2027 golden window)
+ * - P04: Elastica Line-to-Ring (C¹ weld) + Radial Sky-Dome + 5-Row Full-Width Waterfall
+ * - P05: Upgraded Entrance ONLY (dispersed matrix assembly + diagonal axes); 01↔06 UNTOUCHED
+ * - Zero direct rAF / Zero setInterval / Zero layout reads inside render(p).
+ * - All SVG <defs> IDs globally unique per scene (p01-*, p02-*, p03-*, p04-*, p05-*).
  */
 import {
   easeSpring,
@@ -182,13 +181,14 @@ export function mountP01(sec, ch, store, motion) {
   ]);
   const ctxEl = h('p', { className: 'p01-context', text: b.contextLine });
   const titleEl = h('h1', { className: 'p01-title' }, b.titleLines.map((line) => h('span', { text: line })));
+  const titleRuler = h('span', { className: 'p01-title-ruler', 'aria-hidden': 'true' });
   const subEl = h('p', { className: 'p01-subtitle' }, b.subtitleLines.map((line) => h('span', { text: line })));
   const metaEl = h('div', { className: 'p01-meta' }, [
     h('p', { className: 'p01-operator', text: b.operatorLabel }),
     h('p', { className: 'p01-tagline' }, [renderTextWithArea(b.metaLine)]),
   ]);
 
-  const left = h('div', { className: 'p01-left' }, [markEl, ctxEl, titleEl, subEl, metaEl]);
+  const left = h('div', { className: 'p01-left' }, [markEl, ctxEl, titleEl, titleRuler, subEl, metaEl]);
 
   const right = h('div', { className: 'p01-right' });
   const imgDark = h('img', {
@@ -240,82 +240,17 @@ export function mountP01(sec, ch, store, motion) {
     className: 'p01-leader-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true',
   }, [leaderLine, s('circle', { cx: '50', cy: '99', r: '1.1', fill: 'var(--accent-cyan-text)' })]);
 
-  const photoReveal = h('div', { className: 'p01-photo-reveal' }, [imgDark, imgLight]);
+  const photoFrame = h('div', { className: 'p01-photo-frame' }, [imgDark, imgLight]);
 
-  // Architectural wireframe blueprint layer (revealed outside opening iris mask)
-  const bpMaskCircle = s('circle', { cx: '200', cy: '150', r: '49.5', fill: '#000000' });
-  const bpMask = s('mask', { id: 'p01-bp-mask' }, [
-    s('rect', { x: '0', y: '0', width: '400', height: '300', fill: '#FFFFFF' }),
-    bpMaskCircle,
-  ]);
-  const bpLines = s('g', { mask: 'url(#p01-bp-mask)', stroke: 'var(--accent-cyan-text)', fill: 'none' }, [
-    // Subtle blueprint base tone outside developed aperture
-    s('rect', { x: '0', y: '0', width: '400', height: '300', fill: 'var(--bg-canvas)', 'fill-opacity': '0.84', stroke: 'none' }),
-    // Atrium perspective floor & ceiling grids
-    ...[-120, -60, 0, 60, 120].map((off) =>
-      s('line', { x1: String(200 + off * 1.6), y1: '296', x2: String(200 + off * 0.42), y2: '148', 'stroke-opacity': '0.32', 'stroke-width': '0.8' })
-    ),
-    ...[-120, -60, 0, 60, 120].map((off) =>
-      s('line', { x1: String(200 + off * 1.6), y1: '4', x2: String(200 + off * 0.42), y2: '112', 'stroke-opacity': '0.26', 'stroke-width': '0.75' })
-    ),
-    // Horizontal datum & mezzanine railing
-    s('line', { x1: '18', y1: '112', x2: '382', y2: '112', 'stroke-opacity': '0.52', 'stroke-width': '1' }),
-    s('line', { x1: '18', y1: '138', x2: '382', y2: '138', 'stroke-opacity': '0.4', 'stroke-width': '0.8', 'stroke-dasharray': '4 3' }),
-    s('line', { x1: '18', y1: '214', x2: '382', y2: '214', 'stroke-opacity': '0.42', 'stroke-width': '0.8' }),
-    // Vertical architectural louver fins (echoing real atrium)
-    ...Array.from({ length: 13 }, (_, k) => {
-      const x = 36 + k * 27;
-      return s('line', { x1: String(x), y1: '24', x2: String(x), y2: '112', 'stroke-opacity': '0.26', 'stroke-width': '0.7' });
-    }),
-    // Table & robot elevation wireframe
-    s('rect', { x: '110', y: '188', width: '180', height: '14', 'stroke-opacity': '0.5', 'stroke-width': '0.9' }),
-    s('line', { x1: '126', y1: '202', x2: '126', y2: '252', 'stroke-opacity': '0.42', 'stroke-width': '0.85' }),
-    s('line', { x1: '274', y1: '202', x2: '274', y2: '252', 'stroke-opacity': '0.42', 'stroke-width': '0.85' }),
-    s('circle', { cx: '296', cy: '146', r: '14', 'stroke-opacity': '0.46', 'stroke-width': '0.85' }),
-    s('rect', { x: '278', y: '164', width: '36', height: '48', rx: '4', 'stroke-opacity': '0.42', 'stroke-width': '0.85' }),
-    // Structural dimension ticks & framing corners
-    s('circle', { cx: '200', cy: '150', r: '62', 'stroke-opacity': '0.35', 'stroke-width': '0.7', 'stroke-dasharray': '3 4' }),
-    s('line', { x1: '18', y1: '150', x2: '382', y2: '150', 'stroke-opacity': '0.18', 'stroke-width': '0.6', 'stroke-dasharray': '2 6' }),
-    s('line', { x1: '200', y1: '16', x2: '200', y2: '284', 'stroke-opacity': '0.18', 'stroke-width': '0.6', 'stroke-dasharray': '2 6' }),
-    s('rect', { x: '18', y: '16', width: '364', height: '268', 'stroke-opacity': '0.28', 'stroke-width': '0.7' }),
-  ]);
-  const blueprintSvg = s('svg', {
-    className: 'p01-blueprint-svg',
-    viewBox: '0 0 400 300',
-    preserveAspectRatio: 'xMidYMid slice',
-    'aria-hidden': 'true',
-  }, [s('defs', {}, [bpMask]), bpLines]);
-
-  // 6-blade mechanical lens aperture shutter
-  const apertureBlades = Array.from({ length: 6 }, (_, idx) => {
-    const baseAngle = idx * 60;
-    const blade = s('polygon', {
-      'data-aperture-blade': String(idx),
-      points: '0,-42 195,-118 265,68 48,18',
-      fill: 'var(--bg-canvas)',
-      'fill-opacity': '0.32',
-      stroke: 'var(--accent-cyan-text)',
-      'stroke-opacity': '0.58',
-      'stroke-width': '1',
-      transform: `translate(200,150) rotate(${baseAngle - 24}) translate(42,0)`,
-    });
-    return { el: blade, baseAngle };
-  });
-  const apertureRing = s('circle', {
-    cx: '200', cy: '150', r: '50',
-    fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'stroke-opacity': '0.65',
-  });
-  const apertureSvg = s('svg', {
-    className: 'p01-aperture-svg',
-    viewBox: '0 0 400 300',
-    preserveAspectRatio: 'xMidYMid slice',
-    'aria-hidden': 'true',
-  }, [...apertureBlades.map((x) => x.el), apertureRing]);
+  // 3 full-frame skewed architectural metallic louver curtain blades (zero black screen via diagonal slits)
+  const curtainBlades = [0, 1, 2].map((idx) =>
+    h('span', { className: `p01-curtain-blade p01-curtain-blade--${idx}`, dataset: { blade: String(idx) } })
+  );
+  const curtainStage = h('div', { className: 'p01-curtain-stage', 'aria-hidden': 'true' }, curtainBlades);
 
   const media = h('div', { className: 'p01-media' }, [
-    photoReveal,
-    blueprintSvg,
-    apertureSvg,
+    photoFrame,
+    curtainStage,
     h('div', { className: 'p01-media-fade', 'aria-hidden': 'true' }),
     crossSvg,
     leaderSvg,
@@ -330,6 +265,13 @@ export function mountP01(sec, ch, store, motion) {
     ['M', 11, 1], ['L', 11, 5],
     ['M', 1, 11], ['L', 5, 11],
   ];
+  const calloutPositions = [
+    { left: '54%', top: '53%' },
+    { left: '21%', top: '21%' },
+    { left: '27%', top: '49%' },
+    { left: '38%', top: '60%' },
+  ];
+  const calloutEls = [];
   const beaconMorphPaths = [];
   const beaconArrivalRipples = [];
   const beaconEls = b.hotspots.map((hs, idx) => {
@@ -353,6 +295,20 @@ export function mountP01(sec, ch, store, motion) {
       h('span', { className: 'p01-beacon__ring' }, [h('span', { className: 'p01-beacon__dot' })]),
     ]);
     media.appendChild(beacon);
+
+    const cPos = calloutPositions[idx] || { left: `${hs.xPct}%`, top: `${hs.yPct}%` };
+    const callout = h('div', {
+      className: `p01-callout-tag p01-callout-tag--${idx}`,
+      style: `left:${cPos.left};top:${cPos.top}`,
+      dataset: { calloutIdx: String(idx) },
+      'aria-hidden': 'true',
+    }, [
+      h('span', { className: 'p01-callout-tag__dot' }),
+      h('span', { text: hs.tag }),
+      h('span', { className: 'p01-callout-tag__area' }, [areaSpan(hs.area)]),
+    ]);
+    media.appendChild(callout);
+    calloutEls.push(callout);
     return beacon;
   });
 
@@ -387,38 +343,35 @@ export function mountP01(sec, ch, store, motion) {
   syncAnchor(0, false);
 
   motion?.registerBeat(sec, {
-    duration: 1040,
+    duration: 1080,
     render(p) {
-      applyLift(markEl, seg(p, 0, 0.36), 8);
-      applyLift(ctxEl, seg(p, 0.04, 0.40), 8);
-      applyLift(titleEl, seg(p, 0.08, 0.48), 12);
-      applyLift(subEl, seg(p, 0.16, 0.56), 10);
-      applyLift(metaEl, seg(p, 0.24, 0.66), 8);
+      applyLift(markEl, seg(p, 0, 0.34), 8);
+      applyLift(ctxEl, seg(p, 0.04, 0.38), 8);
+      applyLift(titleEl, seg(p, 0.06, 0.44), 12);
+      titleRuler.style.transform = `scaleX(${easeOut(seg(p, 0.14, 0.64)).toFixed(4)})`;
+      applyLift(subEl, seg(p, 0.16, 0.54), 10);
+      applyLift(metaEl, seg(p, 0.24, 0.64), 8);
       scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.25, 0.9))).toFixed(3);
 
-      // Kinetic aperture iris + blueprint -> real atrium photo developing
-      const openP = easeOut(seg(p, 0, 0.88));
-      const photoPct = lerp(14, 82, openP);
-      photoReveal.style.clipPath = `circle(${photoPct.toFixed(2)}% at 50% 50%)`;
-      bpMaskCircle.setAttribute('r', ((photoPct / 100) * 353.55).toFixed(1));
-      blueprintSvg.style.opacity = (1 - seg(p, 0.68, 0.92)).toFixed(3);
+      // 3 skewed architectural louver curtain blades parting with strong parallax
+      const b0P = easeOut(seg(p, 0.00, 0.68));
+      const b1P = easeOut(seg(p, 0.06, 0.72));
+      const b2P = easeOut(seg(p, 0.03, 0.70));
+      const bladeFade = (1 - seg(p, 0.56, 0.76)).toFixed(3);
+      curtainBlades[0].style.transform = `translate3d(${lerp(0, 145, b0P).toFixed(1)}%, ${lerp(0, -28, b0P).toFixed(1)}%, 0px) skewX(-14deg)`;
+      curtainBlades[1].style.transform = `translate3d(${lerp(0, -145, b1P).toFixed(1)}%, ${lerp(0, 26, b1P).toFixed(1)}%, 0px) skewX(-14deg)`;
+      curtainBlades[2].style.transform = `translate3d(${lerp(0, 145, b2P).toFixed(1)}%, ${lerp(0, -18, b2P).toFixed(1)}%, 0px) skewX(-14deg)`;
+      curtainStage.style.opacity = bladeFade;
 
-      const bladeFade = 1 - seg(p, 0.72, 0.92);
-      const bladeRot = lerp(-24, 56, openP);
-      const bladeDist = lerp(42, 260, openP);
-      apertureSvg.style.opacity = bladeFade.toFixed(3);
-      apertureBlades.forEach(({ el, baseAngle }) => {
-        el.setAttribute('transform', `translate(200,150) rotate(${(baseAngle + bladeRot).toFixed(2)}) translate(${bladeDist.toFixed(2)},0)`);
-      });
-      apertureRing.setAttribute('r', lerp(49.5, 290, openP).toFixed(1));
-      apertureRing.setAttribute('stroke-opacity', (bladeFade * 0.65).toFixed(3));
-
-      const scale = lerp(1.06, 1.0, openP);
-      imgDark.style.transform = `scale(${scale.toFixed(4)})`;
-      imgLight.style.transform = `scale(${scale.toFixed(4)})`;
+      // Cinematic Dolly-Out on atrium photography
+      const dollyP = easeOut(seg(p, 0, 0.84));
+      const scale = lerp(1.14, 1.0, dollyP);
+      const scaleTf = `scale(${scale.toFixed(4)})`;
+      imgDark.style.transform = scaleTf;
+      imgLight.style.transform = scaleTf;
       media.style.opacity = '1';
 
-      const crossP = easeOut(seg(p, 0.24, 0.82));
+      const crossP = easeOut(seg(p, 0.22, 0.80));
       const crossOffset = (1 - crossP).toFixed(4);
       setGradientSweep(crossGradH, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
       setGradientSweep(crossGradV, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
@@ -428,14 +381,20 @@ export function mountP01(sec, ch, store, motion) {
       });
 
       beaconEls.forEach((el, i) => {
-        const bpRaw = seg(p, 0.62 + i * 0.06, 0.86 + i * 0.06);
-        const bp = easeSpring(bpRaw, 0.04);
+        const bpRaw = seg(p, 0.30 + i * 0.09, 0.64 + i * 0.09);
+        const bp = easeSpring(bpRaw, 0.045);
         el.style.opacity = clamp01(bpRaw * 1.6).toFixed(3);
         el.style.transform = `translate(-50%, -50%) scale(${lerp(0.55, 1, bp).toFixed(3)})`;
         beaconMorphPaths[i].setAttribute('d', lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, easeOut(bpRaw)));
-        const ripP = seg(p, 0.68 + i * 0.06, 0.98);
-        beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.7).toFixed(3) : '0';
-        beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 1.95, easeOut(ripP)).toFixed(3)})`;
+        const ripP = seg(p, 0.38 + i * 0.09, 0.86 + i * 0.04);
+        beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.78).toFixed(3) : '0';
+        beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 2.2, easeOut(ripP)).toFixed(3)})`;
+
+        const cEl = calloutEls[i];
+        const cRaw = seg(p, 0.36 + i * 0.09, 0.72 + i * 0.08);
+        const cSp = easeSpring(cRaw, 0.04);
+        cEl.style.opacity = clamp01(cRaw * 1.5).toFixed(3);
+        cEl.style.transform = `translate3d(0px, ${((1 - cSp) * 10).toFixed(2)}px, 0px) scale(${lerp(0.72, 1, cSp).toFixed(3)})`;
       });
       applyLift(captionBar, seg(p, 0.42, 0.86), 6);
     },
@@ -817,18 +776,29 @@ export function mountP04(sec, ch, store, motion) {
     'aria-valuenow': '0',
   });
 
-  // Subtle architectural degree ticks outside ring
+  // Radial mineral-cyan sky-dome disc + outer 12-month graduation ring (unique ID p04-grad-dome)
+  const domeGrad = s('radialGradient', { id: 'p04-grad-dome', cx: '50%', cy: '50%', r: '50%' }, [
+    s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.28' }),
+    s('stop', { offset: '58%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.13' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.02' }),
+  ]);
+  const domeDisc = s('circle', { className: 'p04-dome-disc', cx: '160', cy: '160', r: '116', fill: 'url(#p04-grad-dome)', opacity: '0' });
+  const monthRing = s('g', { className: 'p04-month-ring' }, [
+    s('circle', { cx: '160', cy: '160', r: '138', fill: 'none', stroke: 'var(--svg-stroke)', 'stroke-width': '1', 'stroke-opacity': '0.45', 'stroke-dasharray': '2 5' }),
+  ]);
+  // Subtle architectural degree ticks outside ring (12 months)
   for (let i = 0; i < 12; i++) {
     const ang = (i * 30 - 90) * (Math.PI / 180);
-    const x1 = 160 + Math.cos(ang) * 130;
-    const y1 = 160 + Math.sin(ang) * 130;
-    const x2 = 160 + Math.cos(ang) * 136;
-    const y2 = 160 + Math.sin(ang) * 136;
-    svg.appendChild(s('line', {
+    const x1 = 160 + Math.cos(ang) * 128;
+    const y1 = 160 + Math.sin(ang) * 128;
+    const x2 = 160 + Math.cos(ang) * 138;
+    const y2 = 160 + Math.sin(ang) * 138;
+    monthRing.appendChild(s('line', {
       x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
-      stroke: 'var(--svg-stroke)', 'stroke-width': i % 3 === 0 ? '1.4' : '1', 'stroke-opacity': '0.55',
+      stroke: 'var(--accent-cyan-text)', 'stroke-width': i % 3 === 0 ? '1.8' : '1', 'stroke-opacity': i % 3 === 0 ? '0.82' : '0.52',
     }));
   }
+  svg.append(s('defs', {}, [domeGrad]), domeDisc, monthRing);
 
   svg.appendChild(s('circle', {
     cx: '160', cy: '160', r: '118',
@@ -894,18 +864,22 @@ export function mountP04(sec, ch, store, motion) {
     ]),
   ]);
   const rowWashes = [];
+  const rowPillars = [];
   const flapLeaves = [];
   const flapCreases = [];
   const rowEls = b.rows.map((r) => {
     const wash = h('span', { className: 'p04-row-wash', 'aria-hidden': 'true' });
+    const pillar = h('span', { className: 'p04-row-pillar', 'aria-hidden': 'true' });
     const flapLeaf = h('span', { className: 'p04-flap-leaf' }, [renderTextWithArea(r.newVal)]);
     const flapCrease = h('span', { className: 'p04-flap-crease', 'aria-hidden': 'true' });
     const flapStage = h('span', { className: 'p04-flap-stage' }, [flapLeaf, flapCrease]);
     rowWashes.push(wash);
+    rowPillars.push(pillar);
     flapLeaves.push(flapLeaf);
     flapCreases.push(flapCrease);
     const row = h('div', { className: 'p04-row p04-row--v6' }, [
       wash,
+      pillar,
       h('span', { className: 'p04-dim', text: r.dim }),
       h('span', { className: 'p04-old-v6', text: r.oldVal }),
       h('span', { className: 'p04-new-v6' }, [
@@ -1001,6 +975,13 @@ export function mountP04(sec, ch, store, motion) {
     hubSummer.style.opacity = clamp01(1 - p / 0.40).toFixed(3);
     hubFull.style.opacity = clamp01((p - 0.48) / 0.32).toFixed(3);
 
+    // Radial mineral-cyan sky-dome disc & outer 12-month graduation ring bloom with the ring
+    const domeP = easeOut(seg(p, 0.08, 0.88));
+    domeDisc.style.transform = `scale(${lerp(0.08, 1, domeP).toFixed(4)})`;
+    domeDisc.style.opacity = domeP.toFixed(3);
+    monthRing.style.transform = `scale(${lerp(0.92, 1, domeP).toFixed(4)})`;
+    monthRing.style.opacity = lerp(0.15, 1, domeP).toFixed(3);
+
     const spokeOp = (seg(p, 0.35, 0.92) * 0.56).toFixed(3);
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
@@ -1019,12 +1000,13 @@ export function mountP04(sec, ch, store, motion) {
       n.dot.style.transform = `scale(${(0.90 + 0.10 * p + bounce).toFixed(3)})`;
     }
 
-    // 3D Split-Flap Ledger rows (all 5 finish by p = 0.82 so ring closure runs completely uncontended!)
+    // Full-row waterfall cyan band + 3px pillar + split-flap ledger (all 5 finish by p = 0.88)
     rowEls.forEach((el, i) => {
-      const rw = easeOut(seg(p, 0.12 + i * 0.11, 0.36 + i * 0.11));
+      const rw = easeOut(seg(p, 0.14 + i * 0.12, 0.40 + i * 0.12));
       rowWashes[i].style.transform = `scaleX(${rw.toFixed(4)})`;
-      el.classList.toggle('is-upgraded', p >= 0.16 + i * 0.11);
-      const ft = seg(p, 0.14 + i * 0.11, 0.38 + i * 0.11);
+      rowPillars[i].style.transform = `scaleY(${easeOut(seg(p, 0.14 + i * 0.12, 0.34 + i * 0.12)).toFixed(4)})`;
+      el.classList.toggle('is-upgraded', p >= 0.18 + i * 0.12);
+      const ft = seg(p, 0.16 + i * 0.12, 0.40 + i * 0.12);
       if (ft <= 0.005 || ft >= 0.995) {
         flapLeaves[i].style.transform = 'rotateX(0deg)';
         flapCreases[i].style.opacity = '0';
@@ -1077,7 +1059,7 @@ export function mountP04(sec, ch, store, motion) {
   motion?.registerBeat(sec, {
     duration: 1120,
     render(p) {
-      applyWatermarkDrift(watermark, p, { dy: -10, scaleFrom: 1.036 });
+      applyWatermarkDrift(watermark, p, { dy: -16, scaleFrom: 1.12 });
       applyLift(header, seg(p, 0, 0.34), 8);
       applyMorph(p);
     },
@@ -1096,6 +1078,8 @@ const P05_ZONE_SPECS = [
   { id: 5, x: 242, y: 132, w: 68, d: 86, h: 18, amber: false, label: '06 教研区', area: '100㎡', explode: 4 },
 ];
 const P05_RENDER_ORDER = [0, 1, 2, 4, 3, 5];
+// Bounded magnetic entrance dispersal vectors (strictly <= 38px inside 680x416 viewBox)
+const P05_SCATTER_VECS = [[-32, -26], [8, -36], [-36, 18], [16, 32], [36, -20], [34, 24]];
 
 function makeIsoZoneGroup(sp, slotRole) {
   const ux = 0.866, uy = 0.44, vx = -0.866, vy = 0.44, ox = 340, oy = 114;
@@ -1151,14 +1135,17 @@ function buildFloorplateSlot(slotRole) {
     nodes.set(zid, node);
   });
 
-  function update(activeZoneId, explodedFactor, { extrudeFactor = 1, glintP = 0 } = {}) {
+  function update(activeZoneId, explodedFactor, { extrudeFactor = 1, glintP = 0, scatterFactor = 0 } = {}) {
     const ef = typeof explodedFactor === 'boolean' ? (explodedFactor ? 1 : 0) : clamp01(explodedFactor);
     nodes.forEach(({ g, shadow, roof, roofGlint, explodeY }, id) => {
       const isFocus = id === activeZoneId;
       g.setAttribute('data-focus', String(isFocus));
       roof.setAttribute('stroke-width', isFocus ? '2.5' : '1.2');
       const lift = ef * explodeY + (isFocus ? 16 * extrudeFactor : 0);
-      g.style.transform = `translate3d(0, -${lift.toFixed(2)}px, 0)`;
+      const sv = P05_SCATTER_VECS[id] || [0, 0];
+      const tx = sv[0] * scatterFactor;
+      const ty = sv[1] * scatterFactor - lift;
+      g.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px)`;
       shadow.setAttribute('opacity', (isFocus ? 0.16 * clamp01(extrudeFactor) + ef * 0.08 : ef * 0.10).toFixed(3));
       if (isFocus && glintP > 0.01 && glintP < 0.99) {
         roofGlint.setAttribute('opacity', Math.sin(glintP * Math.PI).toFixed(3));
@@ -1178,6 +1165,7 @@ export function mountP05(sec, ch, store, motion) {
   inner.appendChild(header);
 
   const stage = h('div', { className: 'p05-stage p05-stage--bleed', dataset: { p05Zone: '0' } });
+  const enterBackdrop = h('div', { className: 'p05-enter-backdrop', 'aria-hidden': 'true' });
 
   const z1Watermark = h('span', { className: 'p05-watermark', text: b.zones[0].watermark });
   const z1 = h('div', { className: 'p05-z1', 'aria-hidden': 'true' }, [z1Watermark]);
@@ -1204,6 +1192,15 @@ export function mountP05(sec, ch, store, motion) {
     s('line', { x1: '40', y1: '52', x2: '1160', y2: '52', stroke: 'var(--line-hairline)', 'stroke-width': '1', 'stroke-dasharray': '4 6' }),
     s('line', { x1: '40', y1: '508', x2: '1160', y2: '508', stroke: 'var(--line-hairline)', 'stroke-width': '1', 'stroke-dasharray': '4 6' }),
   ]);
+  const diagAxes = [
+    'M600,280 L0,0',
+    'M600,280 L1200,560',
+    'M600,280 L1200,0',
+    'M600,280 L0,560',
+  ].map((d) =>
+    s('path', { className: 'p05-diag-axis', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '0', d, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.2', 'stroke-opacity': '0.24' })
+  );
+  diagAxes.forEach((ax) => z3Svg.appendChild(ax));
   const trackFertile = s('path', { className: 'p05-z3-path', d: 'M240,420 C410,160 660,150 940,390', fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.25', 'stroke-opacity': '0.26', 'stroke-dasharray': '5 6' });
   const trackExcel = s('path', { className: 'p05-z3-path', d: 'M290,155 C500,395 730,385 920,165', fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '1.25', 'stroke-opacity': '0.26', 'stroke-dasharray': '5 6' });
   z3Svg.append(trackFertile, trackExcel);
@@ -1293,7 +1290,7 @@ export function mountP05(sec, ch, store, motion) {
     z7LineFill,
   ]);
 
-  stage.append(z1, z2Curtain, z3Track, z5, grid3, z7);
+  stage.append(enterBackdrop, z1, z2Curtain, z3Track, z5, grid3, z7);
   inner.appendChild(stage);
   sec.appendChild(inner);
 
@@ -1439,31 +1436,58 @@ export function mountP05(sec, ch, store, motion) {
   });
 
   beatCtrl = motion?.registerBeat(sec, {
-    duration: 800,
+    duration: 980,
     steps: b.zones.length,
     stepDuration: 760,
     reverseStepDuration: 720,
     render(p) {
-      applyLift(header, seg(p, 0, 0.36), 8);
-      applyWatermarkDrift(z1Watermark, p, { dx: 12, scaleFrom: 1.03, opacityVar: '--wm-opacity-p05', fadeEnd: 0.55 });
-      const targetRatio = (currentZone + 1) / b.zones.length;
-      z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.12, 0.96))).toFixed(4)})`;
+      applyLift(header, seg(p, 0, 0.34), 8);
 
-      const extF = easeSpring(seg(p, 0.24, 0.88), 0.035);
-      const glintP = seg(p, 0.62, 0.96);
+      // Entrance ONLY (0 -> 0.45): center backdrop expansion + 4 diagonal axis rays + 72px watermark glide
+      const bgP = easeOut(seg(p, 0, 0.46));
+      enterBackdrop.style.transform = `scale(${lerp(0.65, 1, bgP).toFixed(4)})`;
+      enterBackdrop.style.opacity = lerp(0.3, 1, bgP).toFixed(3);
+      const axP = easeOut(seg(p, 0.02, 0.46));
+      const axOff = (1 - axP).toFixed(4);
+      const axOp = lerp(0.62, 0.22, seg(p, 0.34, 0.88)).toFixed(3);
+      diagAxes.forEach((ax) => {
+        ax.style.strokeDashoffset = axOff;
+        ax.setAttribute('stroke-opacity', axOp);
+      });
+      const wmP = easeOut(seg(p, 0.00, 0.56));
+      z1Watermark.style.transform = `translate3d(${lerp(72, 0, wmP).toFixed(1)}px, 0px, 0px)`;
+      z1Watermark.style.opacity = 'var(--wm-opacity-p05, 0.155)';
+
+      const targetRatio = (currentZone + 1) / b.zones.length;
+      z7LineFill.style.transform = `scaleX(${(targetRatio * easeOut(seg(p, 0.20, 0.96))).toFixed(4)})`;
+
+      // Entrance magnetic matrix assembly (0.12 -> 0.78), then Zone 01 extrusion & glint
+      const scatterFactor = p >= 0.999 ? 0 : 1 - easeSpring(seg(p, 0.12, 0.76), 0.03);
+      const extF = easeSpring(seg(p, 0.42, 0.92), 0.035);
+      const glintP = seg(p, 0.68, 0.98);
+      const panelP = easeOut(seg(p, 0.36, 0.94));
       if (p >= 0.999) {
         if (!activeMorph) {
           incomingWrap.style.opacity = '1';
           incomingWrap.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
-          incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: 1, glintP: 0 });
+          incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: 1, glintP: 0, scatterFactor: 0 });
         }
+        z6Left.style.transform = 'translate3d(0px, 0px, 0px)';
+        z6Right.style.transform = 'translate3d(0px, 0px, 0px)';
+        z7.style.transform = 'translate3d(0px, 0px, 0px)';
         stage.style.opacity = '1';
         stage.style.transform = 'translate3d(0px, 0px, 0px)';
       } else {
-        const me = easeOut(seg(p, 0.06, 0.88));
-        incomingWrap.style.opacity = lerp(0.14, 1, me).toFixed(3);
-        incomingWrap.style.transform = `translate3d(0px, ${((1 - me) * 14).toFixed(2)}px, 0px) scale(${lerp(0.92, 1, me).toFixed(4)})`;
-        incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: extF, glintP });
+        const me = easeOut(seg(p, 0.06, 0.80));
+        incomingWrap.style.opacity = lerp(0.55, 1, me).toFixed(3);
+        incomingWrap.style.transform = `translate3d(0px, ${((1 - me) * 14).toFixed(2)}px, 0px) scale(${lerp(0.94, 1, me).toFixed(4)})`;
+        incomingSlot.update(currentZone, explodeFactor, { extrudeFactor: extF, glintP, scatterFactor });
+        z6Left.style.transform = `translate3d(${lerp(-36, 0, panelP).toFixed(2)}px, 0px, 0px)`;
+        z6Right.style.transform = `translate3d(${lerp(36, 0, panelP).toFixed(2)}px, 0px, 0px)`;
+        z7.style.transform = `translate3d(0px, ${lerp(22, 0, panelP).toFixed(2)}px, 0px)`;
+        z6Left.style.opacity = '1';
+        z6Right.style.opacity = '1';
+        z7.style.opacity = '1';
         stage.style.opacity = '1';
         stage.style.transform = 'translate3d(0px, 0px, 0px)';
       }
