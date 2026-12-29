@@ -120,10 +120,21 @@ html[data-mode="deck"] .scene-inner {
   box-sizing: border-box;
 }
 
-html[data-mode="deck"] .scene--p01 .scene-inner,
 html[data-mode="deck"] .scene--p02 .scene-inner,
 html[data-mode="deck"] .scene--p03 .scene-inner {
   padding-bottom: clamp(102px, 12vh, 120px);
+}
+
+html[data-mode="deck"] .scene--p01 .scene-inner.p01-poster-inner {
+  width: min(1320px, 88vw);
+  height: 100%;
+  padding: clamp(32px, 4.4vh, 52px) 0 clamp(112px, 13.8vh, 128px);
+  justify-content: space-between;
+}
+
+html[data-mode="deck"] .scene--p01 .scroll-cue {
+  bottom: 62px;
+  height: 34px;
 }
 
 /* Zero-black-screen iron rule: reveals never hide scene headlines/body */
@@ -293,7 +304,15 @@ html[data-mode="scroll"] .scene {
 }
 
 html[data-mode="scroll"] .scene[data-chapter="p01"] {
-  padding-top: clamp(64px, 7vh, 80px);
+  padding: 0;
+  min-height: 100svh;
+}
+
+html[data-mode="scroll"] .scene[data-chapter="p01"] .scene-inner.p01-poster-inner {
+  width: min(1320px, 90vw);
+  min-height: 100svh;
+  padding: clamp(72px, 8vh, 96px) 0 clamp(40px, 5vh, 56px);
+  justify-content: space-between;
 }
 
 html[data-mode="scroll"] .scene[data-chapter="p14"] {

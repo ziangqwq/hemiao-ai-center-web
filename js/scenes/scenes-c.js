@@ -1,10 +1,10 @@
 /**
- * scenes-c.js — V12.0.0 Macro Architectural Theater P10–P14
+ * scenes-c.js — V13.0.0 Centered Rotunda P14 + P10–P13
  * - P10: Full-Column Showcase Cabinets × ±38px Split-Type Shear × Solid Value Plaques
  * - P11: 64px Wide Scan Band × 5 Metric Pill Chips × High-Contrast Blueprint/Lockout Elevation (<= 0.5px center)
  * - P12: UNTOUCHED Benchmark (Brass Slide-Rule Docked Bars + Gaussian Magnifying Month Cursor)
  * - P13: 4 Horizontal Beam Push-Ins × Solid Cyan Number Stamps × Item 02 Bronze-Gold Seal & Caliper
- * - P14: Massive 4-Ring Geometric Dome × Vertical Beam Impact & Cyan Underline × 52px Seedling Emblem
+ * - P14: Centered Architectural Rotunda Dome × Zenith Beam × 64px Seedling Totem (1160ms)
  * - Zero direct rAF / Zero setInterval / Zero layout reads inside render(p).
  * - All SVG <defs> IDs globally unique per scene (p10-*, p11-*, p14-*).
  */
@@ -16,7 +16,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=12.1.0';
+} from '../core/motion.js?v=13.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -781,7 +781,12 @@ export function mountP13(sec, ch, _store, motion) {
 }
 
 /* ==========================================================================
-   P14 · Standalone Full-Screen Closing (950ms) — Zero P13 Bleed
+   P14 · Centered Architectural Rotunda Closing (1160ms, rev 0.8×)
+   - Zenith cyan beam drops along exact x=50% axis (easeGravity)
+   - 4 concentric rotunda rings + 12 azimuth ticks bloom via gaussianWave
+   - Monumental centered serif lines + dual shockwave + gradient underline
+   - Centered 64px seedling totem unfurls via lerpPathPoints
+   - Symmetric center-out divider + 2-column credits + centered Return Home CTA
    ========================================================================== */
 const STEM_BUD = [['M', 14, 24], ['L', 14, 22]];
 const STEM_FULL = [['M', 14, 24], ['L', 14, 11]];
@@ -792,69 +797,88 @@ const LEAF_R_FULL = [['M', 14, 13], ['C', 18.5, 13, 21.5, 10.4, 21.5, 7], ['C', 
 
 export function mountP14(sec, ch, store, motion) {
   const b = ch.blocks;
-  const inner = h('div', { className: 'scene-inner' });
 
+  // Centered full-bleed rotunda dome SVG & stage glow (direct children of #p14)
   const arcGrad = s('linearGradient', { id: 'p14-grad-arc', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, [
     s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.95' }),
-    s('stop', { offset: '58%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.58' }),
-    s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.32' }),
+    s('stop', { offset: '55%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.58' }),
+    s('stop', { offset: '100%', 'stop-color': 'var(--accent-amber)', 'stop-opacity': '0.38' }),
   ]);
-  const arcRings = [120, 210, 300, 390].map((r) =>
-    s('circle', { className: 'p14-arc-ring-v7', cx: '400', cy: '400', r: String(r), fill: 'none', stroke: 'url(#p14-grad-arc)', 'stroke-width': '1.6' })
+  const arcRings = [128, 212, 296, 376].map((r) =>
+    s('circle', { className: 'p14-arc-ring-v7', cx: '400', cy: '400', r: String(r), fill: 'none', stroke: 'url(#p14-grad-arc)', 'stroke-width': '1.45' })
   );
-  const crossH = s('line', { className: 'p14-cross-h', x1: '0', y1: '400', x2: '800', y2: '400', stroke: 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0.42', 'stroke-dasharray': '4 6' });
-  const crossV = s('line', { className: 'p14-cross-v', x1: '400', y1: '0', x2: '400', y2: '800', stroke: 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0.42', 'stroke-dasharray': '4 6' });
-  const arcs = s('svg', { className: 'p14-arcs', viewBox: '0 0 800 800', 'aria-hidden': 'true' }, [
+  const azimuthTicks = Array.from({ length: 12 }, (_, idx) => {
+    const rad = (idx * 30 - 90) * (Math.PI / 180);
+    const x1 = (400 + Math.cos(rad) * 364).toFixed(2);
+    const y1 = (400 + Math.sin(rad) * 364).toFixed(2);
+    const x2 = (400 + Math.cos(rad) * 388).toFixed(2);
+    const y2 = (400 + Math.sin(rad) * 388).toFixed(2);
+    return s('line', {
+      className: 'p14-azimuth-tick',
+      x1, y1, x2, y2,
+      stroke: idx % 3 === 0 ? 'var(--accent-amber)' : 'var(--accent-cyan-text)',
+      'stroke-width': idx % 3 === 0 ? '2.2' : '1.4',
+      'stroke-linecap': 'round',
+      'stroke-opacity': '0.18',
+    });
+  });
+  const crossH = s('line', { className: 'p14-cross-h', x1: '16', y1: '400', x2: '784', y2: '400', stroke: 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0.34', 'stroke-dasharray': '4 7' });
+  const crossV = s('line', { className: 'p14-cross-v', x1: '400', y1: '16', x2: '400', y2: '784', stroke: 'var(--accent-cyan)', 'stroke-width': '1', 'stroke-opacity': '0.34', 'stroke-dasharray': '4 7' });
+  const rotunda = s('svg', { className: 'p14-rotunda', viewBox: '0 0 800 800', 'aria-hidden': 'true' }, [
     s('defs', {}, [arcGrad]),
     crossH,
     crossV,
     ...arcRings,
+    ...azimuthTicks,
   ]);
   const stageGlow = h('div', { className: 'p14-stage-glow', 'aria-hidden': 'true' });
+  const gravityBeam = h('span', { className: 'p14-gravity-beam', 'aria-hidden': 'true' });
 
+  // Centered 64px seedling totem seal
   const leafGrad = s('linearGradient', { id: 'p14-grad-leaf', x1: '0%', y1: '100%', x2: '100%', y2: '0%' }, [
-    s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.58' }),
-    s('stop', { offset: '100%', 'stop-color': '#5CE1B8', 'stop-opacity': '0.28' }),
+    s('stop', { offset: '0%', 'stop-color': 'var(--accent-cyan)', 'stop-opacity': '0.68' }),
+    s('stop', { offset: '100%', 'stop-color': '#5CE1B8', 'stop-opacity': '0.34' }),
   ]);
+  const sSoilDot = s('circle', { cx: '14', cy: '24', r: '1.35', fill: 'var(--accent-amber)', opacity: '0.88' });
   const sStem = s('path', { d: lerpPathPoints(STEM_BUD, STEM_FULL, 1) });
   const sLeafL = s('path', { d: lerpPathPoints(LEAF_L_BUD, LEAF_L_FULL, 1), fill: 'url(#p14-grad-leaf)' });
   const sLeafR = s('path', { d: lerpPathPoints(LEAF_R_BUD, LEAF_R_FULL, 1), fill: 'url(#p14-grad-leaf)' });
   const seedling = s('svg', {
-    className: 'p14-seedling', width: '52', height: '52', viewBox: '0 0 28 28',
-    fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.35',
+    className: 'p14-seedling', width: '64', height: '64', viewBox: '0 0 28 28',
+    fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.25',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
-  }, [s('defs', {}, [leafGrad]), sStem, sLeafL, sLeafR]);
+  }, [s('defs', {}, [leafGrad]), sSoilDot, sStem, sLeafL, sLeafR]);
+  const totemWrap = h('div', { className: 'p14-totem-wrap' }, [seedling]);
 
   const kickerEl = h('div', { className: 'p14-kicker' }, [
-    h('span', { className: 'brand-dots', 'aria-hidden': 'true' }, [
-      h('span', { className: 'brand-dot brand-dot--cyan' }),
-      h('span', { className: 'brand-dot brand-dot--amber' }),
-    ]),
+    h('span', { className: 'p14-kicker-rule', 'aria-hidden': 'true' }),
     h('span', { text: b.kicker }),
+    h('span', { className: 'p14-kicker-rule', 'aria-hidden': 'true' }),
   ]);
 
-  const line1El = h('p', { className: 'p14-line1 p14-clip-v7', text: b.line1 });
-  const dropDot = h('span', { className: 'p14-drop-dot' });
-  const dropRipple1 = h('span', { className: 'p14-drop-ripple-v7 p14-drop-ripple--1' });
-  const dropRipple2 = h('span', { className: 'p14-drop-ripple-v7 p14-drop-ripple--2' });
-  const gravityDrop = h('span', { className: 'p14-gravity-drop', 'aria-hidden': 'true' });
+  const line1El = h('p', { className: 'p14-line1', text: b.line1 });
+  const impactRip1 = h('span', { className: 'p14-impact-ripple p14-impact-ripple--1', 'aria-hidden': 'true' });
+  const impactRip2 = h('span', { className: 'p14-impact-ripple p14-impact-ripple--2', 'aria-hidden': 'true' });
   const accentUnderline = h('span', { className: 'p14-accent-underline', 'aria-hidden': 'true' });
   const quoteGlint = h('span', { className: 'p14-quote-glint', 'aria-hidden': 'true' });
-  const line2El = h('h2', { className: 'p14-line2 p14-clip-v7' }, [
-    quoteGlint,
-    b.line2Prefix,
-    h('span', { className: 'p14-line2-accent' }, [
-      b.line2Accent,
+  const quoteGlintMask = h('span', { className: 'p14-quote-glint-mask', 'aria-hidden': 'true' }, [quoteGlint]);
+  const line2El = h('h2', { className: 'p14-line2' }, [
+    quoteGlintMask,
+    h('span', { className: 'p14-line2-pre', text: b.line2Prefix }),
+    h('span', { className: 'p14-line2-accent-wrap' }, [
+      h('span', { className: 'p14-line2-accent', text: b.line2Accent }),
       accentUnderline,
-      h('span', { className: 'p14-drop-wrap', 'aria-hidden': 'true' }, [dropDot, dropRipple1, dropRipple2, gravityDrop]),
+      impactRip1,
+      impactRip2,
     ]),
   ]);
+  const quotesEl = h('div', { className: 'p14-quotes' }, [line1El, line2El]);
 
   const dividerLine = h('span', { className: 'p14-divider-line', 'aria-hidden': 'true' });
-  const ctaEl = h('p', { className: 'p14-cta', text: b.cta });
-  const creditsWrapEl = h('div', { className: 'p14-credits-wrap' }, [
-    seedling,
-    h('div', { className: 'p14-credits' }, b.credits.map((c) => h('div', {}, [h('strong', { text: `${c.label}：` }), c.value]))),
+  const creditsRow = h('div', { className: 'p14-credits-row' }, [
+    h('span', { className: 'p14-credit-item' }, [h('strong', { text: `${b.credits[0].label} · ` }), b.credits[0].value]),
+    h('span', { className: 'p14-credits-sep', 'aria-hidden': 'true' }),
+    h('span', { className: 'p14-credit-item' }, [h('strong', { text: `${b.credits[1].label} · ` }), b.credits[1].value]),
   ]);
   const returnBtnEl = h('button', {
     type: 'button',
@@ -865,81 +889,106 @@ export function mountP14(sec, ch, store, motion) {
       else store.setState({ activeChapter: 'p01', direction: -1 });
     },
   });
-  const bottomEl = h('div', { className: 'p14-bottom' }, [dividerLine, ctaEl, creditsWrapEl, returnBtnEl]);
+  const bottomEl = h('div', { className: 'p14-bottom' }, [dividerLine, creditsRow, returnBtnEl]);
 
-  const quotesEl = h('div', { className: 'p14-quotes' }, [line1El, line2El]);
+  const wrap = h('div', { className: 'p14-wrap' }, [kickerEl, quotesEl, totemWrap, bottomEl]);
+  const inner = h('div', { className: 'scene-inner p14-center-inner' }, [wrap]);
+  sec.append(stageGlow, rotunda, gravityBeam, inner);
 
-  const wrap = h('div', { className: 'p14-wrap' }, [
-    kickerEl, quotesEl, bottomEl,
-  ]);
-  inner.appendChild(wrap);
-  sec.append(stageGlow, arcs, inner);
+  let lastStemD = '';
+  let lastLeafLD = '';
+  let lastLeafRD = '';
+  let lastBeamTf = '';
+  let lastBeamOp = '';
+  let lastDivTf = '';
+  let lastUnderTf = '';
 
   motion?.registerBeat(sec, {
-    duration: 1120,
+    duration: 1160,
     render(p) {
       applyLift(kickerEl, seg(p, 0, 0.28), 6);
 
-      // Macro 4-ring geometric dome + radial deep-teal stage glow blooming outward
-      const domeP = easeOut(seg(p, 0, 0.85));
+      // 1. Center-axis zenith beam accelerates downward (p: 0 -> 0.24)
+      const fallT = seg(p, 0, 0.24);
+      const beamVisible = p > 0.005 && p < 0.26;
+      const bOp = beamVisible ? Math.min(1, fallT * 3.5).toFixed(3) : '0';
+      if (bOp !== lastBeamOp) {
+        lastBeamOp = bOp;
+        gravityBeam.style.opacity = bOp;
+      }
+      const bTf = beamVisible
+        ? `translate3d(0px, ${lerp(-280, 0, easeGravity(fallT)).toFixed(1)}px, 0px) scaleY(${lerp(1.4, 0.65, fallT).toFixed(2)})`
+        : 'translate3d(0px, 0px, 0px) scaleY(0.65)';
+      if (bTf !== lastBeamTf) {
+        lastBeamTf = bTf;
+        gravityBeam.style.transform = bTf;
+      }
+
+      // 2. Rotunda stage glow, crosshair & 4 concentric rings + 12 azimuth ticks (p: 0.22 -> 0.80)
+      const domeP = easeOut(seg(p, 0.16, 0.82));
       stageGlow.style.opacity = domeP.toFixed(3);
       stageGlow.style.transform = `translate(-50%, -50%) scale(${lerp(0.45, 1, domeP).toFixed(4)})`;
-      crossH.style.transform = `scaleX(${easeOut(seg(p, 0.04, 0.56)).toFixed(4)})`;
-      crossV.style.transform = `scaleY(${easeOut(seg(p, 0.06, 0.58)).toFixed(4)})`;
+      crossH.style.transform = `scaleX(${easeOut(seg(p, 0.18, 0.64)).toFixed(4)})`;
+      crossV.style.transform = `scaleY(${easeOut(seg(p, 0.18, 0.64)).toFixed(4)})`;
 
-      // Vertical cyan light beam accelerates into「家门口的落点」
-      const fallT = seg(p, 0.10, 0.34);
-      if (p <= 0.09 || p >= 0.35) {
-        gravityDrop.style.opacity = '0';
-        gravityDrop.style.transform = `translate3d(0px, ${(p >= 0.35 ? 0 : -340).toFixed(1)}px, 0px) scaleY(1)`;
-      } else {
-        gravityDrop.style.opacity = '1';
-        const fy = lerp(-340, 0, easeGravity(fallT));
-        gravityDrop.style.transform = `translate3d(0px, ${fy.toFixed(1)}px, 0px) scaleY(${lerp(1.35, 0.72, fallT).toFixed(2)})`;
-      }
-      dropDot.style.opacity = p >= 0.32 ? '1' : '0';
-
-      // Concentric dome rings bloom + Gaussian radial phase wave after impact
-      const waveCenter = lerp(-0.15, 1.35, seg(p, 0.30, 0.94));
-      const waveActive = p >= 0.30 && p < 0.99 ? 1 : 0;
+      const waveCenter = lerp(-0.15, 1.35, seg(p, 0.22, 0.86));
+      const waveActive = p >= 0.22 && p < 0.99 ? 1 : 0;
       arcRings.forEach((rg, i) => {
-        const bp = easeSpring(seg(p, i * 0.08, 0.56 + i * 0.08), 0.035);
+        const bp = easeSpring(seg(p, 0.18 + i * 0.07, 0.64 + i * 0.07), 0.035);
         const w = gaussianWave(i * 0.26, waveCenter, 0.24) * waveActive;
-        rg.style.opacity = (0.28 + 0.54 * clamp01(bp) + 0.18 * w).toFixed(3);
-        rg.style.transform = `scale(${(lerp(0.58, 1, bp) + 0.075 * w).toFixed(4)})`;
+        rg.style.opacity = (0.28 + 0.56 * clamp01(bp) + 0.16 * w).toFixed(3);
+        rg.style.transform = `scale(${(lerp(0.62, 1, bp) + 0.068 * w).toFixed(4)})`;
       });
 
-      // Closing poetic lines stay permanently opacity: 1 + cyan underline + dual shockwaves + sheen
-      const impK = seg(p, 0.30, 0.66);
-      const qScale = impK > 0 && impK < 1 ? 1 + 0.014 * Math.sin(impK * Math.PI) : 1;
+      const tickWave = seg(p, 0.26, 0.84);
+      azimuthTicks.forEach((tk, idx) => {
+        const base = idx % 3 === 0 ? 0.78 : 0.44;
+        const lit = clamp01((tickWave - idx * 0.035) / 0.24);
+        tk.setAttribute('stroke-opacity', lerp(0.14, base, easeOut(lit)).toFixed(3));
+      });
+
+      // Centered poetic quote stays opacity: 1 + gentle settle + dual shockwaves + underline + glint
+      const qP = easeSpring(seg(p, 0.20, 0.68), 0.015);
       quotesEl.style.opacity = '1';
-      quotesEl.style.transform = `scale(${qScale.toFixed(4)})`;
+      quotesEl.style.transform = qP >= 0.999 ? 'scale(1)' : `scale(${lerp(0.985, 1, qP).toFixed(4)})`;
 
-      accentUnderline.style.transform = `scaleX(${easeOut(seg(p, 0.34, 0.72)).toFixed(4)})`;
-      applyGlint(quoteGlint, p, [0.42, 0.78]);
+      const uTf = `scaleX(${easeOut(seg(p, 0.26, 0.68)).toFixed(4)})`;
+      if (uTf !== lastUnderTf) {
+        lastUnderTf = uTf;
+        accentUnderline.style.transform = uTf;
+      }
+      applyGlint(quoteGlint, p, [0.34, 0.72]);
 
-      const rip1 = easeOut(seg(p, 0.30, 0.78));
-      dropRipple1.style.opacity = rip1 > 0.01 && rip1 < 0.99 ? ((1 - rip1) * 0.92).toFixed(3) : '0';
-      dropRipple1.style.transform = `scale(${lerp(0.4, 4.4, rip1).toFixed(3)})`;
-      const rip2 = easeOut(seg(p, 0.38, 0.88));
-      dropRipple2.style.opacity = rip2 > 0.01 && rip2 < 0.99 ? ((1 - rip2) * 0.68).toFixed(3) : '0';
-      dropRipple2.style.transform = `scale(${lerp(0.4, 6.2, rip2).toFixed(3)})`;
+      const rip1 = easeOut(seg(p, 0.22, 0.72));
+      impactRip1.style.opacity = rip1 > 0.01 && rip1 < 0.99 ? ((1 - rip1) * 0.82).toFixed(3) : '0';
+      impactRip1.style.transform = `translate(-50%, -50%) scale(${lerp(0.35, 3.6, rip1).toFixed(3)})`;
+      const rip2 = easeOut(seg(p, 0.30, 0.82));
+      impactRip2.style.opacity = rip2 > 0.01 && rip2 < 0.99 ? ((1 - rip2) * 0.58).toFixed(3) : '0';
+      impactRip2.style.transform = `translate(-50%, -50%) scale(${lerp(0.35, 5.2, rip2).toFixed(3)})`;
 
-      // Center-out divider line + symmetric credits + 52px seedling unfurl
-      dividerLine.style.transform = `scaleX(${easeOut(seg(p, 0.48, 0.86)).toFixed(4)})`;
-      const botP = easeOut(seg(p, 0.50, 0.90));
-      ctaEl.style.transform = `translate3d(${lerp(-18, 0, botP).toFixed(2)}px, 0px, 0px)`;
-      creditsWrapEl.style.transform = `translate3d(${lerp(18, 0, botP).toFixed(2)}px, 0px, 0px)`;
-      returnBtnEl.style.transform = `translate3d(${lerp(14, 0, botP).toFixed(2)}px, 0px, 0px)`;
+      // 3. Centered 64px seedling totem unfurls (p: 0.36 -> 0.94)
+      const soilPulse = seg(p, 0.32, 0.52);
+      sSoilDot.setAttribute('r', soilPulse > 0 && soilPulse < 1 ? (1.35 + 0.55 * Math.sin(soilPulse * Math.PI)).toFixed(2) : '1.35');
+      const stemP = easeSpring(seg(p, 0.36, 0.68), 0.05);
+      const leafLP = easeSpring(seg(p, 0.54, 0.90), 0.045);
+      const leafRP = easeSpring(seg(p, 0.58, 0.94), 0.045);
+      const nextStem = lerpPathPoints(STEM_BUD, STEM_FULL, stemP);
+      const nextLeafL = lerpPathPoints(LEAF_L_BUD, LEAF_L_FULL, leafLP);
+      const nextLeafR = lerpPathPoints(LEAF_R_BUD, LEAF_R_FULL, leafRP);
+      if (nextStem !== lastStemD) { lastStemD = nextStem; sStem.setAttribute('d', nextStem); }
+      if (nextLeafL !== lastLeafLD) { lastLeafLD = nextLeafL; sLeafL.setAttribute('d', nextLeafL); }
+      if (nextLeafR !== lastLeafRD) { lastLeafRD = nextLeafR; sLeafR.setAttribute('d', nextLeafR); }
+      sLeafL.style.opacity = seg(p, 0.50, 0.66).toFixed(3);
+      sLeafR.style.opacity = seg(p, 0.54, 0.70).toFixed(3);
 
-      const stemP = easeSpring(seg(p, 0.46, 0.78), 0.05);
-      const leafLP = easeSpring(seg(p, 0.62, 0.92), 0.045);
-      const leafRP = easeSpring(seg(p, 0.68, 0.98), 0.045);
-      sStem.setAttribute('d', lerpPathPoints(STEM_BUD, STEM_FULL, stemP));
-      sLeafL.setAttribute('d', lerpPathPoints(LEAF_L_BUD, LEAF_L_FULL, leafLP));
-      sLeafR.setAttribute('d', lerpPathPoints(LEAF_R_BUD, LEAF_R_FULL, leafRP));
-      sLeafL.style.opacity = seg(p, 0.58, 0.72).toFixed(3);
-      sLeafR.style.opacity = seg(p, 0.64, 0.78).toFixed(3);
+      // 4. Center-out divider line + symmetric credits + centered Return Home button (p: 0.56 -> 1.00)
+      const divTf = `scaleX(${easeOut(seg(p, 0.56, 0.90)).toFixed(4)})`;
+      if (divTf !== lastDivTf) {
+        lastDivTf = divTf;
+        dividerLine.style.transform = divTf;
+      }
+      applyLift(creditsRow, seg(p, 0.62, 0.96), 10);
+      applyLift(returnBtnEl, seg(p, 0.68, 1.0), 10);
     },
   });
 }

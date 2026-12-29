@@ -1,6 +1,6 @@
 /**
- * scenes-a.js — V12.1.0 Morning Light Feathering & Entrance-Only Diagonals P01–P05
- * - P01: Morning Light Feathering × Optical Dolly-Out × 4-Corner Viewfinder Focus
+ * scenes-a.js — V13.0.0 Full-Bleed Cinema Poster P01 + P02–P05
+ * - P01: Full-Bleed Architectural Cinema × Exhibition Poster Masthead (1120ms)
  * - P02: UNTOUCHED Benchmark (Monolith Split-Door & Slit-Scan Optical Refraction)
  * - P03: UNTOUCHED Benchmark (Chronos Scissor-Gate clamping 2026–2027 golden window)
  * - P04: Elastica Line-to-Ring (C¹ weld) + Radial Sky-Dome + 5-Row Full-Width Waterfall
@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=12.1.0';
+} from '../core/motion.js?v=13.0.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -164,33 +164,16 @@ function makeScrollCue(label, motion) {
 }
 
 /* ==========================================================================
-   P01 · Cover (900ms) — Hero Push-In + Crosshair Coordinate Draw + 4 Beacons
+   P01 · Full-Bleed Architectural Cinema Poster (1120ms, rev 0.8×)
+   - Letterbox bars retract → full-bleed dolly-out + 118° morning beam sweep
+   - Masthead hairline draws center-out → monumental poster title & slogan
+   - Bottom 4-cell architectural spec strip bars expand staggered
+   - Zero opaque blades, zero boxed photo, zero pins/captions, permanently opacity: 1
    ========================================================================== */
-export function mountP01(sec, ch, store, motion) {
+export function mountP01(sec, ch, _store, motion) {
   const b = ch.blocks;
-  const inter = ch.interactive;
-  const inner = h('div', { className: 'scene-inner' });
-  const grid = h('div', { className: 'p01-grid' });
 
-  const markEl = h('div', { className: 'p01-mark' }, [
-    h('span', { className: 'brand-dots', 'aria-hidden': 'true' }, [
-      h('span', { className: 'brand-dot brand-dot--cyan' }),
-      h('span', { className: 'brand-dot brand-dot--amber' }),
-    ]),
-    h('span', { text: b.markLabel }),
-  ]);
-  const ctxEl = h('p', { className: 'p01-context', text: b.contextLine });
-  const titleEl = h('h1', { className: 'p01-title' }, b.titleLines.map((line) => h('span', { text: line })));
-  const titleRuler = h('span', { className: 'p01-title-ruler', 'aria-hidden': 'true' });
-  const subEl = h('p', { className: 'p01-subtitle' }, b.subtitleLines.map((line) => h('span', { text: line })));
-  const metaEl = h('div', { className: 'p01-meta' }, [
-    h('p', { className: 'p01-operator', text: b.operatorLabel }),
-    h('p', { className: 'p01-tagline' }, [renderTextWithArea(b.metaLine)]),
-  ]);
-
-  const left = h('div', { className: 'p01-left' }, [markEl, ctxEl, titleEl, titleRuler, subEl, metaEl]);
-
-  const right = h('div', { className: 'p01-right' });
+  // Full-bleed cinema background stage (direct child of #p01)
   const imgDark = h('img', {
     className: 'p01-hero-img p01-hero-img--dark',
     src: b.imgDark,
@@ -203,185 +186,142 @@ export function mountP01(sec, ch, store, motion) {
     alt: '“禾苗智创”青少年AI成长中心挑高中庭实景',
     loading: 'eager',
   });
-
-  // Soft Morning Light Feathering & 4-Corner Viewfinder Frame (zero harsh opaque blades!)
-  const leaderLine = s('path', {
-    className: 'p01-leader-line',
-    pathLength: '1',
-    d: 'M70,68 L70,88 L50,99',
-    fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke',
-  });
-  const leaderSvg = s('svg', {
-    className: 'p01-leader-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true',
-  }, [leaderLine, s('circle', { cx: '50', cy: '99', r: '1.1', fill: 'var(--accent-cyan-text)' })]);
-
-  const photoFrame = h('div', { className: 'p01-photo-frame' }, [imgDark, imgLight]);
-  const ambientHaze = h('div', { className: 'p01-ambient-haze', 'aria-hidden': 'true' });
-  const morningBeam = h('div', { className: 'p01-morning-beam', 'aria-hidden': 'true' });
-  const vfCorners = ['tl', 'tr', 'bl', 'br'].map((pos) =>
-    h('span', { className: `p01-vf-corner p01-vf-corner--${pos}` })
-  );
-  const viewfinder = h('div', { className: 'p01-viewfinder', 'aria-hidden': 'true' }, vfCorners);
-
-  const media = h('div', { className: 'p01-media' }, [
-    photoFrame,
-    ambientHaze,
-    morningBeam,
-    h('div', { className: 'p01-media-fade', 'aria-hidden': 'true' }),
-    viewfinder,
-    leaderSvg,
+  const morningBeam = h('div', { className: 'p01-morning-beam' });
+  const cinemaMedia = h('div', { className: 'p01-cinema-media' }, [imgDark, imgLight, morningBeam]);
+  const featherX = h('div', { className: 'p01-cinema-feather-x' });
+  const featherY = h('div', { className: 'p01-cinema-feather-y' });
+  const cinemaBg = h('div', { className: 'p01-cinema-bg', 'aria-hidden': 'true' }, [
+    cinemaMedia,
+    featherX,
+    featherY,
   ]);
 
-  // 1px cross -> coordinate reticle path morph shapes (same topology!)
-  const BEACON_CROSS = [
-    ['M', 11, 7], ['L', 11, 15],
-    ['M', 7, 11], ['L', 15, 11],
-  ];
-  const BEACON_RETICLE = [
-    ['M', 11, 1], ['L', 11, 5],
-    ['M', 1, 11], ['L', 5, 11],
-  ];
-  const calloutPositions = [
-    { left: '54%', top: '53%' },
-    { left: '21%', top: '21%' },
-    { left: '27%', top: '49%' },
-    { left: '38%', top: '60%' },
-  ];
-  const calloutEls = [];
-  const beaconMorphPaths = [];
-  const beaconArrivalRipples = [];
-  const beaconEls = b.hotspots.map((hs, idx) => {
-    const morphPath = s('path', {
-      d: lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, 1),
-      fill: 'none', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.15', 'stroke-linecap': 'round',
-    });
-    const morphSvg = s('svg', { className: 'p01-beacon__morph', viewBox: '0 0 22 22', 'aria-hidden': 'true' }, [morphPath]);
-    const arrRipple = h('span', { className: 'p01-beacon__ripple-v10', 'aria-hidden': 'true' });
-    beaconMorphPaths.push(morphPath);
-    beaconArrivalRipples.push(arrRipple);
-    const beacon = h('span', {
-      className: 'p01-beacon',
-      style: `left:${hs.xPct}%;top:${hs.yPct}%`,
-      dataset: { active: String(idx === 0) },
-      'aria-hidden': 'true',
-    }, [
-      h('span', { className: 'p01-beacon__pulse' }),
-      arrRipple,
-      morphSvg,
-      h('span', { className: 'p01-beacon__ring' }, [h('span', { className: 'p01-beacon__dot' })]),
-    ]);
-    media.appendChild(beacon);
+  // Cinema letterbox bars inside #p01 (never occlude Whisper Dock or top progress hairline)
+  const letterboxTop = h('div', { className: 'p01-letterbox p01-letterbox--top', 'aria-hidden': 'true' });
+  const letterboxBot = h('div', { className: 'p01-letterbox p01-letterbox--bottom', 'aria-hidden': 'true' });
 
-    const cPos = calloutPositions[idx] || { left: `${hs.xPct}%`, top: `${hs.yPct}%` };
-    const callout = h('div', {
-      className: `p01-callout-tag p01-callout-tag--${idx}`,
-      style: `left:${cPos.left};top:${cPos.top}`,
-      dataset: { calloutIdx: String(idx) },
-      'aria-hidden': 'true',
-    }, [
-      h('span', { className: 'p01-callout-tag__dot' }),
-      h('span', { text: hs.tag }),
-      h('span', { className: 'p01-callout-tag__area' }, [areaSpan(hs.area)]),
-    ]);
-    media.appendChild(callout);
-    calloutEls.push(callout);
-    return beacon;
-  });
+  // Top Masthead
+  const mastLeft = h('span', { className: 'p01-masthead__left', text: b.mastheadLeft });
+  const mastLine = h('span', { className: 'p01-masthead__line', 'aria-hidden': 'true' });
+  const mastRight = h('span', { className: 'p01-masthead__right' }, [renderTextWithArea(b.mastheadRight)]);
+  const masthead = h('header', { className: 'p01-masthead' }, [mastLeft, mastLine, mastRight]);
 
-  const anchorText = h('span', { className: 'p01-anchor-text' });
-  const anchorIndex = h('span', { className: 'p01-anchor-idx num-tabular' });
-  const captionBar = h('div', { className: 'p01-caption p01-caption--v5 is-active', dataset: { active: 'true' } }, [
-    h('div', { className: 'p01-caption__body' }, [anchorIndex, anchorText]),
-    h('span', { className: 'm-cycle-bar', 'aria-hidden': 'true' }),
+  // Middle Monumental Poster Hero
+  const kickerEl = h('div', { className: 'p01-poster-kicker' }, [
+    h('span', { className: 'brand-dots', 'aria-hidden': 'true' }, [
+      h('span', { className: 'brand-dot brand-dot--cyan' }),
+      h('span', { className: 'brand-dot brand-dot--amber' }),
+    ]),
+    h('span', { text: b.kickerLabel }),
   ]);
+  const titleEl = h('h1', { className: 'p01-poster-title' }, [
+    h('span', { className: 'p01-poster-title__main', text: b.titleMain }),
+    h('span', { className: 'p01-poster-title__sub', text: b.titleSub }),
+  ]);
+  const titleRuler = h('span', { className: 'p01-title-ruler', 'aria-hidden': 'true' });
+  const sloganEl = h('p', { className: 'p01-poster-slogan', text: b.slogan });
+  const hero = h('div', { className: 'p01-poster-hero' }, [kickerEl, titleEl, titleRuler, sloganEl]);
 
-  right.append(media, captionBar);
-  grid.append(left, right);
+  // Bottom Full-Width 4-Cell Architectural Spec Strip
+  const specBars = [];
+  const specCells = b.specs.map((item) => {
+    const bar = h('span', { className: 'p01-spec-bar', 'aria-hidden': 'true' });
+    specBars.push(bar);
+    return h('div', { className: 'p01-spec-cell' }, [
+      bar,
+      h('div', { className: 'p01-spec-head' }, [
+        h('span', { className: 'p01-spec-num num-tabular', text: item.num }),
+        h('div', { className: 'p01-spec-val' }, [renderTextWithArea(item.value)]),
+      ]),
+      h('div', { className: 'p01-spec-desc', text: item.label }),
+    ]);
+  });
+  const specStrip = h('div', { className: 'p01-spec-strip' }, specCells);
+
   const scrollCue = makeScrollCue('向下滑动 · 开启汇报', motion);
-  inner.append(grid, scrollCue);
-  sec.appendChild(inner);
+  const inner = h('div', { className: 'scene-inner p01-poster-inner' }, [masthead, hero, specStrip, scrollCue]);
+  sec.append(cinemaBg, letterboxTop, letterboxBot, inner);
 
-  let activeIdx = 0;
-  function syncAnchor(nextIdx, animateSwap = true) {
-    const hs = b.hotspots[nextIdx] || b.hotspots[0];
-    activeIdx = nextIdx;
-    beaconEls.forEach((el, idx) => el.setAttribute('data-active', String(idx === nextIdx)));
-    const midY = Math.min(92, hs.yPct + 14);
-    leaderLine.setAttribute('d', `M${hs.xPct},${hs.yPct} L${hs.xPct},${midY} L50,99`);
-    if (animateSwap) {
-      retriggerClass(leaderLine, 'is-drawing');
-      retriggerClass(anchorText, 'p01-cap-swap');
-    }
-    anchorIndex.textContent = `0${nextIdx + 1}`;
-    anchorText.textContent = '';
-    anchorText.appendChild(renderTextWithArea(hs.lineText));
-  }
-  syncAnchor(0, false);
+  let lastScaleTf = '';
+  let lastLbTf = '';
+  let lastBeamTf = '';
+  let lastBeamOp = '';
+  let lastMastTf = '';
+  let lastRulerTf = '';
+  let lastCueOp = '';
+  const lastBarTfs = ['', '', '', ''];
 
   motion?.registerBeat(sec, {
-    duration: 1060,
+    duration: 1120,
     render(p) {
-      applyLift(markEl, seg(p, 0, 0.32), 8);
-      applyLift(ctxEl, seg(p, 0.04, 0.36), 8);
-      applyLift(titleEl, seg(p, 0.06, 0.42), 12);
-      titleRuler.style.transform = `scaleX(${easeOut(seg(p, 0.16, 0.68)).toFixed(4)})`;
-      applyLift(subEl, seg(p, 0.16, 0.54), 10);
-      applyLift(metaEl, seg(p, 0.24, 0.64), 8);
-      scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.25, 0.9))).toFixed(3);
+      // 1. Cinema letterbox bars retract smoothly (p: 0 -> 0.56, easeOutQuad)
+      const lbT = seg(p, 0, 0.56);
+      const lbScale = (1 - lbT) * (1 - lbT);
+      const lbTf = lbScale <= 0.002 ? 'scaleY(0)' : `scaleY(${lbScale.toFixed(4)})`;
+      if (lbTf !== lastLbTf) {
+        lastLbTf = lbTf;
+        letterboxTop.style.transform = lbTf;
+        letterboxBot.style.transform = lbTf;
+      }
 
-      // Morning Light Feathering × Optical Dolly-Out (photo & faces ALWAYS opacity: 1!)
-      const revealP = easeOut(seg(p, 0, 0.78));
-      const scale = lerp(1.08, 1.0, revealP);
-      const scaleTf = `scale(${scale.toFixed(4)})`;
-      imgDark.style.transform = scaleTf;
-      imgLight.style.transform = scaleTf;
-      media.style.opacity = '1';
+      // 2. Full-bleed atrium optical dolly-out (scale 1.09 -> 1.00) + 118° morning beam sweep
+      const revealP = easeOut(seg(p, 0, 0.80));
+      const sc = lerp(1.09, 1.0, revealP);
+      const scaleTf = Math.abs(sc - 1) < 0.0004 ? 'scale(1)' : `scale(${sc.toFixed(4)})`;
+      if (scaleTf !== lastScaleTf) {
+        lastScaleTf = scaleTf;
+        imgDark.style.transform = scaleTf;
+        imgLight.style.transform = scaleTf;
+      }
 
-      ambientHaze.style.opacity = (lerp(0.76, 0, revealP)).toFixed(3);
-      const beamT = seg(p, 0, 0.78);
-      const beamOp = beamT <= 0.005 || beamT >= 0.995 ? 0 : Math.sin(beamT * Math.PI) * 0.92;
-      morningBeam.style.opacity = beamOp.toFixed(3);
-      morningBeam.style.transform = `translate3d(${lerp(56, -72, easeOut(beamT)).toFixed(2)}%, ${lerp(-6, 6, beamT).toFixed(2)}%, 0px)`;
+      const beamT = seg(p, 0, 0.80);
+      const beamOpNum = beamT <= 0.005 || beamT >= 0.995 ? 0 : Math.sin(beamT * Math.PI) * 0.90;
+      const beamOp = beamOpNum.toFixed(3);
+      if (beamOp !== lastBeamOp) {
+        lastBeamOp = beamOp;
+        morningBeam.style.opacity = beamOp;
+      }
+      const beamTf = `translate3d(${lerp(52, -68, easeOut(beamT)).toFixed(2)}%, ${lerp(-5, 5, beamT).toFixed(2)}%, 0px)`;
+      if (beamTf !== lastBeamTf) {
+        lastBeamTf = beamTf;
+        morningBeam.style.transform = beamTf;
+      }
 
-      // 4-Corner 1px Viewfinder L-Brackets contract inward ±16px -> 0px
-      const vfP = easeSpring(seg(p, 0.20, 0.88), 0.03);
-      const vfOff = 16 * (1 - vfP);
-      const vfOp = (0.28 + 0.56 * clamp01(vfP)).toFixed(3);
-      const vfVecs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-      vfCorners.forEach((c, i) => {
-        c.style.opacity = vfOp;
-        c.style.transform = Math.abs(vfOff) < 0.05
-          ? 'translate3d(0px, 0px, 0px)'
-          : `translate3d(${(vfVecs[i][0] * vfOff).toFixed(2)}px, ${(vfVecs[i][1] * vfOff).toFixed(2)}px, 0px)`;
+      // 3. Masthead hairline center-out + monumental typography baseline settle (ALWAYS opacity: 1)
+      const mastTf = `scaleX(${easeOut(seg(p, 0.06, 0.58)).toFixed(4)})`;
+      if (mastTf !== lastMastTf) {
+        lastMastTf = mastTf;
+        mastLine.style.transform = mastTf;
+      }
+      applyLift(masthead, seg(p, 0.04, 0.44), 8);
+      applyLift(kickerEl, seg(p, 0.06, 0.42), 10);
+      applyLift(titleEl, seg(p, 0.08, 0.48), 12);
+      const rulerTf = `scaleX(${easeOut(seg(p, 0.16, 0.68)).toFixed(4)})`;
+      if (rulerTf !== lastRulerTf) {
+        lastRulerTf = rulerTf;
+        titleRuler.style.transform = rulerTf;
+      }
+      applyLift(sloganEl, seg(p, 0.18, 0.58), 10);
+
+      // 4. Bottom 4-cell spec strip staggered top bars + crisp settle (ALWAYS opacity: 1)
+      specCells.forEach((cell, i) => {
+        const s0 = 0.34 + i * 0.10;
+        const s1 = s0 + 0.30;
+        const barP = easeSpring(seg(p, s0, s1), 0.025);
+        const barTf = barP >= 0.999 ? 'scaleX(1)' : `scaleX(${Math.max(0, barP).toFixed(4)})`;
+        if (barTf !== lastBarTfs[i]) {
+          lastBarTfs[i] = barTf;
+          specBars[i].style.transform = barTf;
+        }
+        applyLift(cell, seg(p, s0, s1), 8);
       });
 
-      beaconEls.forEach((el, i) => {
-        const bpRaw = seg(p, 0.34 + i * 0.09, 0.68 + i * 0.09);
-        const bp = easeSpring(bpRaw, 0.04);
-        el.style.opacity = clamp01(bpRaw * 1.6).toFixed(3);
-        el.style.transform = `translate(-50%, -50%) scale(${lerp(0.60, 1, bp).toFixed(3)})`;
-        beaconMorphPaths[i].setAttribute('d', lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, easeOut(bpRaw)));
-        const ripP = seg(p, 0.40 + i * 0.09, 0.90 + i * 0.03);
-        beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.72).toFixed(3) : '0';
-        beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 2.1, easeOut(ripP)).toFixed(3)})`;
-
-        const cEl = calloutEls[i];
-        const cRaw = seg(p, 0.36 + i * 0.09, 0.72 + i * 0.08);
-        const cSp = easeSpring(cRaw, 0.04);
-        cEl.style.opacity = clamp01(cRaw * 1.5).toFixed(3);
-        cEl.style.transform = `translate3d(0px, ${((1 - cSp) * 10).toFixed(2)}px, 0px) scale(${lerp(0.76, 1, cSp).toFixed(3)})`;
-      });
-      applyLift(captionBar, seg(p, 0.42, 0.86), 6);
+      const cueOp = lerp(0.68, 1, easeOut(seg(p, 0.28, 0.92))).toFixed(3);
+      if (cueOp !== lastCueOp) {
+        lastCueOp = cueOp;
+        scrollCue.style.opacity = cueOp;
+      }
     },
-  });
-
-  motion?.cycle(sec, {
-    count: b.hotspots.length,
-    get: () => activeIdx,
-    set: (i) => syncAnchor(i, true),
-    interval: 3800,
-    startDelay: 1600,
-    roots: [right],
   });
 }
 

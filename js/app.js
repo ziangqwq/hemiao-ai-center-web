@@ -2,13 +2,13 @@
  * app.js — V9.0.0 Zero-Dependency Bootstrap (Atomic 6-Step Vertical Stage)
  */
 
-import { CHAPTERS } from './data/chapters.js?v=12.1.0';
-import { createStore } from './core/store.js?v=12.1.0';
-import { createNavigationEngine } from './core/navigation.js?v=12.1.0';
-import { createMotionDirector, resolveMotionMode } from './core/motion.js?v=12.1.0';
-import { mountP01, mountP02, mountP03, mountP04, mountP05 } from './scenes/scenes-a.js?v=12.1.0';
-import { mountP06, mountP07, mountP08, mountP09 } from './scenes/scenes-b.js?v=12.1.0';
-import { mountP10, mountP11, mountP12, mountP13, mountP14 } from './scenes/scenes-c.js?v=12.1.0';
+import { CHAPTERS } from './data/chapters.js?v=13.0.0';
+import { createStore } from './core/store.js?v=13.0.0';
+import { createNavigationEngine } from './core/navigation.js?v=13.0.0';
+import { createMotionDirector, resolveMotionMode } from './core/motion.js?v=13.0.0';
+import { mountP01, mountP02, mountP03, mountP04, mountP05 } from './scenes/scenes-a.js?v=13.0.0';
+import { mountP06, mountP07, mountP08, mountP09 } from './scenes/scenes-b.js?v=13.0.0';
+import { mountP10, mountP11, mountP12, mountP13, mountP14 } from './scenes/scenes-c.js?v=13.0.0';
 
 const MOUNTERS = {
   p01: mountP01,
