@@ -1,4 +1,4 @@
-# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V12.0.0）
+# “禾苗智创”青少年AI成长中心 · 交互式数字展厅（V12.1.0）
 
 面向 **南湖新区（东栅街道）** 的《“禾苗智创”青少年AI成长中心项目汇报》交互式 HTML5 网页演示项目。采用**零外部 CDN、零第三方 JS/CSS 库**的纯原生 ES Modules + CSS + 内联 SVG 架构，升级为 **`v9.0.0` 零拖沓 6 步原子定速纵向舞台**——桌面端默认通过 `.stage-track` GPU 整屏纵向滑移配合 **`AtomicStageDirector`** 实现「归零 → 滑入 → 定格 → 定速演播 → `0ms` 解锁」与**双向对称底缘进度条**，移动端及可选 `?mode=scroll` 为 **100% 纯原生无锁自由长卷**（`IntersectionObserver` 独立触发 `0% → 100%` 防吞动画），静息 **`IDLE_RAF_CALLS_600MS === 0`**。
 
@@ -13,6 +13,15 @@
 - **明亮投影主题（青白瓷宣昼 · 1:1 对齐 PPTX v3）**：https://ziangqwq.github.io/hemiao-ai-center-web/?theme=light#p01
 
 *(提示：页面通过 URL 参数 `?mode=deck|scroll&theme=dark|light&motion=full|calm|off#p01..p14` 支持精准分享到任意章节、主题、浏览模式与动效等级。)*
+
+---
+
+## V12.1.0「P01 晨光羽化显影 + P05 开场对角线退隐 + Whisper Dock 灵动岛流光跑道」升级亮点
+
+- **P01 晨光羽化显影 × 建筑取景框对焦（`1060ms`）**：彻底移除 3 扇僵硬不透明斜切幕墙，底层中庭实景全程通透 `opacity: 1` 并执行 `scale(1.08 → 1.00)` 光学拉远；`118deg` 宽幅斜向晨光羽化光束（`--p01-morning-beam`）轻盈掠过，4 枚 `1px` L 型建筑取景角标自 `±16px` 弹性锁焦；保留 `3px` 青色标尺、4 枚空间标牌与 `.scroll-cue`。
+- **P05 对角线仅限开场**：4 道 `.p05-diag-axis` 统一收束进 `.p05-diag-group`，仅在开场 `p: 0.01 → 0.42` 拉通引导磁吸拼装，`p: 0.56 → 0.96` 退隐、`p >= 0.98` 与内部 `01/06 ↔ 06/06` 切区/点选/分层全过程严格 `opacity: 0; visibility: hidden`（保持 `p05ZoneAnims: 0`）。
+- **Whisper Dock 灵动岛流光跑道（方案 A，彻底移除 `.beat-progress-bar`）**：双层分离防抖结构——底层 `.whisper-island-shell` 承载毛玻璃、液态内充光膜、`2px` 圆角 SVG 外缘流光跑道（`dock-grad-fwd` / `dock-grad-rev`）与 `300ms` 非阻塞解锁脉冲环；顶层 `.whisper-island-content` 保持 100% 锐利静止。正向矿石青顺时针充满 / 反向暖铜琥珀逆时针收回，严守 **`0ms` 瞬时解锁**（实测 `1ms`）与 `<= 70ms` 非续期尾波过滤。
+- **全满帧 60fps 实证**：`verify_v12_1.mjs` **`17 / 17 PASS`**，7 幕实测 **`avg 16.4–16.6ms` / `max 16.8ms`**，`idleRaf600ms: 0`，Whisper Dock **`343×34px`**（含 `GitHub` 标签），`defsCount: 24 (dupes: [])`，资源防缓存全图同步 **`?v=12.1.0`**，`1920/1440/1280/390` 全零溢出。
 
 ---
 

@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#080A0D">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23080A0D'/%3E%3Ccircle cx='24' cy='32' r='9' fill='%233BB8C3'/%3E%3Ccircle cx='42' cy='32' r='9' fill='%23E59445'/%3E%3C/svg%3E">
   <title>“禾苗智创”青少年AI成长中心 · 项目汇报</title>
-  <link rel="stylesheet" href="./css/tokens.css?v=12.0.1">
-  <link rel="stylesheet" href="./css/layout.css?v=12.0.1">
-  <link rel="stylesheet" href="./css/scenes.css?v=12.0.1">
-  <link rel="stylesheet" href="./css/motion.css?v=12.0.1">
-  <link rel="stylesheet" href="./css/motion-a.css?v=12.0.1">
-  <link rel="stylesheet" href="./css/motion-b.css?v=12.0.1">
-  <link rel="stylesheet" href="./css/motion-c.css?v=12.0.1">
+  <link rel="stylesheet" href="./css/tokens.css?v=12.1.0">
+  <link rel="stylesheet" href="./css/layout.css?v=12.1.0">
+  <link rel="stylesheet" href="./css/scenes.css?v=12.1.0">
+  <link rel="stylesheet" href="./css/motion.css?v=12.1.0">
+  <link rel="stylesheet" href="./css/motion-a.css?v=12.1.0">
+  <link rel="stylesheet" href="./css/motion-b.css?v=12.1.0">
+  <link rel="stylesheet" href="./css/motion-c.css?v=12.1.0">
 </head>
 <body>
   <!-- 静态舞台微天光与暗角（零 rAF / 零粒子 / 零网格） -->
@@ -66,49 +66,72 @@
   <!-- 桌面全屏步进舞台：右侧 01–14 建筑发丝刻度导轨 -->
   <nav class="arch-rail" data-arch-rail aria-label="14 幕建筑刻度导轨"></nav>
 
-  <!-- 桌面端极简 Whisper Dock 浮标栏（仅保留进度翻幕 + 昼夜 + 全屏） -->
+  <!-- 桌面端极简 Whisper Dock 灵动岛浮标栏（双层分离：底层流光跑道 + 顶层锐利控件） -->
   <nav class="whisper-bar" data-whisper aria-label="汇报控场栏">
-    <div class="whisper-nav">
-      <button type="button" class="whisper-btn whisper-btn--icon" data-action="prev" aria-label="上一幕 (↑)" title="上一幕 (↑)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-      <span class="whisper-status" data-whisper-indicator aria-live="polite">01 / 14 · 为什么建</span>
-      <button type="button" class="whisper-btn whisper-btn--icon" data-action="next" aria-label="下一幕 (↓)" title="下一幕 (↓)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
+    <span class="whisper-unlock-pulse" data-whisper-pulse aria-hidden="true"></span>
+    <div class="whisper-island-shell" data-whisper-shell aria-hidden="true">
+      <span class="whisper-liquid-clip">
+        <span class="whisper-liquid-fill" data-whisper-liquid></span>
+      </span>
+      <svg class="whisper-track-svg" data-whisper-svg viewBox="0 0 345 34" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="dock-grad-fwd" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="0.85"></stop>
+            <stop offset="62%" stop-color="var(--accent-cyan-text)" stop-opacity="1"></stop>
+            <stop offset="100%" stop-color="#B8F4FA" stop-opacity="0.96"></stop>
+          </linearGradient>
+          <linearGradient id="dock-grad-rev" x1="100%" y1="0%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="var(--accent-amber)" stop-opacity="0.88"></stop>
+            <stop offset="62%" stop-color="var(--accent-amber-text)" stop-opacity="1"></stop>
+            <stop offset="100%" stop-color="#FDE3BA" stop-opacity="0.96"></stop>
+          </linearGradient>
+        </defs>
+        <path class="whisper-track-path" data-whisper-track pathLength="1" d="" fill="none" stroke="url(#dock-grad-fwd)" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
     </div>
+    <div class="whisper-island-content">
+      <div class="whisper-nav">
+        <button type="button" class="whisper-btn whisper-btn--icon" data-action="prev" aria-label="上一幕 (↑)" title="上一幕 (↑)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <span class="whisper-status" data-whisper-indicator aria-live="polite">01 / 14 · 为什么建</span>
+        <button type="button" class="whisper-btn whisper-btn--icon" data-action="next" aria-label="下一幕 (↓)" title="下一幕 (↓)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
 
-    <span class="whisper-sep" aria-hidden="true"></span>
+      <span class="whisper-sep" aria-hidden="true"></span>
 
-    <div class="whisper-utils">
-      <button type="button" class="whisper-btn whisper-btn--theme" data-action="theme" aria-label="切换昼夜主题 (T)" title="切换深黑曜石 / 青白瓷宣 (T)">
-        <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-        <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-        <span data-whisper-theme-label>昼</span>
-      </button>
-      <button type="button" class="whisper-btn whisper-btn--icon" data-action="fullscreen" aria-label="全屏沉浸 (F)" title="全屏沉浸 (F)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 3 21 3 21 9"></polyline>
-          <polyline points="9 21 3 21 3 15"></polyline>
-          <line x1="21" y1="3" x2="14" y2="10"></line>
-          <line x1="3" y1="21" x2="10" y2="14"></line>
-        </svg>
-      </button>
-      <a class="whisper-btn whisper-btn--github" data-action="github" href="https://github.com/ziangqwq/hemiao-ai-center-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="打开 GitHub 仓库">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
-        </svg>
-        <span>GitHub</span>
-      </a>
+      <div class="whisper-utils">
+        <button type="button" class="whisper-btn whisper-btn--theme" data-action="theme" aria-label="切换昼夜主题 (T)" title="切换深黑曜石 / 青白瓷宣 (T)">
+          <svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span data-whisper-theme-label>昼</span>
+        </button>
+        <button type="button" class="whisper-btn whisper-btn--icon" data-action="fullscreen" aria-label="全屏沉浸 (F)" title="全屏沉浸 (F)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+        <a class="whisper-btn whisper-btn--github" data-action="github" href="https://github.com/ziangqwq/hemiao-ai-center-web" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库" title="打开 GitHub 仓库">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
+          </svg>
+          <span>GitHub</span>
+        </a>
+      </div>
     </div>
   </nav>
 
@@ -158,6 +181,6 @@
     </div>
   </aside>
 
-  <script type="module" src="./js/app.js?v=12.0.1"></script>
+  <script type="module" src="./js/app.js?v=12.1.0"></script>
 </body>
 </html>

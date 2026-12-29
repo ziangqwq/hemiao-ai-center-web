@@ -316,21 +316,7 @@ html[data-motion="off"] .scroll-cue__chev {
   }
 }
 
-/* V9.0.0 bidirectional beat progress micro-bar (2px bottom edge, zero transform transition) */
-.beat-progress-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--accent-cyan);
-  transform-origin: left center;
-  transform: scaleX(0);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 20;
-  transition: opacity 180ms ease;
-}
+/* V12.1.0: progress indicator moved into Whisper Dock Dynamic Island (.whisper-island-shell) */
 
 /* V10.0.0 shared diagonal glint sheen (single-pass, driven by applyGlint) */
 .m-glint-host {

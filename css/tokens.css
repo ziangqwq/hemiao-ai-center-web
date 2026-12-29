@@ -115,6 +115,12 @@ html[data-theme="dark"] {
   --invert-accent: #0B4650;
   --invert-amber: #B45309;
   --laser-core: #62D0DA;
+
+  /* V12.1.0 P01 Morning Light Feathering & Whisper Dock Dynamic Island */
+  --p01-morning-beam: rgba(186, 240, 246, 0.24);
+  --p01-ambient-haze: radial-gradient(ellipse at 54% 46%, rgba(8, 10, 13, 0.04) 0%, rgba(8, 10, 13, 0.42) 100%);
+  --dock-liquid-fwd: linear-gradient(90deg, rgba(59, 184, 195, 0.20) 0%, rgba(98, 208, 218, 0.12) 100%);
+  --dock-liquid-rev: linear-gradient(90deg, rgba(229, 148, 69, 0.22) 0%, rgba(240, 169, 96, 0.12) 100%);
 }
 
 /* --------------------------------------------------------------------------
@@ -188,6 +194,12 @@ html[data-theme="light"] {
   --invert-accent: #7EE2EC;
   --invert-amber: #F0A960;
   --laser-core: #0E6B77;
+
+  /* V12.1.0 P01 Morning Light Feathering & Whisper Dock Dynamic Island */
+  --p01-morning-beam: rgba(14, 107, 119, 0.16);
+  --p01-ambient-haze: radial-gradient(ellipse at 54% 46%, rgba(243, 248, 249, 0.04) 0%, rgba(243, 248, 249, 0.34) 100%);
+  --dock-liquid-fwd: linear-gradient(90deg, rgba(14, 107, 119, 0.13) 0%, rgba(14, 107, 119, 0.07) 100%);
+  --dock-liquid-rev: linear-gradient(90deg, rgba(217, 119, 36, 0.14) 0%, rgba(217, 119, 36, 0.07) 100%);
 }
 
 html {

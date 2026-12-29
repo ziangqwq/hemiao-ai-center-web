@@ -664,7 +664,7 @@ html[data-theme="light"] .icon-sun { display: none; }
 html[data-theme="light"] .icon-moon { display: block; }
 
 /* --------------------------------------------------------------------------
-   7. Desktop Minimal Whisper Dock (prev/status/next | theme + fullscreen)
+   7. Desktop Minimal Whisper Dock — Dynamic Island Runway (Dual-Layer)
    -------------------------------------------------------------------------- */
 .whisper-bar {
   position: fixed;
@@ -675,36 +675,119 @@ html[data-theme="light"] .icon-moon { display: block; }
   height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  max-width: calc(100vw - 24px);
+  transition: opacity 280ms var(--ease-state);
+}
+
+.whisper-island-shell {
+  position: absolute;
+  inset: 0;
   border-radius: var(--radius-pill);
   background: var(--surface-hud-solid);
   border: 1px solid var(--line-hairline);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
-  max-width: calc(100vw - 24px);
-  transition: opacity 280ms var(--ease-state), border-color 200ms ease;
+  pointer-events: none;
+  z-index: 1;
+  transform-origin: center center;
+  transform: scale(1, 1);
+  transition: border-color 200ms ease;
+  will-change: transform;
 }
 
-html[data-theme="light"] .whisper-bar {
+html[data-theme="light"] .whisper-island-shell {
   box-shadow: 0 4px 16px rgba(17, 34, 38, 0.08);
 }
 
 @supports (backdrop-filter: blur(20px)) {
-  .whisper-bar {
+  .whisper-island-shell {
     background: var(--surface-hud);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
   }
 }
 
+.whisper-liquid-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.whisper-liquid-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  background: var(--dock-liquid-fwd);
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 180ms ease;
+}
+
+.whisper-bar[data-island-dir="rev"] .whisper-liquid-fill {
+  background: var(--dock-liquid-rev);
+}
+
+.whisper-track-svg {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.whisper-track-path {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.whisper-unlock-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--accent-cyan-text);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.whisper-bar[data-island-dir="rev"] .whisper-unlock-pulse {
+  border-color: var(--accent-amber-text);
+}
+
+.whisper-island-content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .whisper-bar.is-idle {
   opacity: 0.48;
 }
 
+.whisper-bar[data-island-active="true"],
 .whisper-bar:hover,
 .whisper-bar:focus-within,
 html[data-drawer="open"] .whisper-bar {
   opacity: 1 !important;
+}
+
+.whisper-bar:hover .whisper-island-shell,
+.whisper-bar:focus-within .whisper-island-shell,
+html[data-drawer="open"] .whisper-bar .whisper-island-shell {
   border-color: var(--line-cyan);
 }
 
@@ -713,6 +796,17 @@ html[data-drawer="open"] .whisper-bar {
   .whisper-bar.is-idle {
     opacity: 1 !important;
   }
+  .whisper-track-svg,
+  .whisper-liquid-clip,
+  .whisper-unlock-pulse {
+    display: none !important;
+  }
+}
+
+html[data-motion="off"] .whisper-track-svg,
+html[data-motion="off"] .whisper-liquid-clip,
+html[data-motion="off"] .whisper-unlock-pulse {
+  display: none !important;
 }
 
 html[data-mode="scroll"] .whisper-bar {

@@ -1,12 +1,12 @@
 /**
- * scenes-a.js — V12.0.0 Macro Architectural Theater P01–P05
- * - P01: 3 Skewed Architectural Louver Curtain Blades × Dolly-Out × 4 Leader Callout Tags
+ * scenes-a.js — V12.1.0 Morning Light Feathering & Entrance-Only Diagonals P01–P05
+ * - P01: Morning Light Feathering × Optical Dolly-Out × 4-Corner Viewfinder Focus
  * - P02: UNTOUCHED Benchmark (Monolith Split-Door & Slit-Scan Optical Refraction)
  * - P03: UNTOUCHED Benchmark (Chronos Scissor-Gate clamping 2026–2027 golden window)
  * - P04: Elastica Line-to-Ring (C¹ weld) + Radial Sky-Dome + 5-Row Full-Width Waterfall
- * - P05: Upgraded Entrance ONLY (dispersed matrix assembly + diagonal axes); 01↔06 UNTOUCHED
+ * - P05: Entrance-only diagonal axes (retract & hide at p>=0.98); 01↔06 UNTOUCHED
  * - Zero direct rAF / Zero setInterval / Zero layout reads inside render(p).
- * - All SVG <defs> IDs globally unique per scene (p01-*, p02-*, p03-*, p04-*, p05-*).
+ * - All SVG <defs> IDs globally unique per scene (p02-*, p03-*, p04-*, p05-*).
  */
 import {
   easeSpring,
@@ -20,7 +20,7 @@ import {
   lerpPathPoints,
   applyGlint,
   applyWatermarkDrift,
-} from '../core/motion.js?v=12.0.1';
+} from '../core/motion.js?v=12.1.0';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -204,32 +204,7 @@ export function mountP01(sec, ch, store, motion) {
     loading: 'eager',
   });
 
-  // Delicate 1px architectural crosshair frame with linearGradient luminous tips (V10.0.0)
-  const crossGradH = s('linearGradient', { id: 'p01-grad-cross-h', gradientUnits: 'userSpaceOnUse', x1: '4', y1: '4', x2: '26', y2: '4' }, [
-    s('stop', { offset: '0', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.2' }),
-    s('stop', { offset: '0.7', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '1' }),
-    s('stop', { offset: '1', 'stop-color': '#FFFFFF', 'stop-opacity': '0.9' }),
-    s('stop', { offset: '1', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0' }),
-  ]);
-  const crossGradV = s('linearGradient', { id: 'p01-grad-cross-v', gradientUnits: 'userSpaceOnUse', x1: '4', y1: '4', x2: '4', y2: '22' }, [
-    s('stop', { offset: '0', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0.2' }),
-    s('stop', { offset: '0.7', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '1' }),
-    s('stop', { offset: '1', 'stop-color': '#FFFFFF', 'stop-opacity': '0.9' }),
-    s('stop', { offset: '1', 'stop-color': 'var(--accent-cyan-text)', 'stop-opacity': '0' }),
-  ]);
-  const crossPaths = [
-    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '4', y1: '4', x2: '26', y2: '4', stroke: 'url(#p01-grad-cross-h)', 'stroke-width': '1.3', 'vector-effect': 'non-scaling-stroke' }),
-    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '4', y1: '4', x2: '4', y2: '22', stroke: 'url(#p01-grad-cross-v)', 'stroke-width': '1.3', 'vector-effect': 'non-scaling-stroke' }),
-    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '96', y1: '96', x2: '74', y2: '96', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }),
-    s('line', { pathLength: '1', 'stroke-dasharray': '1 1', x1: '96', y1: '96', x2: '96', y2: '78', stroke: 'var(--accent-cyan-text)', 'stroke-width': '1.2', 'vector-effect': 'non-scaling-stroke' }),
-  ];
-  const crossSvg = s('svg', {
-    className: 'p01-cross-svg',
-    viewBox: '0 0 100 100',
-    preserveAspectRatio: 'none',
-    'aria-hidden': 'true',
-  }, [s('defs', {}, [crossGradH, crossGradV]), ...crossPaths]);
-
+  // Soft Morning Light Feathering & 4-Corner Viewfinder Frame (zero harsh opaque blades!)
   const leaderLine = s('path', {
     className: 'p01-leader-line',
     pathLength: '1',
@@ -241,18 +216,19 @@ export function mountP01(sec, ch, store, motion) {
   }, [leaderLine, s('circle', { cx: '50', cy: '99', r: '1.1', fill: 'var(--accent-cyan-text)' })]);
 
   const photoFrame = h('div', { className: 'p01-photo-frame' }, [imgDark, imgLight]);
-
-  // 3 full-frame skewed architectural metallic louver curtain blades (zero black screen via diagonal slits)
-  const curtainBlades = [0, 1, 2].map((idx) =>
-    h('span', { className: `p01-curtain-blade p01-curtain-blade--${idx}`, dataset: { blade: String(idx) } })
+  const ambientHaze = h('div', { className: 'p01-ambient-haze', 'aria-hidden': 'true' });
+  const morningBeam = h('div', { className: 'p01-morning-beam', 'aria-hidden': 'true' });
+  const vfCorners = ['tl', 'tr', 'bl', 'br'].map((pos) =>
+    h('span', { className: `p01-vf-corner p01-vf-corner--${pos}` })
   );
-  const curtainStage = h('div', { className: 'p01-curtain-stage', 'aria-hidden': 'true' }, curtainBlades);
+  const viewfinder = h('div', { className: 'p01-viewfinder', 'aria-hidden': 'true' }, vfCorners);
 
   const media = h('div', { className: 'p01-media' }, [
     photoFrame,
-    curtainStage,
+    ambientHaze,
+    morningBeam,
     h('div', { className: 'p01-media-fade', 'aria-hidden': 'true' }),
-    crossSvg,
+    viewfinder,
     leaderSvg,
   ]);
 
@@ -343,58 +319,57 @@ export function mountP01(sec, ch, store, motion) {
   syncAnchor(0, false);
 
   motion?.registerBeat(sec, {
-    duration: 1080,
+    duration: 1060,
     render(p) {
-      applyLift(markEl, seg(p, 0, 0.34), 8);
-      applyLift(ctxEl, seg(p, 0.04, 0.38), 8);
-      applyLift(titleEl, seg(p, 0.06, 0.44), 12);
-      titleRuler.style.transform = `scaleX(${easeOut(seg(p, 0.14, 0.64)).toFixed(4)})`;
+      applyLift(markEl, seg(p, 0, 0.32), 8);
+      applyLift(ctxEl, seg(p, 0.04, 0.36), 8);
+      applyLift(titleEl, seg(p, 0.06, 0.42), 12);
+      titleRuler.style.transform = `scaleX(${easeOut(seg(p, 0.16, 0.68)).toFixed(4)})`;
       applyLift(subEl, seg(p, 0.16, 0.54), 10);
       applyLift(metaEl, seg(p, 0.24, 0.64), 8);
       scrollCue.style.opacity = lerp(0.55, 1, easeOut(seg(p, 0.25, 0.9))).toFixed(3);
 
-      // 3 skewed architectural louver curtain blades parting with strong parallax
-      const b0P = easeOut(seg(p, 0.00, 0.68));
-      const b1P = easeOut(seg(p, 0.06, 0.72));
-      const b2P = easeOut(seg(p, 0.03, 0.70));
-      const bladeFade = (1 - seg(p, 0.56, 0.76)).toFixed(3);
-      curtainBlades[0].style.transform = `translate3d(${lerp(0, 145, b0P).toFixed(1)}%, ${lerp(0, -28, b0P).toFixed(1)}%, 0px) skewX(-14deg)`;
-      curtainBlades[1].style.transform = `translate3d(${lerp(0, -145, b1P).toFixed(1)}%, ${lerp(0, 26, b1P).toFixed(1)}%, 0px) skewX(-14deg)`;
-      curtainBlades[2].style.transform = `translate3d(${lerp(0, 145, b2P).toFixed(1)}%, ${lerp(0, -18, b2P).toFixed(1)}%, 0px) skewX(-14deg)`;
-      curtainStage.style.opacity = bladeFade;
-
-      // Cinematic Dolly-Out on atrium photography
-      const dollyP = easeOut(seg(p, 0, 0.84));
-      const scale = lerp(1.14, 1.0, dollyP);
+      // Morning Light Feathering × Optical Dolly-Out (photo & faces ALWAYS opacity: 1!)
+      const revealP = easeOut(seg(p, 0, 0.78));
+      const scale = lerp(1.08, 1.0, revealP);
       const scaleTf = `scale(${scale.toFixed(4)})`;
       imgDark.style.transform = scaleTf;
       imgLight.style.transform = scaleTf;
       media.style.opacity = '1';
 
-      const crossP = easeOut(seg(p, 0.22, 0.80));
-      const crossOffset = (1 - crossP).toFixed(4);
-      setGradientSweep(crossGradH, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
-      setGradientSweep(crossGradV, crossP, { type: 'beam', tail: 0.45, tip: 0.08 });
-      crossPaths.forEach((cp) => {
-        cp.style.opacity = crossP <= 0.01 ? '0' : '1';
-        cp.style.strokeDashoffset = crossOffset;
+      ambientHaze.style.opacity = (lerp(0.76, 0, revealP)).toFixed(3);
+      const beamT = seg(p, 0, 0.78);
+      const beamOp = beamT <= 0.005 || beamT >= 0.995 ? 0 : Math.sin(beamT * Math.PI) * 0.92;
+      morningBeam.style.opacity = beamOp.toFixed(3);
+      morningBeam.style.transform = `translate3d(${lerp(56, -72, easeOut(beamT)).toFixed(2)}%, ${lerp(-6, 6, beamT).toFixed(2)}%, 0px)`;
+
+      // 4-Corner 1px Viewfinder L-Brackets contract inward ±16px -> 0px
+      const vfP = easeSpring(seg(p, 0.20, 0.88), 0.03);
+      const vfOff = 16 * (1 - vfP);
+      const vfOp = (0.28 + 0.56 * clamp01(vfP)).toFixed(3);
+      const vfVecs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      vfCorners.forEach((c, i) => {
+        c.style.opacity = vfOp;
+        c.style.transform = Math.abs(vfOff) < 0.05
+          ? 'translate3d(0px, 0px, 0px)'
+          : `translate3d(${(vfVecs[i][0] * vfOff).toFixed(2)}px, ${(vfVecs[i][1] * vfOff).toFixed(2)}px, 0px)`;
       });
 
       beaconEls.forEach((el, i) => {
-        const bpRaw = seg(p, 0.30 + i * 0.09, 0.64 + i * 0.09);
-        const bp = easeSpring(bpRaw, 0.045);
+        const bpRaw = seg(p, 0.34 + i * 0.09, 0.68 + i * 0.09);
+        const bp = easeSpring(bpRaw, 0.04);
         el.style.opacity = clamp01(bpRaw * 1.6).toFixed(3);
-        el.style.transform = `translate(-50%, -50%) scale(${lerp(0.55, 1, bp).toFixed(3)})`;
+        el.style.transform = `translate(-50%, -50%) scale(${lerp(0.60, 1, bp).toFixed(3)})`;
         beaconMorphPaths[i].setAttribute('d', lerpPathPoints(BEACON_CROSS, BEACON_RETICLE, easeOut(bpRaw)));
-        const ripP = seg(p, 0.38 + i * 0.09, 0.86 + i * 0.04);
-        beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.78).toFixed(3) : '0';
-        beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 2.2, easeOut(ripP)).toFixed(3)})`;
+        const ripP = seg(p, 0.40 + i * 0.09, 0.90 + i * 0.03);
+        beaconArrivalRipples[i].style.opacity = ripP > 0.01 && ripP < 0.99 ? ((1 - ripP) * 0.72).toFixed(3) : '0';
+        beaconArrivalRipples[i].style.transform = `scale(${lerp(0.6, 2.1, easeOut(ripP)).toFixed(3)})`;
 
         const cEl = calloutEls[i];
         const cRaw = seg(p, 0.36 + i * 0.09, 0.72 + i * 0.08);
         const cSp = easeSpring(cRaw, 0.04);
         cEl.style.opacity = clamp01(cRaw * 1.5).toFixed(3);
-        cEl.style.transform = `translate3d(0px, ${((1 - cSp) * 10).toFixed(2)}px, 0px) scale(${lerp(0.72, 1, cSp).toFixed(3)})`;
+        cEl.style.transform = `translate3d(0px, ${((1 - cSp) * 10).toFixed(2)}px, 0px) scale(${lerp(0.76, 1, cSp).toFixed(3)})`;
       });
       applyLift(captionBar, seg(p, 0.42, 0.86), 6);
     },
@@ -1198,9 +1173,10 @@ export function mountP05(sec, ch, store, motion) {
     'M600,280 L1200,0',
     'M600,280 L0,560',
   ].map((d) =>
-    s('path', { className: 'p05-diag-axis', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '0', d, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.2', 'stroke-opacity': '0.24' })
+    s('path', { className: 'p05-diag-axis', pathLength: '1', 'stroke-dasharray': '1 1', 'stroke-dashoffset': '1', d, fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.2', 'stroke-opacity': '0.52' })
   );
-  diagAxes.forEach((ax) => z3Svg.appendChild(ax));
+  const diagGroup = s('g', { className: 'p05-diag-group', style: 'opacity:0;visibility:hidden' }, diagAxes);
+  z3Svg.appendChild(diagGroup);
   const trackFertile = s('path', { className: 'p05-z3-path', d: 'M240,420 C410,160 660,150 940,390', fill: 'none', stroke: 'var(--accent-cyan)', 'stroke-width': '1.25', 'stroke-opacity': '0.26', 'stroke-dasharray': '5 6' });
   const trackExcel = s('path', { className: 'p05-z3-path', d: 'M290,155 C500,395 730,385 920,165', fill: 'none', stroke: 'var(--accent-amber)', 'stroke-width': '1.25', 'stroke-opacity': '0.26', 'stroke-dasharray': '5 6' });
   z3Svg.append(trackFertile, trackExcel);
@@ -1341,7 +1317,13 @@ export function mountP05(sec, ch, store, motion) {
     });
   }
 
+  function hideDiagAxes() {
+    diagGroup.style.opacity = '0';
+    diagGroup.style.visibility = 'hidden';
+  }
+
   function resetStageCleanly(zoneIdx = currentZone) {
+    hideDiagAxes();
     activeMorph?.cancel?.();
     activeMorph = null;
     currentZone = zoneIdx;
@@ -1374,6 +1356,7 @@ export function mountP05(sec, ch, store, motion) {
   }
 
   function transitionToZone(nextIdx, prevIdx = currentZone, dir = 1, isStale = () => false) {
+    hideDiagAxes();
     const clamped = Math.max(0, Math.min(b.zones.length - 1, nextIdx));
     if (clamped === prevIdx && !activeMorph) return null;
 
@@ -1443,17 +1426,29 @@ export function mountP05(sec, ch, store, motion) {
     render(p) {
       applyLift(header, seg(p, 0, 0.34), 8);
 
-      // Entrance ONLY (0 -> 0.45): center backdrop expansion + 4 diagonal axis rays + 72px watermark glide
+      // Entrance ONLY (0 -> 0.42 draw, 0.42 -> 0.56 hold, 0.56 -> 0.96 retract & fade, >= 0.98 completely hidden!)
       const bgP = easeOut(seg(p, 0, 0.46));
       enterBackdrop.style.transform = `scale(${lerp(0.65, 1, bgP).toFixed(4)})`;
       enterBackdrop.style.opacity = lerp(0.3, 1, bgP).toFixed(3);
-      const axP = easeOut(seg(p, 0.02, 0.46));
-      const axOff = (1 - axP).toFixed(4);
-      const axOp = lerp(0.62, 0.22, seg(p, 0.34, 0.88)).toFixed(3);
-      diagAxes.forEach((ax) => {
-        ax.style.strokeDashoffset = axOff;
-        ax.setAttribute('stroke-opacity', axOp);
-      });
+      if (p < 0.01 || p >= 0.98) {
+        hideDiagAxes();
+      } else if (p < 0.42) {
+        const axIn = easeOut(seg(p, 0.01, 0.42));
+        diagGroup.style.visibility = 'visible';
+        diagGroup.style.opacity = (axIn * 0.56).toFixed(3);
+        const off = (1 - axIn).toFixed(4);
+        diagAxes.forEach((ax) => { ax.style.strokeDashoffset = off; });
+      } else if (p < 0.56) {
+        diagGroup.style.visibility = 'visible';
+        diagGroup.style.opacity = '0.56';
+        diagAxes.forEach((ax) => { ax.style.strokeDashoffset = '0'; });
+      } else {
+        const axOut = easeOut(seg(p, 0.56, 0.96));
+        diagGroup.style.visibility = 'visible';
+        diagGroup.style.opacity = ((1 - axOut) * 0.56).toFixed(3);
+        const off = (-axOut).toFixed(4);
+        diagAxes.forEach((ax) => { ax.style.strokeDashoffset = off; });
+      }
       const wmP = easeOut(seg(p, 0.00, 0.56));
       z1Watermark.style.transform = `translate3d(${lerp(72, 0, wmP).toFixed(1)}px, 0px, 0px)`;
       z1Watermark.style.opacity = 'var(--wm-opacity-p05, 0.155)';

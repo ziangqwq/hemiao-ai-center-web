@@ -15,14 +15,15 @@
  *        1. PREPARE   — reset target graphic layer to progress=0 (text ALWAYS opacity: 1!)
  *        2. SLIDING   — 380ms cubic-bezier(0.22, 1, 0.36, 1) vertical GPU slide
  *        3. SETTLED   — 100ms hold at rest showing title + 0% initial graphic
- *        4. ANIMATING — fixed-speed 0→1 play (800–1050ms fwd / ~0.8x rev) + bidirectional bar
- *        5. UNLOCK    — 0ms fixed delay! Returns to IDLE on the EXACT frame progress reaches 1.
+ *        4. ANIMATING — fixed-speed 0→1 play (800–1050ms fwd / ~0.8x rev) + Dynamic Island runway
+ *        5. UNLOCK    — 0ms fixed delay! Returns to IDLE on the EXACT frame progress reaches 1,
+ *                       triggering non-blocking Whisper Dock rebound & hairline unlock pulse.
  *                       Non-extending <= 70ms trackpad residual-wave filter ONLY ignores
  *                       strictly decaying same-direction micro-events (<45ms gap, <18 |deltaY|).
  *        6. IDLE      — immediately ready for next input.
- *    - Bidirectional `.beat-progress-bar` (`transform-origin: left center`):
- *        • Forward: scaleX 0 → 1
- *        • Reverse: scaleX 1 → 0 (shrinks smoothly right-to-left)
+ *    - Whisper Dock Dynamic Island runway (`.whisper-island-shell`):
+ *        • Forward: mineral-cyan clockwise SVG stroke (1 → 0) & liquid fill scaleX (0 → 1)
+ *        • Reverse: warm-amber counter-clockwise retract (0 → 1) & liquid fill scaleX (1 → 0)
  *    - Self-healing: visibilitychange / blur / resize / Esc / drawer / dialog + 2200ms watchdog.
  * 3. Mobile `scroll` mode (≤ 860px default) & optional `?mode=scroll`:
  *    - 100% pure native lock-free scroll (ZERO wheel/touchmove preventDefault).
@@ -479,32 +480,150 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
     return tw;
   }
 
-  /* ------------------------------------------------------------------------
-     Beat Registry & Bidirectional Progress Micro-Bar
-     ------------------------------------------------------------------------ */
-  function showBar(beat, scaleVal, visible) {
-    if (!beat?.barEl) return;
-    beat.barEl.style.transform = `scaleX(${clamp01(scaleVal).toFixed(4)})`;
-    beat.barEl.style.opacity = visible ? '0.84' : '0';
+  // Whisper Dock Dynamic Island Runway (cached geometry — zero layout reads in rAF!)
+  const whisperBar = document.querySelector('[data-whisper]');
+  const islandShell = document.querySelector('[data-whisper-shell]');
+  const islandLiquid = document.querySelector('[data-whisper-liquid]');
+  const islandSvg = document.querySelector('[data-whisper-svg]');
+  const islandTrack = document.querySelector('[data-whisper-track]');
+  const islandPulse = document.querySelector('[data-whisper-pulse]');
+  let islandBounceAnim = null;
+  let islandPulseAnim = null;
+  let islandLastStroke = '';
+  let islandLastDir = '';
+  let islandMeasuredW = 0;
+  let islandMeasuredH = 0;
+
+  function measureIsland() {
+    if (!whisperBar || !islandSvg || !islandTrack) return;
+    if (store.getState().mode !== 'deck') return;
+    const w = whisperBar.offsetWidth || 345;
+    const h = whisperBar.offsetHeight || 34;
+    if (w < 40 || h < 16) return;
+    if (w === islandMeasuredW && h === islandMeasuredH) return;
+    islandMeasuredW = w;
+    islandMeasuredH = h;
+    const r = Math.max(4, (h - 2) / 2);
+    islandSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const d = `M${(r + 1).toFixed(2)},1 L${(w - r - 1).toFixed(2)},1 A${r.toFixed(2)},${r.toFixed(2)} 0 0,1 ${(w - r - 1).toFixed(2)},${(h - 1).toFixed(2)} L${(r + 1).toFixed(2)},${(h - 1).toFixed(2)} A${r.toFixed(2)},${r.toFixed(2)} 0 0,1 ${(r + 1).toFixed(2)},1`;
+    islandTrack.setAttribute('d', d);
+    islandTrack.setAttribute('stroke-dasharray', '1 1');
+    islandTrack.setAttribute('stroke-dashoffset', '1');
+  }
+
+  function cancelIslandAnims() {
+    if (islandBounceAnim) { try { islandBounceAnim.cancel(); } catch {} islandBounceAnim = null; }
+    if (islandPulseAnim) { try { islandPulseAnim.cancel(); } catch {} islandPulseAnim = null; }
+  }
+
+  function resetIslandNow() {
+    cancelIslandAnims();
+    if (!whisperBar) return;
+    delete whisperBar.dataset.islandActive;
+    if (islandShell) islandShell.style.transform = 'scale(1, 1)';
+    if (islandLiquid) {
+      islandLiquid.style.opacity = '0';
+      islandLiquid.style.transform = 'scaleX(0)';
+    }
+    if (islandTrack) {
+      islandTrack.style.opacity = '0';
+      islandTrack.setAttribute('stroke-dashoffset', '1');
+    }
+    if (islandPulse) {
+      islandPulse.style.opacity = '0';
+      islandPulse.style.transform = 'scale(1, 1)';
+    }
+  }
+
+  function updateIslandProgress(rawT, { visible = true, dir = 1 } = {}) {
+    if (!whisperBar || !islandTrack || !islandLiquid) return;
+    if (store.getState().mode !== 'deck' || effectiveMode() === 'off') return;
+    if (!islandMeasuredW) measureIsland();
+
+    const t = clamp01(rawT);
+    const dirKey = dir >= 0 ? 'fwd' : 'rev';
+    if (islandLastDir !== dirKey) {
+      islandLastDir = dirKey;
+      whisperBar.dataset.islandDir = dirKey;
+    }
+    const strokeUrl = dir >= 0 ? 'url(#dock-grad-fwd)' : 'url(#dock-grad-rev)';
+    if (islandLastStroke !== strokeUrl) {
+      islandLastStroke = strokeUrl;
+      islandTrack.setAttribute('stroke', strokeUrl);
+    }
+
+    if (visible) {
+      whisperBar.dataset.islandActive = 'true';
+      whisperBar.classList.remove('is-idle');
+      if (islandShell) islandShell.style.transform = 'scale(1.02, 1.06)';
+    }
+
+    const dashOffset = dir >= 0 ? 1 - t : t;
+    const liquidScale = dir >= 0 ? t : 1 - t;
+    islandTrack.setAttribute('stroke-dashoffset', dashOffset.toFixed(4));
+    islandTrack.style.opacity = visible ? '1' : '0';
+    islandLiquid.style.transform = `scaleX(${liquidScale.toFixed(4)})`;
+    islandLiquid.style.opacity = visible ? '1' : '0';
+  }
+
+  function finishIslandUnlock(dir = 1) {
+    if (!whisperBar || store.getState().mode !== 'deck' || effectiveMode() === 'off') {
+      resetIslandNow();
+      return;
+    }
+    cancelIslandAnims();
+    delete whisperBar.dataset.islandActive;
+    whisperBar.dataset.islandDir = dir >= 0 ? 'fwd' : 'rev';
+    if (islandTrack) {
+      islandTrack.setAttribute('stroke-dashoffset', dir >= 0 ? '0' : '1');
+      islandTrack.style.opacity = '0';
+    }
+    if (islandLiquid) {
+      islandLiquid.style.transform = `scaleX(${dir >= 0 ? 1 : 0})`;
+      islandLiquid.style.opacity = '0';
+    }
+    if (islandShell) {
+      islandShell.style.transform = 'scale(1, 1)';
+      if (typeof islandShell.animate === 'function') {
+        islandBounceAnim = islandShell.animate(
+          [
+            { transform: 'scale(1.02, 1.06)' },
+            { transform: 'scale(0.994, 0.985)', offset: 0.62 },
+            { transform: 'scale(1, 1)' },
+          ],
+          { duration: 240, easing: WAVE_EASE, fill: 'none' }
+        );
+        islandBounceAnim.addEventListener?.('finish', () => { islandBounceAnim = null; }, { once: true });
+      }
+    }
+    if (islandPulse && typeof islandPulse.animate === 'function') {
+      islandPulseAnim = islandPulse.animate(
+        [
+          { transform: 'scale(1, 1)', opacity: 0.55 },
+          { transform: 'scale(1.07, 1.48)', opacity: 0 },
+        ],
+        { duration: 300, easing: 'ease-out', fill: 'none' }
+      );
+      islandPulseAnim.addEventListener?.('finish', () => { islandPulseAnim = null; }, { once: true });
+    }
+  }
+
+  function showBar(_beat, scaleVal, visible, dir = 1) {
+    const t = dir >= 0 ? scaleVal : 1 - scaleVal;
+    updateIslandProgress(t, { visible, dir });
   }
   function hideAllBars() {
-    beatList.forEach((b) => { if (b.barEl) b.barEl.style.opacity = '0'; });
+    resetIslandNow();
   }
   function setBeatProgress(beat, p, { show = false, dir = 1 } = {}) {
     if (!beat) return;
     const clamped = clamp01(p);
     beat.progress = clamped;
     try { beat.render(clamped); } catch (err) { console.error(err); }
-    const barScale = dir >= 0 ? clamped : 1 - clamped;
-    showBar(beat, barScale, show);
+    if (show) updateIslandProgress(clamped, { visible: true, dir });
   }
 
   function registerBeat(sec, cfg = {}) {
-    const barEl = document.createElement('span');
-    barEl.className = 'beat-progress-bar';
-    barEl.setAttribute('aria-hidden', 'true');
-    sec.appendChild(barEl);
-
     const beat = {
       sec,
       id: sec.id || sec.dataset.chapter,
@@ -519,7 +638,6 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       onStepInstant: cfg.onStepInstant || null,
       progress: 0,
       step: 0,
-      barEl,
       idx: beatList.length,
     };
     beats.set(sec, beat);
@@ -641,7 +759,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
     // Step 1 — PREPARE: cache layout & reset target graphics to 0% (title/body remain opacity: 1!)
     try { targetBeat.onPrepare?.(); } catch (err) { console.error(err); }
     setBeatProgress(targetBeat, 0, { show: false, dir: d });
-    showBar(targetBeat, d >= 0 ? 0 : 1, false);
+    updateIslandProgress(0, { visible: false, dir: d });
     armWatchdog(token, WATCHDOG_MS);
 
     if (instantSlide) {
@@ -655,10 +773,10 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
 
     const enterAnimating = () => {
       if (token !== epoch) return;
-      // Step 4 — ANIMATING (fixed speed 0% → 100%, bidirectional progress bar)
+      // Step 4 — ANIMATING (fixed speed 0% → 100%, Dynamic Island runway)
       phase = 'ANIMATING';
       const animDur = d >= 0 ? targetBeat.duration : Math.round(targetBeat.duration * 0.8);
-      showBar(targetBeat, d >= 0 ? 0 : 1, true);
+      updateIslandProgress(0, { visible: true, dir: d });
 
       activeBeatTween = tween({
         from: 0,
@@ -669,18 +787,19 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
           if (token !== epoch) return;
           targetBeat.progress = val;
           try { targetBeat.render(val); } catch (err) { console.error(err); }
-          showBar(targetBeat, d >= 0 ? rawT : 1 - rawT, true);
+          updateIslandProgress(rawT, { visible: true, dir: d });
         },
         onDone() {
           if (token !== epoch) return;
           activeBeatTween = null;
           targetBeat.progress = 1;
           try { targetBeat.render(1); } catch (err) { console.error(err); }
-          showBar(targetBeat, d >= 0 ? 1 : 0, false);
           // Step 5 — 0ms fixed delay! Unlock immediately on completion frame!
           clearWatchdog();
           phase = 'IDLE';
           armTailFilter(d);
+          // Non-blocking rebound & hairline unlock pulse (zero rAF)
+          finishIslandUnlock(d);
           // Step 6 — IDLE
         },
       });
@@ -747,7 +866,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
     const dur = d >= 0 ? beat.stepDuration : beat.reverseStepDuration;
     phase = 'ANIMATING';
     armWatchdog(token, WATCHDOG_MS);
-    showBar(beat, d >= 0 ? 0 : 1, true);
+    updateIslandProgress(0, { visible: true, dir: d });
 
     try {
       const morphHandle = beat.onStep?.(clamped, prevStep, d, () => token !== epoch);
@@ -762,21 +881,21 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       from: 0,
       to: 1,
       duration: dur,
-      ease: (t) => t, // linear sync with bidirectional progress bar
+      ease: (t) => t, // linear sync with Dynamic Island runway
       onUpdate(_val, rawT) {
         if (token !== epoch) return;
-        showBar(beat, d >= 0 ? rawT : 1 - rawT, true);
+        updateIslandProgress(rawT, { visible: true, dir: d });
         try { beat.onSubProgress?.(rawT, d); } catch (err) { console.error(err); }
       },
       onDone() {
         if (token !== epoch) return;
         activeBeatTween = null;
         cancelActiveMorph = null;
-        showBar(beat, d >= 0 ? 1 : 0, false);
         try { beat.onSubProgress?.(1, d); } catch (err) { console.error(err); }
         clearWatchdog();
         phase = 'IDLE';
         armTailFilter(d);
+        finishIslandUnlock(d);
       },
     });
     return true;
@@ -1619,6 +1738,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
       }
       clearTimeout(resizePrepTimer);
       resizePrepTimer = setTimeout(() => {
+        measureIsland();
         beatList.forEach((b) => {
           try { b.onPrepare?.(); } catch (err) { console.error(err); }
         });
@@ -1695,6 +1815,17 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
           return b ? { id: b.id, idx: b.idx, progress: b.progress, step: b.step, steps: b.steps } : null;
         },
         getRafState: () => ({ rafId, activeTweens: activeTweens.size }),
+        getIslandState: () => ({
+          active: whisperBar?.dataset.islandActive === 'true',
+          dir: whisperBar?.dataset.islandDir || '',
+          stroke: islandTrack?.getAttribute('stroke') || '',
+          trackDash: islandTrack ? parseFloat(islandTrack.getAttribute('stroke-dashoffset') || '1') : 1,
+          trackOp: islandTrack ? parseFloat(islandTrack.style.opacity || '0') : 0,
+          liquidScale: islandLiquid ? parseFloat(((islandLiquid.style.transform || '').match(/scaleX\(([\d.]+)\)/) || [])[1] || '0') : 0,
+          liquidOp: islandLiquid ? parseFloat(islandLiquid.style.opacity || '0') : 0,
+          w: islandMeasuredW,
+          h: islandMeasuredH,
+        }),
       }),
     });
   }
@@ -1702,6 +1833,7 @@ export function createMotionDirector({ store, stageEl, trackEl, explicitMode = f
   function start() {
     started = true;
     applyHtmlFlags();
+    measureIsland();
     bind();
     exposeTelemetry();
     syncPlaying();
